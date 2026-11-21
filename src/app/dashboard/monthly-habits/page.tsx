@@ -5,7 +5,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { audioChime } from '@/lib/audioChime'
 import { MotivationalHeroBanner } from '@/components/habits/MotivationalHeroBanner'
-import { HabitCommitmentGaugeCard } from '@/components/habits/HabitCommitmentGaugeCard'
 import { ExcelMonthlyHabitGrid } from '@/components/habits/ExcelMonthlyHabitGrid'
 import { ModernHabitsCardsView } from '@/components/habits/ModernHabitsCardsView'
 import { HabitsAnalyticsRow } from '@/components/habits/HabitsAnalyticsRow'
@@ -23,6 +22,7 @@ import {
   RotateCcw,
   CheckCircle2,
   Calendar,
+  Sun,
 } from 'lucide-react'
 import type {
   Habit,
@@ -501,6 +501,15 @@ export default function MonthlyHabitsPage() {
     }
   }, [habits, habitLogs, currentYear, currentMonth, daysInMonth])
 
+  // Remaining habits to reach monthly target
+  const remainingMonthlyHabits = useMemo(() => {
+    if (habits.length === 0) return 0
+    const unreached = overallMonthlyStats.topHabits.filter(
+      (item) => item.completedDays < item.targetDays
+    ).length
+    return unreached
+  }, [habits.length, overallMonthlyStats.topHabits])
+
   // =========================================================================
   // 5. CRUD OPERATIONS (Add, Edit, Delete, Save Settings, Apply Template)
   // =========================================================================
@@ -690,38 +699,93 @@ export default function MonthlyHabitsPage() {
       </div>
 
       {/* ========================================================================= */}
-      {/* 1. TOP ROW: MOTIVATIONAL HERO (8 COLS) + COMMITMENT GAUGE (4 COLS)        */}
+      {/* 1. TOP SECTION: FULL-WIDTH HERO + FULL-WIDTH DAILY & MONTHLY CARDS        */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Right in RTL: Motivational Hero Banner (8 Cols) */}
-        <div className="lg:col-span-8 flex flex-col">
-          <MotivationalHeroBanner
-            currentContent={currentContent}
-            todayRate={todayStats.rate}
-            todayCompletedCount={todayStats.completedCount}
-            todayTotalHabits={todayStats.total}
-            onNext={() =>
-              setActiveContentIndex((prev) => (prev + 1) % motivationalList.length)
-            }
-            onPrev={() =>
-              setActiveContentIndex((prev) =>
-                prev === 0 ? motivationalList.length - 1 : prev - 1
-              )
-            }
-            reducedMotion={settings.reduced_motion}
-          />
+      <div className="flex flex-col gap-4">
+        {/* Full-width Motivational Hero Banner */}
+        <MotivationalHeroBanner
+          currentContent={currentContent}
+          onNext={() =>
+            setActiveContentIndex((prev) => (prev + 1) % motivationalList.length)
+          }
+          onPrev={() =>
+            setActiveContentIndex((prev) =>
+              prev === 0 ? motivationalList.length - 1 : prev - 1
+            )
+          }
+          reducedMotion={settings.reduced_motion}
+        />
+
+        {/* Full-width Daily Commitment Card */}
+        <div className="w-full relative rounded-2xl border border-cyan-500/25 bg-slate-950/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 hover:border-cyan-500/40">
+          <div className="absolute inset-0 bg-gradient-to-r from-cyan-950/15 via-transparent to-transparent pointer-events-none" />
+          <div className="relative z-10 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
+            {/* Right Side in RTL: Icon + Texts */}
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-teal-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.25)] flex-shrink-0">
+                <Sun className="w-6 h-6 text-cyan-300 animate-spin-slow" />
+              </div>
+
+              <div className="text-right space-y-0.5">
+                <div className="text-sm font-bold text-white font-cairo">
+                  الإلتزام اليومي
+                </div>
+                <div className="text-xl sm:text-2xl font-black text-cyan-300 font-cairo drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]">
+                  {todayStats.rate}%
+                </div>
+                <div className="text-xs text-cyan-300/80 font-cairo">
+                  {todayStats.total === 0
+                    ? 'أضف عاداتك للوصول للهدف اليومي'
+                    : todayStats.total - todayStats.completedCount === 0
+                    ? 'تم إنجاز كافة العادات المقررة لهذا اليوم بنجاح!'
+                    : `باقي ${todayStats.total - todayStats.completedCount} عادة للوصول للهدف اليومي`}
+                </div>
+              </div>
+            </div>
+
+            {/* Left Side in RTL: Total Habits */}
+            <div className="text-left flex-shrink-0">
+              <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
+                من {todayStats.total} عادة
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Left in RTL: Overall Commitment Gauge Card (4 Cols) */}
-        <div className="lg:col-span-4 flex flex-col">
-          <HabitCommitmentGaugeCard
-            totalRate={overallMonthlyStats.overallRate}
-            activeHabitsCount={overallMonthlyStats.activeHabitsCount}
-            completionDaysCount={overallMonthlyStats.completionDaysCount}
-            remainingDaysCount={overallMonthlyStats.remainingDaysCount}
-            currentStreak={overallMonthlyStats.currentStreak}
-            topHabits={overallMonthlyStats.topHabits}
-          />
+        {/* Full-width Monthly Commitment Card */}
+        <div className="w-full relative rounded-2xl border border-purple-500/25 bg-slate-950/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 hover:border-purple-500/40">
+          <div className="absolute inset-0 bg-gradient-to-r from-purple-950/15 via-transparent to-transparent pointer-events-none" />
+          <div className="relative z-10 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
+            {/* Right Side in RTL: Icon + Texts */}
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-500/20 to-indigo-500/10 border border-purple-400/40 flex items-center justify-center text-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.25)] flex-shrink-0">
+                <Calendar className="w-6 h-6 text-purple-300" />
+              </div>
+
+              <div className="text-right space-y-0.5">
+                <div className="text-sm font-bold text-white font-cairo">
+                  الإلتزام الشهري
+                </div>
+                <div className="text-xl sm:text-2xl font-black text-purple-300 font-cairo drop-shadow-[0_0_12px_rgba(168,85,247,0.4)]">
+                  {overallMonthlyStats.overallRate}%
+                </div>
+                <div className="text-xs text-purple-300/80 font-cairo">
+                  {habits.length === 0
+                    ? 'أضف عاداتك للوصول للهدف الشهري'
+                    : remainingMonthlyHabits === 0
+                    ? 'تهانينا! حققت كافة أهدافك الشهرية بنجاح'
+                    : `باقي ${remainingMonthlyHabits} عادة للوصول للهدف الشهري`}
+                </div>
+              </div>
+            </div>
+
+            {/* Left Side in RTL: Total Habits */}
+            <div className="text-left flex-shrink-0">
+              <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
+                من {habits.length} عادة
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
