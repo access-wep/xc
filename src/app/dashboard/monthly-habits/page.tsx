@@ -14,6 +14,7 @@ import { HabitTemplatesModal } from '@/components/habits/HabitTemplatesModal'
 import { HabitArchiveModal } from '@/components/habits/HabitArchiveModal'
 import { HabitSettingsModal } from '@/components/habits/HabitSettingsModal'
 import { HabitAIAdvisorModal } from '@/components/habits/HabitAIAdvisorModal'
+import { AdminHubSettingsModal } from '@/components/habits/AdminHubSettingsModal'
 import { Modal, Button } from '@/components/ui'
 import {
   Sparkles,
@@ -23,6 +24,7 @@ import {
   CheckCircle2,
   Calendar,
   Sun,
+  Settings,
 } from 'lucide-react'
 import type {
   Habit,
@@ -30,7 +32,39 @@ import type {
   MonthlyHabitSettings,
   MotivationalContent,
   HabitTemplate,
+  MonthlyHabitsHubAdminConfig,
 } from '@/types/database'
+
+// Master Admin Hub Fallback Configuration
+const DEFAULT_HUB_ADMIN_CONFIG: MonthlyHabitsHubAdminConfig = {
+  hero_banner: {
+    image_url:
+      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=95',
+    badge_text: 'يوم جديد. فرصة جديدة',
+    title: 'ما تزرعه اليوم تحصده غداً',
+    subtitle: 'التخطيط هو الجسر الواصل بين أحلامك وإنجازاتك الحقيقية',
+    height_px: 350,
+    overlay_opacity: 10,
+    blur_level: 0,
+    show_badge: true,
+  },
+  daily_commitment: {
+    enabled: true,
+    title: 'الإلتزام اليومي',
+    custom_helper_text: '',
+  },
+  monthly_commitment: {
+    enabled: true,
+    title: 'الإلتزام الشهري',
+    custom_helper_text: '',
+  },
+  features: {
+    allow_ai_advisor: true,
+    allow_sound_effects: true,
+    allow_bottom_carousel: true,
+    allow_analytics_row: true,
+  },
+}
 
 // Master Motivational Content Fallback (matches image)
 const DEFAULT_MOTIVATIONAL_CARDS: MotivationalContent[] = [
@@ -216,7 +250,7 @@ const DEFAULT_SYSTEM_TEMPLATES: HabitTemplate[] = [
 ]
 
 export default function MonthlyHabitsPage() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const supabase = createClient()
 
   // Main Data States
@@ -224,6 +258,10 @@ export default function MonthlyHabitsPage() {
   const [habitLogs, setHabitLogs] = useState<Record<string, boolean>>({})
   const [currentDate, setCurrentDate] = useState<Date>(new Date())
   const [isLoading, setIsLoading] = useState(true)
+
+  // Admin Hub Live Configuration from Supabase site_settings
+  const [hubAdminConfig, setHubAdminConfig] = useState<MonthlyHabitsHubAdminConfig>(DEFAULT_HUB_ADMIN_CONFIG)
+  const [isAdminHubModalOpen, setIsAdminHubModalOpen] = useState(false)
 
   // Settings & Customization
   const [settings, setSettings] = useState<Partial<MonthlyHabitSettings>>({
@@ -339,6 +377,25 @@ export default function MonthlyHabitsPage() {
           setTemplates(dbTemplates)
         }
       } catch {}
+
+      // 6. Load Admin Hub Configuration from site_settings (Real Supabase Storage)
+      try {
+        const { data: hubSetting } = await supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', 'monthly_habits_hub')
+          .maybeSingle()
+
+        if (hubSetting?.value) {
+          const val = hubSetting.value as any
+          setHubAdminConfig((prev) => ({
+            hero_banner: { ...prev.hero_banner, ...(val.hero_banner || {}) },
+            daily_commitment: { ...prev.daily_commitment, ...(val.daily_commitment || {}) },
+            monthly_commitment: { ...prev.monthly_commitment, ...(val.monthly_commitment || {}) },
+            features: { ...prev.features, ...(val.features || {}) },
+          }))
+        }
+      } catch {}
     } catch (err) {
       console.error('Error loading monthly habits data:', err)
     } finally {
@@ -388,8 +445,12 @@ export default function MonthlyHabitsPage() {
       return next
     })
 
-    // Sound effect trigger
-    if (willBeCompleted && settings.sound_enabled) {
+    // Sound effect trigger (respects both user preference and admin feature switch)
+    if (
+      willBeCompleted &&
+      settings.sound_enabled &&
+      hubAdminConfig.features.allow_sound_effects !== false
+    ) {
       audioChime.playHabitComplete(settings.sound_volume || 0.4)
     }
 
@@ -674,14 +735,30 @@ export default function MonthlyHabitsPage() {
     <div className="space-y-7 animate-in fade-in duration-300 pb-20 max-w-7xl mx-auto font-cairo">
       {/* Top Banner & AI Advisor Floating Button */}
       <div className="flex items-center justify-between">
-        <button
-          onClick={() => setIsAIAdvisorOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-400/40 text-purple-200 hover:text-white hover:border-purple-300 shadow-[0_0_20px_rgba(168,85,247,0.3)] transition-all hover:scale-105 font-cairo font-bold text-xs"
-        >
-          <Bot className="w-4 h-4 text-purple-300" />
-          <span>المساعد الذكي لتحليل العادات (AI)</span>
-          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-        </button>
+        <div className="flex items-center gap-2.5">
+          {hubAdminConfig.features.allow_ai_advisor !== false && (
+            <button
+              onClick={() => setIsAIAdvisorOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-400/40 text-purple-200 hover:text-white hover:border-purple-300 shadow-[0_0_20px_rgba(168,85,247,0.3)] transition-all hover:scale-105 font-cairo font-bold text-xs"
+            >
+              <Bot className="w-4 h-4 text-purple-300" />
+              <span>المساعد الذكي لتحليل العادات (AI)</span>
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            </button>
+          )}
+
+          {/* Admin Live Customization Button (visible to Admin) */}
+          {isAdmin && (
+            <button
+              onClick={() => setIsAdminHubModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-500/30 hover:text-white shadow-[0_0_20px_rgba(34,211,238,0.3)] transition-all hover:scale-105 font-cairo font-bold text-xs"
+              title="تعديل عناصر الواجهة والصورة التحفيزية كأدمن"
+            >
+              <Settings className="w-4 h-4 text-cyan-300" />
+              <span>تحكم الأدمن في الواجهة</span>
+            </button>
+          )}
+        </div>
 
         <div className="text-right">
           <span className="text-xs text-gray-400 font-bold">
@@ -705,6 +782,7 @@ export default function MonthlyHabitsPage() {
         {/* Full-width Motivational Hero Banner */}
         <MotivationalHeroBanner
           currentContent={currentContent}
+          adminConfig={hubAdminConfig.hero_banner}
           onNext={() =>
             setActiveContentIndex((prev) => (prev + 1) % motivationalList.length)
           }
@@ -717,76 +795,84 @@ export default function MonthlyHabitsPage() {
         />
 
         {/* Full-width Daily Commitment Card */}
-        <div className="w-full relative rounded-2xl border border-cyan-500/25 bg-slate-950/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 hover:border-cyan-500/40">
-          <div className="absolute inset-0 bg-gradient-to-r from-cyan-950/15 via-transparent to-transparent pointer-events-none" />
-          <div className="relative z-10 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
-            {/* Right Side in RTL: Icon + Texts */}
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-teal-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.25)] flex-shrink-0">
-                <Sun className="w-6 h-6 text-cyan-300 animate-spin-slow" />
+        {hubAdminConfig.daily_commitment.enabled !== false && (
+          <div className="w-full relative rounded-2xl border border-cyan-500/25 bg-slate-950/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 hover:border-cyan-500/40">
+            <div className="absolute inset-0 bg-gradient-to-r from-cyan-950/15 via-transparent to-transparent pointer-events-none" />
+            <div className="relative z-10 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
+              {/* Right Side in RTL: Icon + Texts */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-teal-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.25)] flex-shrink-0">
+                  <Sun className="w-6 h-6 text-cyan-300 animate-spin-slow" />
+                </div>
+
+                <div className="text-right space-y-0.5">
+                  <div className="text-sm font-bold text-white font-cairo">
+                    {hubAdminConfig.daily_commitment.title || 'الإلتزام اليومي'}
+                  </div>
+                  <div className="text-xl sm:text-2xl font-black text-cyan-300 font-cairo drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]">
+                    {todayStats.rate}%
+                  </div>
+                  <div className="text-xs text-cyan-300/80 font-cairo">
+                    {hubAdminConfig.daily_commitment.custom_helper_text
+                      ? hubAdminConfig.daily_commitment.custom_helper_text
+                      : todayStats.total === 0
+                      ? 'أضف عاداتك للوصول للهدف اليومي'
+                      : todayStats.total - todayStats.completedCount === 0
+                      ? 'تم إنجاز كافة العادات المقررة لهذا اليوم بنجاح!'
+                      : `باقي ${todayStats.total - todayStats.completedCount} عادة للوصول للهدف اليومي`}
+                  </div>
+                </div>
               </div>
 
-              <div className="text-right space-y-0.5">
-                <div className="text-sm font-bold text-white font-cairo">
-                  الإلتزام اليومي
-                </div>
-                <div className="text-xl sm:text-2xl font-black text-cyan-300 font-cairo drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]">
-                  {todayStats.rate}%
-                </div>
-                <div className="text-xs text-cyan-300/80 font-cairo">
-                  {todayStats.total === 0
-                    ? 'أضف عاداتك للوصول للهدف اليومي'
-                    : todayStats.total - todayStats.completedCount === 0
-                    ? 'تم إنجاز كافة العادات المقررة لهذا اليوم بنجاح!'
-                    : `باقي ${todayStats.total - todayStats.completedCount} عادة للوصول للهدف اليومي`}
-                </div>
+              {/* Left Side in RTL: Total Habits */}
+              <div className="text-left flex-shrink-0">
+                <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
+                  من {todayStats.total} عادة
+                </span>
               </div>
-            </div>
-
-            {/* Left Side in RTL: Total Habits */}
-            <div className="text-left flex-shrink-0">
-              <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
-                من {todayStats.total} عادة
-              </span>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Full-width Monthly Commitment Card */}
-        <div className="w-full relative rounded-2xl border border-purple-500/25 bg-slate-950/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 hover:border-purple-500/40">
-          <div className="absolute inset-0 bg-gradient-to-r from-purple-950/15 via-transparent to-transparent pointer-events-none" />
-          <div className="relative z-10 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
-            {/* Right Side in RTL: Icon + Texts */}
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-500/20 to-indigo-500/10 border border-purple-400/40 flex items-center justify-center text-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.25)] flex-shrink-0">
-                <Calendar className="w-6 h-6 text-purple-300" />
+        {hubAdminConfig.monthly_commitment.enabled !== false && (
+          <div className="w-full relative rounded-2xl border border-purple-500/25 bg-slate-950/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden transition-all duration-300 hover:border-purple-500/40">
+            <div className="absolute inset-0 bg-gradient-to-r from-purple-950/15 via-transparent to-transparent pointer-events-none" />
+            <div className="relative z-10 px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4">
+              {/* Right Side in RTL: Icon + Texts */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-500/20 to-indigo-500/10 border border-purple-400/40 flex items-center justify-center text-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.25)] flex-shrink-0">
+                  <Calendar className="w-6 h-6 text-purple-300" />
+                </div>
+
+                <div className="text-right space-y-0.5">
+                  <div className="text-sm font-bold text-white font-cairo">
+                    {hubAdminConfig.monthly_commitment.title || 'الإلتزام الشهري'}
+                  </div>
+                  <div className="text-xl sm:text-2xl font-black text-purple-300 font-cairo drop-shadow-[0_0_12px_rgba(168,85,247,0.4)]">
+                    {overallMonthlyStats.overallRate}%
+                  </div>
+                  <div className="text-xs text-purple-300/80 font-cairo">
+                    {hubAdminConfig.monthly_commitment.custom_helper_text
+                      ? hubAdminConfig.monthly_commitment.custom_helper_text
+                      : habits.length === 0
+                      ? 'أضف عاداتك للوصول للهدف الشهري'
+                      : remainingMonthlyHabits === 0
+                      ? 'تهانينا! حققت كافة أهدافك الشهرية بنجاح'
+                      : `باقي ${remainingMonthlyHabits} عادة للوصول للهدف الشهري`}
+                  </div>
+                </div>
               </div>
 
-              <div className="text-right space-y-0.5">
-                <div className="text-sm font-bold text-white font-cairo">
-                  الإلتزام الشهري
-                </div>
-                <div className="text-xl sm:text-2xl font-black text-purple-300 font-cairo drop-shadow-[0_0_12px_rgba(168,85,247,0.4)]">
-                  {overallMonthlyStats.overallRate}%
-                </div>
-                <div className="text-xs text-purple-300/80 font-cairo">
-                  {habits.length === 0
-                    ? 'أضف عاداتك للوصول للهدف الشهري'
-                    : remainingMonthlyHabits === 0
-                    ? 'تهانينا! حققت كافة أهدافك الشهرية بنجاح'
-                    : `باقي ${remainingMonthlyHabits} عادة للوصول للهدف الشهري`}
-                </div>
+              {/* Left Side in RTL: Total Habits */}
+              <div className="text-left flex-shrink-0">
+                <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
+                  من {habits.length} عادة
+                </span>
               </div>
-            </div>
-
-            {/* Left Side in RTL: Total Habits */}
-            <div className="text-left flex-shrink-0">
-              <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
-                من {habits.length} عادة
-              </span>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
@@ -838,34 +924,38 @@ export default function MonthlyHabitsPage() {
       {/* ========================================================================= */}
       {/* 3. PERFORMANCE & HEATMAP ROW (Donut, Evolution, Heatmap, Wisdom)           */}
       {/* ========================================================================= */}
-      <HabitsAnalyticsRow
-        habits={habits}
-        habitLogs={habitLogs}
-        currentDate={currentDate}
-      />
+      {hubAdminConfig.features.allow_analytics_row !== false && (
+        <HabitsAnalyticsRow
+          habits={habits}
+          habitLogs={habitLogs}
+          currentDate={currentDate}
+        />
+      )}
 
       {/* ========================================================================= */}
       {/* 4. MOTIVATIONAL CAROUSEL ROW (6 Master Cards + General Settings)           */}
       {/* ========================================================================= */}
-      <MotivationalCarouselRow
-        items={motivationalList}
-        activeId={currentContent?.id || null}
-        onSelectContent={(item) => {
-          const idx = motivationalList.findIndex((m) => m.id === item.id)
-          if (idx !== -1) setActiveContentIndex(idx)
-        }}
-        autoRotate={settings.auto_rotate_images ?? true}
-        onToggleAutoRotate={() =>
-          handleSaveSettings({ auto_rotate_images: !settings.auto_rotate_images })
-        }
-        soundEnabled={settings.sound_enabled ?? false}
-        onToggleSound={() =>
-          handleSaveSettings({ sound_enabled: !settings.sound_enabled })
-        }
-        rotateInterval={settings.rotate_interval_seconds || 30}
-        onOpenSettingsModal={() => setIsSettingsOpen(true)}
-        onOpenArchiveModal={() => setIsArchiveOpen(true)}
-      />
+      {hubAdminConfig.features.allow_bottom_carousel !== false && (
+        <MotivationalCarouselRow
+          items={motivationalList}
+          activeId={currentContent?.id || null}
+          onSelectContent={(item) => {
+            const idx = motivationalList.findIndex((m) => m.id === item.id)
+            if (idx !== -1) setActiveContentIndex(idx)
+          }}
+          autoRotate={settings.auto_rotate_images ?? true}
+          onToggleAutoRotate={() =>
+            handleSaveSettings({ auto_rotate_images: !settings.auto_rotate_images })
+          }
+          soundEnabled={settings.sound_enabled ?? false}
+          onToggleSound={() =>
+            handleSaveSettings({ sound_enabled: !settings.sound_enabled })
+          }
+          rotateInterval={settings.rotate_interval_seconds || 30}
+          onOpenSettingsModal={() => setIsSettingsOpen(true)}
+          onOpenArchiveModal={() => setIsArchiveOpen(true)}
+        />
+      )}
 
       {/* ========================================================================= */}
       {/* ALL INTERACTIVE MODALS                                                    */}
@@ -959,6 +1049,14 @@ export default function MonthlyHabitsPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Admin Hub Live Settings Modal (Supabase site_settings) */}
+      <AdminHubSettingsModal
+        isOpen={isAdminHubModalOpen}
+        onClose={() => setIsAdminHubModalOpen(false)}
+        currentConfig={hubAdminConfig}
+        onConfigSaved={(newConfig) => setHubAdminConfig(newConfig)}
+      />
     </div>
   )
 }

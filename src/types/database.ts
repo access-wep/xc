@@ -195,6 +195,35 @@ export interface MonthlyHabitSettings {
   updated_at: string
 }
 
+export interface MonthlyHabitsHubAdminConfig {
+  hero_banner: {
+    image_url: string
+    badge_text: string
+    title: string
+    subtitle: string
+    height_px: number
+    overlay_opacity: number
+    blur_level: number
+    show_badge: boolean
+  }
+  daily_commitment: {
+    enabled: boolean
+    title: string
+    custom_helper_text?: string
+  }
+  monthly_commitment: {
+    enabled: boolean
+    title: string
+    custom_helper_text?: string
+  }
+  features: {
+    allow_ai_advisor: boolean
+    allow_sound_effects: boolean
+    allow_bottom_carousel: boolean
+    allow_analytics_row: boolean
+  }
+}
+
 export interface MotivationalContent {
   id: string
   title: string
