@@ -45,7 +45,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       badge: 'جديد',
     },
     {
-      title: 'جدول اليوم التفصيلي',
+      title: 'الجدول اليومي',
       href: '/dashboard/today',
       icon: CalendarCheck2,
       badge: 'مباشر',

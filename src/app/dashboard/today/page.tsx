@@ -1,122 +1,426 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
-import Link from 'next/link'
+import React, { useEffect, useState, useMemo, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
+import { audioChime } from '@/lib/audioChime'
+import { reminderEngine } from '@/lib/reminderEngine'
+import { DailyScheduleDaysBar, DayProgress } from '@/components/daily-schedule/DailyScheduleDaysBar'
+import { DailyScheduleTasksTable } from '@/components/daily-schedule/DailyScheduleTasksTable'
+import { DailyScheduleAnalyticsPanel } from '@/components/daily-schedule/DailyScheduleAnalyticsPanel'
+import { DailyScheduleWeeklyQuickBar } from '@/components/daily-schedule/DailyScheduleWeeklyQuickBar'
+import { AddEditDailyTaskModal } from '@/components/daily-schedule/AddEditDailyTaskModal'
+import { DailyScheduleSettingsModal } from '@/components/daily-schedule/DailyScheduleSettingsModal'
+import { AdminDailyScheduleModal } from '@/components/daily-schedule/AdminDailyScheduleModal'
+import { Modal, Button } from '@/components/ui'
 import {
-  Button,
-  Input,
-  Card,
-  Modal,
-  Select,
-  Textarea,
-  Badge,
-  ProgressBar,
-} from '@/components/ui'
-import {
-  CalendarCheck2,
-  CheckCircle2,
-  Clock,
+  CalendarDays,
   Plus,
-  Trash2,
-  Edit2,
-  Calendar,
+  Settings,
+  ShieldCheck,
+  AlertTriangle,
   Sparkles,
-  Flame,
-  Check,
 } from 'lucide-react'
-import type { Task, TaskPriority, TaskStatus, Schedule } from '@/types/database'
+import type {
+  Task,
+  Schedule,
+  Habit,
+  DailyScheduleSettings,
+  DailyScheduleAdminConfig,
+  TaskExecutionLog,
+} from '@/types/database'
+
+const DEFAULT_ADMIN_CONFIG: DailyScheduleAdminConfig = {
+  allow_custom_recurrence: true,
+  allow_task_rollover: true,
+  allow_habit_linking: true,
+  allow_audio_reminders: true,
+  allow_browser_notifications: true,
+  max_daily_tasks: 50,
+  default_reminder_timings: ['-15', '-5', '0'],
+  motivational_quotes: [
+    'يلا يا بطل، فاضل وقت قليل على مهمتك!',
+    'الانضباط اليوم هو الحرية غداً',
+    'حان وقت الإنجاز، أنت قدها!',
+    'خطوة صغيرة اليوم تصنع فرقاً كبيراً غداً',
+  ],
+}
+
+const DEFAULT_USER_SETTINGS: DailyScheduleSettings = {
+  user_id: '',
+  preferred_view: 'today',
+  notifications_enabled: true,
+  sound_enabled: true,
+  sound_volume: 0.5,
+  quiet_hours_start: '23:00',
+  quiet_hours_end: '07:00',
+  auto_rollover: true,
+  default_timings: ['-15', '-5', '0'],
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+}
+
+// Arabic Day Names in Saturday -> Friday order
+const ARABIC_DAYS_ORDER = [
+  'السبت',
+  'الأحد',
+  'الإثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+]
 
 export default function TodaySchedulePage() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const supabase = createClient()
 
+  // Active Date & Week State
+  const [activeDate, setActiveDate] = useState<Date>(new Date())
+  const [viewMode, setViewMode] = useState<'today' | 'week'>('today')
+
+  // Data States
   const [tasks, setTasks] = useState<Task[]>([])
+  const [allWeekTasks, setAllWeekTasks] = useState<Task[]>([])
   const [schedules, setSchedules] = useState<Schedule[]>([])
+  const [activeScheduleId, setActiveScheduleId] = useState<string>('')
+  const [userHabits, setUserHabits] = useState<Habit[]>([])
+  const [executionLogs, setExecutionLogs] = useState<Record<string, TaskExecutionLog>>({})
   const [isLoading, setIsLoading] = useState(true)
 
-  // Quick Add / Edit Task Modal
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  // Settings
+  const [userSettings, setUserSettings] = useState<DailyScheduleSettings>(DEFAULT_USER_SETTINGS)
+  const [adminConfig, setAdminConfig] = useState<DailyScheduleAdminConfig>(DEFAULT_ADMIN_CONFIG)
+
+  // Modals
+  const [isAddEditOpen, setIsAddEditOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
-  const [selectedScheduleId, setSelectedScheduleId] = useState<string>('')
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [startTime, setStartTime] = useState('')
-  const [endTime, setEndTime] = useState('')
-  const [priority, setPriority] = useState<TaskPriority>('medium')
-  const [status, setStatus] = useState<TaskStatus>('not_started')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
-  const todayStr = new Date().toISOString().split('T')[0]
-  const todayArabic = new Intl.DateTimeFormat('ar-SA', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date())
+  // Selected date string (YYYY-MM-DD)
+  const activeDateStr = useMemo(() => {
+    return activeDate.toISOString().split('T')[0]
+  }, [activeDate])
 
-  // Load Today Tasks
-  const loadTodayTasks = async () => {
+  // Get Saturday of the active week (Arab week starts Saturday)
+  const getSaturdayOfWeek = (d: Date) => {
+    const date = new Date(d)
+    const day = date.getDay() // 0 = Sunday, 6 = Saturday
+    const diff = (day + 1) % 7 // Distance from Saturday
+    date.setDate(date.getDate() - diff)
+    date.setHours(0, 0, 0, 0)
+    return date
+  }
+
+  // 7 Days of active week
+  const weekDays = useMemo(() => {
+    const saturday = getSaturdayOfWeek(activeDate)
+    const list: Array<{ date: Date; dateStr: string; dayName: string; formattedDate: string }> = []
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(saturday)
+      d.setDate(saturday.getDate() + i)
+      const dStr = d.toISOString().split('T')[0]
+      const dayName = ARABIC_DAYS_ORDER[i]
+      const formattedDate = new Intl.DateTimeFormat('ar-SA', {
+        day: 'numeric',
+        month: 'long',
+      }).format(d)
+
+      list.push({ date: d, dateStr: dStr, dayName, formattedDate })
+    }
+    return list
+  }, [activeDate])
+
+  // =========================================================================
+  // 1. DATA HYDRATION (Schedules, Tasks, Habits, Logs, Settings)
+  // =========================================================================
+  const loadDailyScheduleData = useCallback(async () => {
     if (!user) return
     setIsLoading(true)
 
     try {
-      // 1. Get user schedules
-      const { data: userSchedules } = await supabase
+      // 1. Load user schedules
+      let { data: userSchedules } = await supabase
         .from('schedules')
         .select('*')
         .eq('user_id', user.id)
         .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+
+      if (!userSchedules || userSchedules.length === 0) {
+        // Create default master daily schedule if none exists
+        const { data: newSchedule } = await supabase
+          .from('schedules')
+          .insert({
+            user_id: user.id,
+            name: 'جدولي اليومي العام',
+            type: 'daily',
+            start_date: activeDateStr,
+            end_date: activeDateStr,
+            is_active: true,
+          })
+          .select()
+          .single()
+
+        if (newSchedule) {
+          userSchedules = [newSchedule]
+        }
+      }
 
       setSchedules(userSchedules || [])
-      if (userSchedules && userSchedules.length > 0) {
-        setSelectedScheduleId(userSchedules[0].id)
+      const schedId = userSchedules?.[0]?.id || ''
+      setActiveScheduleId(schedId)
+
+      // 2. Load user habits for optional linking
+      const { data: habitsData } = await supabase
+        .from('habits')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+
+      setUserHabits(habitsData || [])
+
+      // 3. Load user settings & admin config
+      try {
+        const { data: uSettings } = await supabase
+          .from('daily_schedule_settings')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle()
+
+        if (uSettings) {
+          setUserSettings(uSettings)
+          if (uSettings.preferred_view) {
+            setViewMode(uSettings.preferred_view)
+          }
+        }
+
+        const { data: admSetting } = await supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', 'daily_schedule_config')
+          .maybeSingle()
+
+        if (admSetting?.value) {
+          setAdminConfig((prev) => ({ ...prev, ...(admSetting.value as any) }))
+        }
+      } catch {}
+
+      // 4. Ensure schedule_day exists for all 7 days of the active week
+      const weekDateStrings = weekDays.map((w) => w.dateStr)
+
+      let { data: existingDays } = await supabase
+        .from('schedule_days')
+        .select('id, date, schedule_id')
+        .eq('schedule_id', schedId)
+        .in('date', weekDateStrings)
+
+      const existingDateMap = new Map((existingDays || []).map((d) => [d.date, d.id]))
+      const missingDays = weekDays.filter((w) => !existingDateMap.has(w.dateStr))
+
+      if (missingDays.length > 0 && schedId) {
+        const daysToInsert = missingDays.map((m, idx) => ({
+          schedule_id: schedId,
+          date: m.dateStr,
+          day_name: m.dayName,
+          is_completed: false,
+          sort_order: idx + 1,
+        }))
+
+        const { data: newlyCreatedDays } = await supabase
+          .from('schedule_days')
+          .insert(daysToInsert)
+          .select('id, date')
+
+        ;(newlyCreatedDays || []).forEach((nd) => {
+          existingDateMap.set(nd.date, nd.id)
+        })
       }
 
-      // 2. Find schedule_days for today
-      const { data: days } = await supabase
-        .from('schedule_days')
-        .select('id, schedule_id')
-        .eq('date', todayStr)
+      // 5. Fetch all tasks for the week
+      const allDayIds = Array.from(existingDateMap.values())
+      let weekTasksList: Task[] = []
 
-      if (days && days.length > 0) {
-        const dayIds = days.map((d) => d.id)
-        const { data: todayTaskList } = await supabase
+      if (allDayIds.length > 0) {
+        const { data: fetchedTasks } = await supabase
           .from('tasks')
           .select('*')
-          .in('schedule_day_id', dayIds)
+          .in('schedule_day_id', allDayIds)
           .order('sort_order', { ascending: true })
 
-        setTasks(todayTaskList || [])
-      } else {
-        setTasks([])
+        weekTasksList = fetchedTasks || []
       }
+
+      // 6. Fetch task execution logs for the week
+      const { data: logsData } = await supabase
+        .from('task_execution_logs')
+        .select('*')
+        .eq('user_id', user.id)
+        .in('execution_date', weekDateStrings)
+
+      const logsMap: Record<string, TaskExecutionLog> = {}
+      ;(logsData || []).forEach((l) => {
+        logsMap[`${l.task_id}_${l.execution_date}`] = l
+      })
+      setExecutionLogs(logsMap)
+
+      // Apply task completion state for the active date
+      const activeDayId = existingDateMap.get(activeDateStr)
+      const activeDayTasks = weekTasksList.filter((t) => t.schedule_day_id === activeDayId)
+
+      setTasks(activeDayTasks)
+      setAllWeekTasks(weekTasksList)
     } catch (err) {
-      console.error('Error fetching today tasks:', err)
+      console.error('Error hydrating daily schedule:', err)
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [user, activeDateStr, weekDays])
 
   useEffect(() => {
-    loadTodayTasks()
-  }, [user])
+    loadDailyScheduleData()
+  }, [loadDailyScheduleData])
 
-  // Toggle Completion
-  const toggleTask = async (task: Task) => {
+  // =========================================================================
+  // 2. STATS & PROGRESS COMPUTATIONS
+  // =========================================================================
+  // Days progress list for the 7-day bar
+  const daysProgressList: DayProgress[] = useMemo(() => {
+    return weekDays.map((w) => {
+      // Find tasks assigned to this date
+      const dayTasks = allWeekTasks.filter((t) => {
+        const logKey = `${t.id}_${w.dateStr}`
+        return t.execution_cycle_date === w.dateStr || (!t.execution_cycle_date && t.created_at.startsWith(w.dateStr))
+      })
+
+      // Count tasks & completions
+      const activeTasks = allWeekTasks.filter((t) => {
+        // If task is daily or recurring for this day of week
+        if (t.recurrence_type === 'daily') return true
+        if (t.recurrence_type === 'specific_days' && t.recurrence_days_json) {
+          const dayIndex = String(w.date.getDay())
+          return t.recurrence_days_json.includes(dayIndex)
+        }
+        return t.schedule_day_id && dayTasks.some((dt) => dt.id === t.id)
+      })
+
+      const total = activeTasks.length > 0 ? activeTasks.length : dayTasks.length
+      let completed = 0
+
+      activeTasks.forEach((t) => {
+        const log = executionLogs[`${t.id}_${w.dateStr}`]
+        if (log?.status === 'completed' || t.is_completed) {
+          completed++
+        }
+      })
+
+      const rate = total > 0 ? Math.round((completed / total) * 100) : 0
+
+      return {
+        date: w.dateStr,
+        dayName: w.dayName,
+        formattedDate: w.formattedDate,
+        totalTasks: total,
+        completedTasks: completed,
+        rate,
+      }
+    })
+  }, [weekDays, allWeekTasks, executionLogs])
+
+  // Active day stats
+  const activeDayProgress = useMemo(() => {
+    return (
+      daysProgressList.find((d) => d.date === activeDateStr) || {
+        date: activeDateStr,
+        dayName: '',
+        formattedDate: '',
+        totalTasks: tasks.length,
+        completedTasks: tasks.filter((t) => t.is_completed).length,
+        rate: tasks.length > 0 ? Math.round((tasks.filter((t) => t.is_completed).length / tasks.length) * 100) : 0,
+      }
+    )
+  }, [daysProgressList, activeDateStr, tasks])
+
+  // Time calculations
+  const timeMetrics = useMemo(() => {
+    let spentMinutes = 0
+    let remainingMinutes = 0
+    let hasHighPriority = false
+
+    tasks.forEach((t) => {
+      const dur = t.duration_minutes || 60
+      if (t.is_completed) {
+        spentMinutes += dur
+      } else {
+        remainingMinutes += dur
+      }
+      if (t.priority === 'high' || t.priority === 'urgent') {
+        hasHighPriority = true
+      }
+    })
+
+    const formatM = (mins: number) => {
+      const h = Math.floor(mins / 60)
+      const m = mins % 60
+      if (h > 0 && m > 0) return `${h} س ${m} د`
+      if (h > 0) return `${h} س`
+      return `${m} د`
+    }
+
+    return {
+      spentFormatted: spentMinutes > 0 ? formatM(spentMinutes) : '0 د',
+      remainingFormatted: remainingMinutes > 0 ? formatM(remainingMinutes) : '0 د',
+      highestPriorityLabel: hasHighPriority ? 'عالية' : 'متوسطة',
+    }
+  }, [tasks])
+
+  // Weekly aggregate metrics
+  const weeklyMetrics = useMemo(() => {
+    let totalCompleted = 0
+    let totalRemaining = 0
+    let totalHours = 0
+
+    daysProgressList.forEach((d) => {
+      totalCompleted += d.completedTasks
+      totalRemaining += Math.max(0, d.totalTasks - d.completedTasks)
+      totalHours += d.totalTasks
+    })
+
+    return {
+      completed: totalCompleted,
+      remaining: totalRemaining,
+      hours: Math.max(1, totalHours),
+    }
+  }, [daysProgressList])
+
+  // =========================================================================
+  // 3. TASK ACTIONS (Toggle, Save, Delete, Habit Integration, Audio Chime)
+  // =========================================================================
+  const handleToggleTask = async (task: Task) => {
+    if (!user) return
+
     const nextCompleted = !task.is_completed
     const nextStatus = nextCompleted ? 'completed' : 'not_started'
 
+    // Optimistic UI Update
     setTasks((prev) =>
       prev.map((t) =>
-        t.id === task.id
-          ? { ...t, is_completed: nextCompleted, status: nextStatus as any }
-          : t
+        t.id === task.id ? { ...t, is_completed: nextCompleted, status: nextStatus as any } : t
       )
     )
 
+    // Audio chime feedback
+    if (nextCompleted && userSettings.sound_enabled && adminConfig.allow_audio_reminders !== false) {
+      audioChime.playHabitComplete(userSettings.sound_volume || 0.4)
+    }
+
     try {
+      // 1. Update task record
       await supabase
         .from('tasks')
         .update({
@@ -125,394 +429,363 @@ export default function TodaySchedulePage() {
           updated_at: new Date().toISOString(),
         })
         .eq('id', task.id)
+
+      // 2. Record in task_execution_logs
+      if (nextCompleted) {
+        await supabase.from('task_execution_logs').upsert(
+          {
+            task_id: task.id,
+            user_id: user.id,
+            execution_date: activeDateStr,
+            completed_at: new Date().toISOString(),
+            status: 'completed',
+          },
+          { onConflict: 'task_id,execution_date' }
+        )
+      } else {
+        await supabase
+          .from('task_execution_logs')
+          .delete()
+          .eq('task_id', task.id)
+          .eq('execution_date', activeDateStr)
+      }
+
+      // 3. Integration with Monthly Habits (if linked)
+      if (task.linked_habit_id && adminConfig.allow_habit_linking !== false) {
+        if (nextCompleted) {
+          await supabase.from('habit_logs').upsert(
+            {
+              habit_id: task.linked_habit_id,
+              user_id: user.id,
+              date: activeDateStr,
+              is_completed: true,
+            },
+            { onConflict: 'habit_id,date' }
+          )
+        } else {
+          await supabase
+            .from('habit_logs')
+            .delete()
+            .eq('habit_id', task.linked_habit_id)
+            .eq('date', activeDateStr)
+            .eq('user_id', user.id)
+        }
+      }
     } catch (err) {
-      console.error('Failed to toggle task:', err)
-      loadTodayTasks()
+      console.error('Failed to toggle task completion:', err)
+      loadDailyScheduleData()
     }
   }
 
-  // Save Task
-  const handleSaveTask = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!user) return
-    setIsSubmitting(true)
+  // Create or Update Task
+  const handleSaveTask = async (taskData: Partial<Task>) => {
+    if (!user || !activeScheduleId) return
 
     try {
       if (editingTask) {
+        // Update existing task
         await supabase
           .from('tasks')
           .update({
-            title,
-            description: description || null,
-            start_time: startTime || null,
-            end_time: endTime || null,
-            priority,
-            status,
-            is_completed: status === 'completed',
+            ...taskData,
             updated_at: new Date().toISOString(),
           })
           .eq('id', editingTask.id)
       } else {
-        // Need a schedule and schedule_day for today
-        let targetScheduleId = selectedScheduleId
-        if (!targetScheduleId) {
-          // If no schedule exists, create a default daily schedule
-          const { data: newSchedule } = await supabase
-            .from('schedules')
-            .insert({
-              user_id: user.id,
-              name: 'جدولي اليومي العام',
-              type: 'daily',
-              start_date: todayStr,
-              end_date: todayStr,
-              is_active: true,
-            })
-            .select()
-            .single()
-
-          targetScheduleId = newSchedule.id
-        }
-
-        // Check if schedule_day exists for today in this schedule
+        // Find or create schedule_day for the active date
         let { data: day } = await supabase
           .from('schedule_days')
           .select('id')
-          .eq('schedule_id', targetScheduleId)
-          .eq('date', todayStr)
-          .single()
+          .eq('schedule_id', activeScheduleId)
+          .eq('date', activeDateStr)
+          .maybeSingle()
 
         if (!day) {
+          const dayName = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(activeDate)
           const { data: newDay } = await supabase
             .from('schedule_days')
             .insert({
-              schedule_id: targetScheduleId,
-              date: todayStr,
-              day_name: new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(new Date()),
-              is_completed: false,
+              schedule_id: activeScheduleId,
+              date: activeDateStr,
+              day_name: dayName,
               sort_order: 1,
             })
-            .select()
+            .select('id')
             .single()
+
           day = newDay
         }
 
         if (day) {
           await supabase.from('tasks').insert({
+            ...taskData,
             schedule_day_id: day.id,
-            schedule_id: targetScheduleId,
+            schedule_id: activeScheduleId,
             user_id: user.id,
-            title,
-            description: description || null,
-            start_time: startTime || null,
-            end_time: endTime || null,
-            priority,
-            status,
-            is_completed: status === 'completed',
+            is_completed: false,
+            status: 'not_started',
             sort_order: tasks.length + 1,
+            execution_cycle_date: activeDateStr,
           })
         }
       }
 
-      setIsModalOpen(false)
-      setTitle('')
-      setDescription('')
-      setStartTime('')
-      setEndTime('')
+      await loadDailyScheduleData()
+      setIsAddEditOpen(false)
       setEditingTask(null)
-      loadTodayTasks()
     } catch (err) {
-      console.error('Error saving today task:', err)
-    } finally {
-      setIsSubmitting(false)
+      console.error('Failed to save task:', err)
     }
   }
 
-  const handleDeleteTask = async (taskId: string) => {
+  // Delete Task
+  const handleDeleteTask = async () => {
+    if (!taskToDelete) return
+    setIsDeleting(true)
+
     try {
-      await supabase.from('tasks').delete().eq('id', taskId)
-      loadTodayTasks()
+      await supabase.from('tasks').delete().eq('id', taskToDelete.id)
+      setTaskToDelete(null)
+      await loadDailyScheduleData()
     } catch (err) {
-      console.error('Error deleting task:', err)
+      console.error('Failed to delete task:', err)
+    } finally {
+      setIsDeleting(false)
     }
   }
 
-  // Calculations
-  const required = tasks.filter((t) => t.status !== 'cancelled')
-  const completed = required.filter((t) => t.is_completed)
-  const percent = required.length > 0 ? Math.round((completed.length / required.length) * 100) : 0
-  const isFull = required.length > 0 && required.length === completed.length
+  // Save User Settings
+  const handleSaveUserSettings = async (newSettings: Partial<DailyScheduleSettings>) => {
+    if (!user) return
+
+    try {
+      const updated = {
+        ...userSettings,
+        ...newSettings,
+        user_id: user.id,
+        updated_at: new Date().toISOString(),
+      }
+
+      const { error } = await supabase.from('daily_schedule_settings').upsert(updated)
+      if (error) throw error
+
+      setUserSettings(updated)
+      if (updated.preferred_view) {
+        setViewMode(updated.preferred_view)
+      }
+    } catch (err) {
+      console.error('Failed to save daily schedule settings:', err)
+    }
+  }
+
+  // Week navigation
+  const handlePrevWeek = () => {
+    setActiveDate((prev) => {
+      const d = new Date(prev)
+      d.setDate(d.getDate() - 7)
+      return d
+    })
+  }
+
+  const handleNextWeek = () => {
+    setActiveDate((prev) => {
+      const d = new Date(prev)
+      d.setDate(d.getDate() + 7)
+      return d
+    })
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-800">
+    <div className="space-y-6 font-cairo text-right animate-in fade-in duration-300 pb-20 max-w-7xl mx-auto">
+      {/* ========================================================================= */}
+      {/* 1. TOP BAR: BREADCRUMB, TITLE, ACTION BUTTONS                             */}
+      {/* ========================================================================= */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        {/* Title & Subtitle */}
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <CalendarCheck2 className="w-6 h-6 text-indigo-600" />
-              <span>جدول اليوم التفصيلي</span>
-            </h1>
-            {isFull && <Badge variant="success">إنجاز كامل 100% 🌟</Badge>}
+          <div className="text-[11px] text-gray-400 font-medium mb-1">
+            <span>الرئيسية</span> / <span className="text-cyan-400 font-bold">الجدول اليومي</span>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            {todayArabic}
-          </p>
-        </div>
 
-        <Button
-          onClick={() => {
-            setEditingTask(null)
-            setTitle('')
-            setDescription('')
-            setStartTime('')
-            setEndTime('')
-            setIsModalOpen(true)
-          }}
-          variant="primary"
-          className="gap-2 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>إضافة مهمة لليوم</span>
-        </Button>
-      </div>
-
-      {/* Progress Metric Card */}
-      <Card className="p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
-          <div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              تقدم إنجاز مهام اليوم
-            </h3>
-            <p className="text-xs text-gray-500">
-              تم إنجاز {completed.length} من أصل {required.length} مهام مطلوبة
-            </p>
-          </div>
-          <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-            {percent}%
-          </div>
-        </div>
-        <ProgressBar value={completed.length} max={Math.max(required.length, 1)} size="md" />
-      </Card>
-
-      {/* Tasks List */}
-      <Card className="p-6">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
-          قائمة مهام اليوم ({tasks.length})
-        </h2>
-
-        {tasks.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 flex items-center justify-center mx-auto mb-3">
-              <Sparkles className="w-7 h-7" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500/20 to-teal-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(34,211,238,0.3)]">
+              <CalendarDays className="w-5 h-5 text-cyan-300" />
             </div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              لا توجد مهام مجدولة لليوم حتى الآن
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 max-w-sm mx-auto mt-1 mb-4">
-              نظّم وقتك اليومي الآن بإضافة مهامك، وتحديد أوقاتها، لمتابعة إنجازك بدقة.
-            </p>
-            <Button
-              onClick={() => {
-                setEditingTask(null)
-                setTitle('')
-                setDescription('')
-                setStartTime('')
-                setEndTime('')
-                setIsModalOpen(true)
-              }}
-              variant="primary"
-              size="sm"
+
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-white">الجدول اليومي</h1>
+              <p className="text-xs text-gray-400 font-medium">خطتك اليومية .. تصنع مستقبلك</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
+          {/* Admin Control Button (visible to Admin only) */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setIsAdminModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold transition-all shadow-sm"
+              title="لوحة تحكم الأدمن في الجدول اليومي"
             >
-              إضافة أول مهمة
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {tasks.map((task) => (
-              <div
-                key={task.id}
-                className={`p-4 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
-                  task.is_completed
-                    ? 'bg-gray-50/70 dark:bg-gray-900/40 border-gray-100 dark:border-gray-800'
-                    : 'bg-white dark:bg-gray-800/90 border-gray-200/80 dark:border-gray-700 shadow-sm'
-                }`}
-              >
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => toggleTask(task)}
-                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center transition-colors cursor-pointer flex-shrink-0 ${
-                      task.is_completed
-                        ? 'bg-indigo-600 border-indigo-600 text-white'
-                        : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900'
-                    }`}
-                  >
-                    {task.is_completed && <CheckCircle2 className="w-3.5 h-3.5" />}
-                  </button>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p
-                        className={`text-sm font-bold truncate ${
-                          task.is_completed
-                            ? 'line-through text-gray-400 dark:text-gray-500'
-                            : 'text-gray-900 dark:text-white'
-                        }`}
-                      >
-                        {task.title}
-                      </p>
-                      <Badge
-                        variant={
-                          task.priority === 'urgent'
-                            ? 'danger'
-                            : task.priority === 'high'
-                            ? 'warning'
-                            : 'default'
-                        }
-                        size="sm"
-                      >
-                        {task.priority === 'urgent'
-                          ? 'عاجل'
-                          : task.priority === 'high'
-                          ? 'عالية'
-                          : task.priority === 'medium'
-                          ? 'متوسطة'
-                          : 'منخفضة'}
-                      </Badge>
-                    </div>
-
-                    {task.description && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        {task.description}
-                      </p>
-                    )}
-
-                    {(task.start_time || task.end_time) && (
-                      <div className="flex items-center gap-1.5 mt-2 text-[11px] text-gray-400">
-                        <Clock className="w-3 h-3 text-indigo-500" />
-                        <span>
-                          {task.start_time?.slice(0, 5)} - {task.end_time?.slice(0, 5)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => {
-                      setEditingTask(task)
-                      setTitle(task.title)
-                      setDescription(task.description || '')
-                      setStartTime(task.start_time || '')
-                      setEndTime(task.end_time || '')
-                      setPriority(task.priority)
-                      setStatus(task.status)
-                      setIsModalOpen(true)
-                    }}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteTask(task.id)}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {/* Task Modal */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={editingTask ? 'تعديل المهمة' : 'إضافة مهمة جديدة لليوم'}
-      >
-        <form onSubmit={handleSaveTask} className="space-y-4">
-          {!editingTask && schedules.length > 1 && (
-            <Select
-              label="الجدول التابع له *"
-              value={selectedScheduleId}
-              onChange={(e) => setSelectedScheduleId(e.target.value)}
-              options={schedules.map((s) => ({ value: s.id, label: s.name }))}
-            />
+              <ShieldCheck className="w-4 h-4 text-cyan-400" />
+              <span>تحكم الأدمن</span>
+            </button>
           )}
 
-          <Input
-            label="اسم المهمة *"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="مثال: قراءة 20 صفحة، إنهاء الكود البرمجي..."
-          />
+          {/* User Settings Button */}
+          <button
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/30 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-sm"
+          >
+            <Settings className="w-4 h-4 text-gray-400" />
+            <span>إعدادات الجدول</span>
+          </button>
 
-          <Textarea
-            label="تفاصيل المهمة"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="ملاحظات وتفاصيل إضافية..."
-          />
+          {/* Add New Task Button (Cyan Glowing Pill) */}
+          <button
+            type="button"
+            onClick={() => {
+              setEditingTask(null)
+              setIsAddEditOpen(true)
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-black text-xs shadow-[0_0_20px_rgba(34,211,238,0.4)] hover:brightness-110 active:scale-95 transition-all"
+          >
+            <Plus className="w-4 h-4 stroke-[3]" />
+            <span>إضافة مهمة جديدة</span>
+          </button>
+        </div>
+      </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="وقت البداية"
-              type="time"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-            />
-            <Input
-              label="وقت النهاية"
-              type="time"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-            />
+      {/* ========================================================================= */}
+      {/* 2. 7-DAYS ROW WITH CIRCULAR COMPLETION GAUGES                             */}
+      {/* ========================================================================= */}
+      <DailyScheduleDaysBar
+        days={daysProgressList}
+        selectedDate={activeDateStr}
+        onSelectDate={(dStr) => setActiveDate(new Date(dStr))}
+        onPrevWeek={handlePrevWeek}
+        onNextWeek={handleNextWeek}
+      />
+
+      {/* ========================================================================= */}
+      {/* 3. MAIN SECTION: TASKS TABLE (70%) + SIDE ANALYTICS (30%)                 */}
+      {/* ========================================================================= */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Main Tasks Table (Right in RTL - 8 Cols) */}
+        <div className="lg:col-span-8 w-full">
+          <DailyScheduleTasksTable
+            tasks={tasks}
+            currentDateFormatted={`${activeDayProgress.dayName} ${activeDayProgress.formattedDate}`}
+            completedCount={activeDayProgress.completedTasks}
+            totalCount={activeDayProgress.totalTasks}
+            viewMode={viewMode}
+            onChangeViewMode={setViewMode}
+            onToggleTask={handleToggleTask}
+            onEditTask={(t) => {
+              setEditingTask(t)
+              setIsAddEditOpen(true)
+            }}
+            onDeleteTask={(t) => setTaskToDelete(t)}
+            onOpenAddModal={() => {
+              setEditingTask(null)
+              setIsAddEditOpen(true)
+            }}
+          />
+        </div>
+
+        {/* Side Analytics Panel (Left in RTL - 4 Cols) */}
+        <div className="lg:col-span-4 w-full">
+          <DailyScheduleAnalyticsPanel
+            todayRate={activeDayProgress.rate}
+            todayCompleted={activeDayProgress.completedTasks}
+            todayTotal={activeDayProgress.totalTasks}
+            timeSpentFormatted={timeMetrics.spentFormatted}
+            timeRemainingFormatted={timeMetrics.remainingFormatted}
+            highestPriorityLabel={timeMetrics.highestPriorityLabel}
+            weeklyCompleted={weeklyMetrics.completed}
+            weeklyRemaining={weeklyMetrics.remaining}
+            weeklyTotalHours={weeklyMetrics.hours}
+          />
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 4. BOTTOM WEEKLY QUICK SUMMARY ROW                                        */}
+      {/* ========================================================================= */}
+      <DailyScheduleWeeklyQuickBar
+        days={daysProgressList}
+        selectedDate={activeDateStr}
+        onSelectDate={(dStr) => setActiveDate(new Date(dStr))}
+        onOpenDetails={() => setViewMode('week')}
+      />
+
+      {/* ========================================================================= */}
+      {/* 5. MODALS (Add/Edit Task, User Settings, Admin Controls, Delete Confirm)  */}
+      {/* ========================================================================= */}
+      <AddEditDailyTaskModal
+        isOpen={isAddEditOpen}
+        onClose={() => {
+          setIsAddEditOpen(false)
+          setEditingTask(null)
+        }}
+        onSave={handleSaveTask}
+        initialData={editingTask}
+        existingHabits={userHabits}
+      />
+
+      <DailyScheduleSettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        settings={userSettings}
+        onSaveSettings={handleSaveUserSettings}
+      />
+
+      {isAdmin && (
+        <AdminDailyScheduleModal
+          isOpen={isAdminModalOpen}
+          onClose={() => setIsAdminModalOpen(false)}
+          currentConfig={adminConfig}
+          onConfigSaved={(newCfg) => setAdminConfig(newCfg)}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={!!taskToDelete}
+        onClose={() => setTaskToDelete(null)}
+        title="تأكيد حذف المهمة"
+        size="sm"
+      >
+        <div className="space-y-4 text-right font-cairo">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <p className="text-xs leading-relaxed">
+              هل أنت متأكد من حذف مهمة «{taskToDelete?.title}»؟ لن يتم حذف سجلات إنجازها السابقة.
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="الأولوية"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as TaskPriority)}
-              options={[
-                { value: 'low', label: 'منخفضة' },
-                { value: 'medium', label: 'متوسطة' },
-                { value: 'high', label: 'عالية' },
-                { value: 'urgent', label: 'عاجلة' },
-              ]}
-            />
-
-            <Select
-              label="الحالة"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as TaskStatus)}
-              options={[
-                { value: 'not_started', label: 'لم تبدأ' },
-                { value: 'in_progress', label: 'قيد التنفيذ' },
-                { value: 'completed', label: 'مكتملة' },
-                { value: 'postponed', label: 'مؤجلة' },
-                { value: 'cancelled', label: 'ملغاة' },
-              ]}
-            />
-          </div>
-
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex items-center justify-end gap-3 pt-2">
             <Button
               type="button"
               variant="outline"
-              onClick={() => setIsModalOpen(false)}
+              onClick={() => setTaskToDelete(null)}
+              disabled={isDeleting}
             >
               إلغاء
             </Button>
-            <Button type="submit" variant="primary" isLoading={isSubmitting}>
-              {editingTask ? 'حفظ التعديل' : 'إضافة المهمة'}
+            <Button
+              type="button"
+              onClick={handleDeleteTask}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-500 text-white font-bold"
+            >
+              {isDeleting ? 'جاري الحذف...' : 'نعم، حذف المهمة'}
             </Button>
           </div>
-        </form>
+        </div>
       </Modal>
     </div>
   )

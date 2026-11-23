@@ -136,6 +136,15 @@ export interface ScheduleDay {
   updated_at: string
 }
 
+export interface TaskReminderSettings {
+  enabled: boolean
+  timings: string[] // e.g. ["-30", "-15", "-5", "-1", "0", "during", "end", "overdue"]
+  sound_enabled: boolean
+  snooze_minutes: number
+  motivational_message: boolean
+  custom_message?: string
+}
+
 export interface Task {
   id: string
   schedule_day_id: string
@@ -153,8 +162,58 @@ export interface Task {
   category_id?: string | null
   color?: string | null
   sort_order: number
+  // Recurrence & Enhanced Daily Hub
+  recurrence_type?: 'once' | 'daily' | 'specific_days' | 'weekly' | 'monthly' | 'custom'
+  recurrence_days_json?: string[] | null
+  is_recurring?: boolean
+  recurrence_active?: boolean
+  parent_task_id?: string | null
+  category?: string | null
+  icon?: string | null
+  linked_habit_id?: string | null
+  reminder_settings?: TaskReminderSettings | null
+  execution_cycle_date?: string | null
+  rollover_from_date?: string | null
   created_at: string
   updated_at: string
+}
+
+export interface TaskExecutionLog {
+  id: string
+  task_id: string
+  user_id: string
+  execution_date: string
+  completed_at: string | null
+  status: 'completed' | 'in_progress' | 'skipped' | 'postponed' | 'cancelled'
+  week_number?: number | null
+  year?: number | null
+  notes?: string | null
+  created_at: string
+}
+
+export interface DailyScheduleSettings {
+  user_id: string
+  preferred_view: 'today' | 'week'
+  notifications_enabled: boolean
+  sound_enabled: boolean
+  sound_volume: number
+  quiet_hours_start: string
+  quiet_hours_end: string
+  auto_rollover: boolean
+  default_timings: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface DailyScheduleAdminConfig {
+  allow_custom_recurrence: boolean
+  allow_task_rollover: boolean
+  allow_habit_linking: boolean
+  allow_audio_reminders: boolean
+  allow_browser_notifications: boolean
+  max_daily_tasks: number
+  default_reminder_timings: string[]
+  motivational_quotes: string[]
 }
 
 export interface Habit {
