@@ -97,7 +97,7 @@ export function Modal({
         </button>
 
         {/* Body */}
-        <div className="p-6">
+        <div className="p-6 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain">
           {children}
         </div>
       </div>
