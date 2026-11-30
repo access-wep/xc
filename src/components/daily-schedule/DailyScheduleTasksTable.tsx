@@ -226,12 +226,12 @@ export function DailyScheduleTasksTable({
           <thead>
             <tr className="border-b border-white/10 text-[11px] font-bold text-gray-400 bg-slate-900/60">
               <th className="py-3 px-4 text-center w-12">الحالة</th>
+              <th className="py-3 px-4 min-w-[160px]">المهمة</th>
               <th className="py-3 px-4">الوقت</th>
               <th className="py-3 px-4">المدة</th>
               <th className="py-3 px-4">الأولوية</th>
               <th className="py-3 px-4">التكرار</th>
               <th className="py-3 px-4">الفئة</th>
-              <th className="py-3 px-4">المهمة</th>
               <th className="py-3 px-3 text-center w-10">إجراءات</th>
             </tr>
           </thead>
@@ -285,6 +285,25 @@ export function DailyScheduleTasksTable({
                       </button>
                     </td>
 
+                    {/* 2. Task Name & Icon (moved next to status so it is visible on small screens) */}
+                    <td className="py-3.5 px-4 min-w-[160px]">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className="w-7 h-7 rounded-lg bg-slate-900/80 border border-white/10 flex items-center justify-center text-cyan-400 flex-shrink-0"
+                          style={{ color: task.color || '#22d3ee' }}
+                        >
+                          <TaskIconRenderer iconName={task.icon} className="w-3.5 h-3.5" />
+                        </div>
+                        <span
+                          className={`text-xs font-bold leading-snug line-clamp-1 ${
+                            isCompleted ? 'text-gray-400 line-through' : 'text-white'
+                          }`}
+                        >
+                          {task.title}
+                        </span>
+                      </div>
+                    </td>
+
                     {/* 2. Time */}
                     <td className="py-3.5 px-4 text-xs font-mono font-medium text-gray-300">
                       {formatTimeRange(task.start_time, task.end_time)}
@@ -303,25 +322,6 @@ export function DailyScheduleTasksTable({
 
                     {/* 6. Category */}
                     <td className="py-3.5 px-4">{getCategoryBadge(task.category)}</td>
-
-                    {/* 7. Task Name & Icon */}
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className="w-7 h-7 rounded-lg bg-slate-900/80 border border-white/10 flex items-center justify-center text-cyan-400 flex-shrink-0"
-                          style={{ color: task.color || '#22d3ee' }}
-                        >
-                          <TaskIconRenderer iconName={task.icon} className="w-3.5 h-3.5" />
-                        </div>
-                        <span
-                          className={`text-xs font-bold leading-snug line-clamp-1 ${
-                            isCompleted ? 'text-gray-400 line-through' : 'text-white'
-                          }`}
-                        >
-                          {task.title}
-                        </span>
-                      </div>
-                    </td>
 
                     {/* 8. Actions Menu */}
                     <td className="py-3.5 px-3 text-center relative">
