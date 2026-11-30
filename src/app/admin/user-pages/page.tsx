@@ -6,6 +6,7 @@ import { Card, Button } from '@/components/ui'
 import { CalendarClock, LayoutDashboard } from 'lucide-react'
 import { AdminDailyScheduleModal } from '@/components/daily-schedule/AdminDailyScheduleModal'
 import { AdminHubSettingsModal } from '@/components/habits/AdminHubSettingsModal'
+import { AdminPolicyControls } from '@/components/admin/AdminPolicyControls'
 import { DEFAULT_ADMIN_CONFIG, DEFAULT_HUB_ADMIN_CONFIG } from '@/lib/adminDefaults'
 import type { DailyScheduleAdminConfig, MonthlyHabitsHubAdminConfig } from '@/types/database'
 
@@ -83,6 +84,8 @@ export default function AdminUserPagesControl() {
           </Button>
         </Card>
       </div>
+
+      <AdminPolicyControls />
 
       {loaded && (
         <>
