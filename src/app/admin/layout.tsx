@@ -12,6 +12,7 @@ import {
   CreditCard,
   FileCheck2,
   Settings,
+  Sliders,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -67,6 +68,7 @@ export default function AdminLayout({
     { title: 'طلبات المدفوعات', href: '/admin/payments', icon: FileCheck2 },
     { title: 'إدارة المستخدمين', href: '/admin/users', icon: Users },
     { title: 'الباقات والأسعار', href: '/admin/subscriptions', icon: CreditCard },
+    { title: 'تحكم صفحات المستخدم', href: '/admin/user-pages', icon: Sliders },
     { title: 'إعدادات وطرق الدفع', href: '/admin/settings', icon: Settings },
     { title: 'الصفحات القانونية', href: '/admin/legal', icon: FileText },
   ]
