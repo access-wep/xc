@@ -11,13 +11,11 @@ import { DailyScheduleAnalyticsPanel } from '@/components/daily-schedule/DailySc
 import { DailyScheduleWeeklyQuickBar } from '@/components/daily-schedule/DailyScheduleWeeklyQuickBar'
 import { AddEditDailyTaskModal } from '@/components/daily-schedule/AddEditDailyTaskModal'
 import { DailyScheduleSettingsModal } from '@/components/daily-schedule/DailyScheduleSettingsModal'
-import { AdminDailyScheduleModal } from '@/components/daily-schedule/AdminDailyScheduleModal'
 import { Modal, Button } from '@/components/ui'
 import {
   CalendarDays,
   Plus,
   Settings,
-  ShieldCheck,
   AlertTriangle,
   Sparkles,
 } from 'lucide-react'
@@ -96,7 +94,6 @@ export default function TodaySchedulePage() {
   const [isAddEditOpen, setIsAddEditOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -621,19 +618,6 @@ export default function TodaySchedulePage() {
 
         {/* Action Buttons */}
         <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
-          {/* Admin Control Button (visible to Admin only) */}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setIsAdminModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold transition-all shadow-sm"
-              title="لوحة تحكم الأدمن في الجدول اليومي"
-            >
-              <ShieldCheck className="w-4 h-4 text-cyan-400" />
-              <span>تحكم الأدمن</span>
-            </button>
-          )}
-
           {/* User Settings Button */}
           <button
             type="button"
@@ -641,7 +625,7 @@ export default function TodaySchedulePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/30 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-sm"
           >
             <Settings className="w-4 h-4 text-gray-400" />
-            <span>إعدادات الجدول</span>
+            <span>إعدادات المستخدم</span>
           </button>
 
           {/* Add New Task Button (Cyan Glowing Pill) */}
@@ -742,15 +726,6 @@ export default function TodaySchedulePage() {
         settings={userSettings}
         onSaveSettings={handleSaveUserSettings}
       />
-
-      {isAdmin && (
-        <AdminDailyScheduleModal
-          isOpen={isAdminModalOpen}
-          onClose={() => setIsAdminModalOpen(false)}
-          currentConfig={adminConfig}
-          onConfigSaved={(newCfg) => setAdminConfig(newCfg)}
-        />
-      )}
 
       {/* Delete Confirmation Modal */}
       <Modal
