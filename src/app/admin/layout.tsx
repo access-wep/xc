@@ -85,7 +85,7 @@ export default function AdminLayout({
       <aside
         className={cn(
           'fixed top-0 bottom-0 start-0 z-50 w-72 bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0',
-          sidebarOpen ? 'translate-x-0' : 'max-lg:-translate-x-full'
+          sidebarOpen ? 'translate-x-0' : 'max-lg:translate-x-full'
         )}
       >
         {/* Brand */}
