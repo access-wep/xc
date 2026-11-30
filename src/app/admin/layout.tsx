@@ -84,7 +84,7 @@ export default function AdminLayout({
       {/* Admin Sidebar */}
       <aside
         className={cn(
-          'fixed top-0 bottom-0 start-0 z-50 w-72 bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0',
+          'fixed top-0 bottom-0 start-0 z-50 w-72 bg-gray-900 text-white flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0 max-lg:[@media(max-height:500px)]:overflow-y-auto',
           sidebarOpen ? 'translate-x-0' : 'max-lg:translate-x-full'
         )}
       >
@@ -122,7 +122,7 @@ export default function AdminLayout({
         </div>
 
         {/* Links */}
-        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 max-lg:[@media(max-height:500px)]:flex-none max-lg:[@media(max-height:500px)]:overflow-visible">
           {navItems.map((item) => {
             const isActive = pathname === item.href
             const Icon = item.icon
