@@ -65,7 +65,7 @@ export function HabitSettingsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="تخصيص تجربة متابعة العادات"
+      title="إعدادات المستخدم"
       size="md"
     >
       <div className="space-y-6 text-right font-cairo">
