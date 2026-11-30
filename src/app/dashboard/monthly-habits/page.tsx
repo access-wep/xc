@@ -15,6 +15,8 @@ import { HabitArchiveModal } from '@/components/habits/HabitArchiveModal'
 import { HabitSettingsModal } from '@/components/habits/HabitSettingsModal'
 import { HabitAIAdvisorModal } from '@/components/habits/HabitAIAdvisorModal'
 import { Modal, Button } from '@/components/ui'
+import { useUserPagesPolicy } from '@/lib/userPagesPolicy'
+import { PageAnnouncement, PagePausedView } from '@/components/PagePolicyNotices'
 import {
   Sparkles,
   Bot,
@@ -251,6 +253,7 @@ const DEFAULT_SYSTEM_TEMPLATES: HabitTemplate[] = [
 export default function MonthlyHabitsPage() {
   const { user, isAdmin } = useAuth()
   const supabase = createClient()
+  const policy = useUserPagesPolicy()
 
   // Main Data States
   const [habits, setHabits] = useState<Habit[]>([])
@@ -589,6 +592,10 @@ export default function MonthlyHabitsPage() {
       if (error) throw error
     } else {
       // Insert new habit
+      if (policy.monthly.max_habits > 0 && !isAdmin && habits.length >= policy.monthly.max_habits) {
+        alert(`وصلت للحد الأقصى من العادات (${policy.monthly.max_habits}). أرشف عادة قديمة عشان تضيف جديدة.`)
+        return
+      }
       const nextOrder = habits.length + 1
       const { error } = await supabase.from('habits').insert({
         ...habitData,
@@ -729,8 +736,14 @@ export default function MonthlyHabitsPage() {
     }
   }
 
+  if (policy.pause.monthly_paused && !isAdmin) {
+    return <PagePausedView message={policy.pause.message} />
+  }
+
   return (
     <div className="space-y-7 animate-in fade-in duration-300 pb-20 max-w-7xl mx-auto font-cairo">
+      <PageAnnouncement policy={policy} page="monthly" />
+
       {/* Top Banner & AI Advisor Floating Button */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -874,7 +887,13 @@ export default function MonthlyHabitsPage() {
             setEditingHabit(h)
             setIsAddEditOpen(true)
           }}
-          onOpenDeleteConfirm={(h) => setHabitToDelete(h)}
+          onOpenDeleteConfirm={(h) => {
+            if (!policy.monthly.allow_habit_delete && !isAdmin) {
+              alert('حذف العادات متوقف من الإدارة. تقدر تأرشف العادة بدل ما تحذفها.')
+              return
+            }
+            setHabitToDelete(h)
+          }}
           onOpenAddModal={() => {
             setEditingHabit(null)
             setIsAddEditOpen(true)
@@ -896,7 +915,13 @@ export default function MonthlyHabitsPage() {
             setEditingHabit(h)
             setIsAddEditOpen(true)
           }}
-          onOpenDeleteConfirm={(h) => setHabitToDelete(h)}
+          onOpenDeleteConfirm={(h) => {
+            if (!policy.monthly.allow_habit_delete && !isAdmin) {
+              alert('حذف العادات متوقف من الإدارة. تقدر تأرشف العادة بدل ما تحذفها.')
+              return
+            }
+            setHabitToDelete(h)
+          }}
           onOpenTemplatesModal={() => setIsTemplatesOpen(true)}
           onOpenSettingsModal={() => setIsSettingsOpen(true)}
           onOpenArchiveModal={() => setIsArchiveOpen(true)}
