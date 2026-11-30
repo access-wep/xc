@@ -77,7 +77,7 @@ export function DailyScheduleSettingsModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="إعدادات وتفضيلات الجدول اليومي" size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title="إعدادات المستخدم" size="md">
       <form onSubmit={handleSubmit} className="space-y-4 font-cairo text-right">
         {/* Preferred View */}
         <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-white/10 space-y-2">
