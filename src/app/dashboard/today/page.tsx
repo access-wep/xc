@@ -12,6 +12,8 @@ import { DailyScheduleWeeklyQuickBar } from '@/components/daily-schedule/DailySc
 import { AddEditDailyTaskModal } from '@/components/daily-schedule/AddEditDailyTaskModal'
 import { DailyScheduleSettingsModal } from '@/components/daily-schedule/DailyScheduleSettingsModal'
 import { Modal, Button } from '@/components/ui'
+import { useUserPagesPolicy } from '@/lib/userPagesPolicy'
+import { PageAnnouncement, PagePausedView } from '@/components/PagePolicyNotices'
 import {
   CalendarDays,
   Plus,
@@ -71,6 +73,7 @@ const ARABIC_DAYS_ORDER = [
 
 export default function TodaySchedulePage() {
   const { user, isAdmin } = useAuth()
+  const policy = useUserPagesPolicy()
   const supabase = createClient()
 
   // Active Date & Week State
@@ -592,9 +595,15 @@ export default function TodaySchedulePage() {
     })
   }
 
+  if (policy.pause.daily_paused && !isAdmin) {
+    return <PagePausedView message={policy.pause.message} />
+  }
+
   return (
     <div className="space-y-6 font-cairo text-right animate-in fade-in duration-300 pb-20 max-w-7xl mx-auto">
       {/* ========================================================================= */}
+      <PageAnnouncement policy={policy} page="daily" />
+
       {/* 1. TOP BAR: BREADCRUMB, TITLE, ACTION BUTTONS                             */}
       {/* ========================================================================= */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -672,7 +681,13 @@ export default function TodaySchedulePage() {
               setEditingTask(t)
               setIsAddEditOpen(true)
             }}
-            onDeleteTask={(t) => setTaskToDelete(t)}
+            onDeleteTask={(t) => {
+              if (!policy.daily.allow_task_delete && !isAdmin) {
+                alert('حذف المهام متوقف من الإدارة.')
+                return
+              }
+              setTaskToDelete(t)
+            }}
             onOpenAddModal={() => {
               setEditingTask(null)
               setIsAddEditOpen(true)
@@ -681,6 +696,7 @@ export default function TodaySchedulePage() {
         </div>
 
         {/* Side Analytics Panel (Left in RTL - 4 Cols) */}
+        {(policy.daily.show_analytics_panel || isAdmin) && (
         <div className="lg:col-span-4 w-full">
           <DailyScheduleAnalyticsPanel
             todayRate={activeDayProgress.rate}
@@ -694,17 +710,20 @@ export default function TodaySchedulePage() {
             weeklyTotalHours={weeklyMetrics.hours}
           />
         </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
       {/* 4. BOTTOM WEEKLY QUICK SUMMARY ROW                                        */}
       {/* ========================================================================= */}
+      {(policy.daily.show_weekly_summary || isAdmin) && (
       <DailyScheduleWeeklyQuickBar
         days={daysProgressList}
         selectedDate={activeDateStr}
         onSelectDate={(dStr) => setActiveDate(new Date(dStr))}
         onOpenDetails={() => setViewMode('week')}
       />
+      )}
 
       {/* ========================================================================= */}
       {/* 5. MODALS (Add/Edit Task, User Settings, Admin Controls, Delete Confirm)  */}
