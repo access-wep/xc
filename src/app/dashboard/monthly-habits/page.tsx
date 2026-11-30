@@ -14,7 +14,6 @@ import { HabitTemplatesModal } from '@/components/habits/HabitTemplatesModal'
 import { HabitArchiveModal } from '@/components/habits/HabitArchiveModal'
 import { HabitSettingsModal } from '@/components/habits/HabitSettingsModal'
 import { HabitAIAdvisorModal } from '@/components/habits/HabitAIAdvisorModal'
-import { AdminHubSettingsModal } from '@/components/habits/AdminHubSettingsModal'
 import { Modal, Button } from '@/components/ui'
 import {
   Sparkles,
@@ -261,7 +260,6 @@ export default function MonthlyHabitsPage() {
 
   // Admin Hub Live Configuration from Supabase site_settings
   const [hubAdminConfig, setHubAdminConfig] = useState<MonthlyHabitsHubAdminConfig>(DEFAULT_HUB_ADMIN_CONFIG)
-  const [isAdminHubModalOpen, setIsAdminHubModalOpen] = useState(false)
 
   // Settings & Customization
   const [settings, setSettings] = useState<Partial<MonthlyHabitSettings>>({
@@ -746,18 +744,6 @@ export default function MonthlyHabitsPage() {
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
             </button>
           )}
-
-          {/* Admin Live Customization Button (visible to Admin) */}
-          {isAdmin && (
-            <button
-              onClick={() => setIsAdminHubModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 hover:bg-cyan-500/30 hover:text-white shadow-[0_0_20px_rgba(34,211,238,0.3)] transition-all hover:scale-105 font-cairo font-bold text-xs"
-              title="تعديل عناصر الواجهة والصورة التحفيزية كأدمن"
-            >
-              <Settings className="w-4 h-4 text-cyan-300" />
-              <span>تحكم الأدمن في الواجهة</span>
-            </button>
-          )}
         </div>
 
         <div className="text-right">
@@ -1049,14 +1035,6 @@ export default function MonthlyHabitsPage() {
           </div>
         </div>
       </Modal>
-
-      {/* Admin Hub Live Settings Modal (Supabase site_settings) */}
-      <AdminHubSettingsModal
-        isOpen={isAdminHubModalOpen}
-        onClose={() => setIsAdminHubModalOpen(false)}
-        currentConfig={hubAdminConfig}
-        onConfigSaved={(newConfig) => setHubAdminConfig(newConfig)}
-      />
     </div>
   )
 }
