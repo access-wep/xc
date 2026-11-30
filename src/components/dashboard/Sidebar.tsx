@@ -95,7 +95,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       {/* Sliding HUD Navigation Drawer */}
       <aside
         className={cn(
-          'fixed top-0 bottom-0 start-0 z-50 w-80 bg-slate-950/95 backdrop-blur-2xl border-s border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.85)] flex flex-col transition-transform duration-300 ease-in-out text-white',
+          'fixed top-0 bottom-0 start-0 z-50 w-80 bg-slate-950/95 backdrop-blur-2xl border-s border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.85)] flex flex-col transition-transform duration-300 ease-in-out text-white max-lg:[@media(max-height:500px)]:overflow-y-auto',
           isOpen ? 'translate-x-0' : 'translate-x-full rtl:translate-x-full'
         )}
       >
@@ -150,7 +150,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+        <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 max-lg:[@media(max-height:500px)]:flex-none max-lg:[@media(max-height:500px)]:overflow-visible">
           {navItems.map((item) => {
             const isActive = pathname === item.href
             const Icon = item.icon
