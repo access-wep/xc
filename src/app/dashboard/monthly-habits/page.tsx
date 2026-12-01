@@ -757,6 +757,16 @@ export default function MonthlyHabitsPage() {
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
             </button>
           )}
+
+          {/* User Settings Button (separate, always visible) */}
+          <button
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/30 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-sm"
+          >
+            <Settings className="w-4 h-4 text-gray-400" />
+            <span>إعدادات المستخدم</span>
+          </button>
         </div>
 
         <div className="text-right">
