@@ -82,7 +82,7 @@ export function MotivationalHeroBanner({
 
       {/* Manual Switch Arrows (Hover Overlay) */}
       {onPrev && onNext && (
-        <div className="absolute inset-y-0 inset-x-3 z-30 flex items-center justify-between pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute inset-y-0 inset-x-3 z-30 flex items-center justify-between pointer-events-none opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <button
             onClick={onPrev}
             className="p-2.5 rounded-xl bg-slate-950/80 border border-white/20 text-white/80 hover:text-white pointer-events-auto backdrop-blur-md transition-all hover:scale-110 shadow-xl"

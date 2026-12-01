@@ -39,11 +39,10 @@ import type {
 // Master Admin Hub Fallback Configuration
 const DEFAULT_HUB_ADMIN_CONFIG: MonthlyHabitsHubAdminConfig = {
   hero_banner: {
-    image_url:
-      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=95',
+    image_url: '',
     badge_text: 'يوم جديد. فرصة جديدة',
-    title: 'ما تزرعه اليوم تحصده غداً',
-    subtitle: 'التخطيط هو الجسر الواصل بين أحلامك وإنجازاتك الحقيقية',
+    title: '',
+    subtitle: '',
     height_px: 350,
     overlay_opacity: 10,
     blur_level: 0,
