@@ -207,9 +207,9 @@ export default function FekrtoMasterLanding() {
       {/* 1. الشريط العلوي البانورامي الزجاجي (Ultra-Premium Glass HUD Navbar)       */}
       {/* ========================================================================= */}
       <header className="relative z-50 px-4 sm:px-8 pt-5">
-        <nav className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4 rounded-2xl bg-slate-950/70 border border-emerald-500/20 backdrop-blur-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.6)]">
+        <nav className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl bg-slate-950/70 border border-emerald-500/20 backdrop-blur-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.6)]">
           {/* Logo & Brand Identity (Matching Top Left of Mockup) */}
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href="/" className="flex shrink-0 items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-500 flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform">
               {/* Origami Leaf 3D Icon */}
               <div className="w-5 h-5 border-2 border-slate-950 rounded-sm transform rotate-45 flex items-center justify-center bg-slate-950">
@@ -249,26 +249,26 @@ export default function FekrtoMasterLanding() {
           </div>
 
           {/* Left Actions: Currency Selector, Search, & Sign In CTA */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <CurrencySelector compact />
             {user ? (
               <Link
                 href="/dashboard"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:scale-105 active:scale-95 transition-all"
+                className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black whitespace-nowrap shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:scale-105 active:scale-95 transition-all"
               >
                 لوحة التحكم
               </Link>
             ) : (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                 <Link
                   href="/auth/login"
-                  className="px-4 py-2 text-xs font-bold text-gray-300 hover:text-white transition-colors"
+                  className="px-2 sm:px-4 py-2 text-xs font-bold whitespace-nowrap text-gray-300 hover:text-white transition-colors"
                 >
                   تسجيل الدخول
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:scale-105 active:scale-95 transition-all"
+                  className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black whitespace-nowrap shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:scale-105 active:scale-95 transition-all"
                 >
                   ابدأ الآن مجاناً
                 </Link>
