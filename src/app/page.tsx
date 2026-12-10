@@ -60,21 +60,21 @@ export default function FekrtoMasterLanding() {
 
   // Interactive Live Task Demo States
   const [demoTasks, setDemoTasks] = useState([
-    { id: 1, title: 'مذاكرة القانون الدستوري', time: '08:00 - 10:00', completed: true },
-    { id: 2, title: 'مراجعة محاضرة اليوم', time: '10:30 - 12:30', completed: true },
+    { id: 1, title: 'مراجعة أهداف الشهر', time: '08:00 - 10:00', completed: true },
+    { id: 2, title: 'جلسة مذاكرة ساعتين بومودورو', time: '10:30 - 12:30', completed: true },
     { id: 3, title: 'تمرين رياضي', time: '16:00 - 17:00', completed: false },
-    { id: 4, title: 'قراءة كتاب', time: '19:00 - 20:00', completed: false },
-    { id: 5, title: 'تطوير مشروع فكرتو', time: '21:00 - 23:00', completed: false },
+    { id: 4, title: 'قراءة ٣٠ دقيقة', time: '19:00 - 20:00', completed: false },
+    { id: 5, title: 'تخطيط يوم غد', time: '21:00 - 23:00', completed: false },
   ])
 
   // Interactive Habits Demo State
   const [habitsList, setHabitsList] = useState([
-    { id: 1, name: 'أذكار الصباح', completed: true },
-    { id: 2, name: 'سورة يس', completed: true },
-    { id: 3, name: 'أذكار المساء', completed: true },
-    { id: 4, name: 'الإخلاص، الفلق، الناس', completed: true },
-    { id: 5, name: 'المشية', completed: true },
-    { id: 6, name: 'دهن المسك', completed: false },
+    { id: 1, name: 'الاستيقاظ ٦ الصبح', completed: true },
+    { id: 2, name: '٣٠ دقيقة رياضة', completed: true },
+    { id: 3, name: 'قراءة ٢٠ صفحة', completed: true },
+    { id: 4, name: 'مذاكرة ساعة من غير موبايل', completed: true },
+    { id: 5, name: 'شرب ٢ لتر مية', completed: true },
+    { id: 6, name: 'النوم قبل ١٢', completed: false },
   ])
 
   // FAQ Accordion State
@@ -493,7 +493,7 @@ export default function FekrtoMasterLanding() {
                 أ
               </div>
               <div className="text-right">
-                <span className="text-sm font-bold text-white block">مرحباً، أحمد محمد</span>
+                <span className="text-sm font-bold text-white block">مرحباً بك</span>
                 <span className="text-[11px] text-emerald-400 block">كل يوم خطوة نحو الأفضل</span>
               </div>
             </div>
@@ -706,7 +706,7 @@ export default function FekrtoMasterLanding() {
               <span className="text-sm font-bold text-white">العادات اليومية</span>
               <div className="flex items-center gap-2">
                 <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
-                  {completedHabitsCount} / {habitsList.length} مكتملة اليوم
+                  {completedHabitsCount} من {habitsList.length} مكتملة اليوم
                 </span>
               </div>
             </div>
@@ -866,7 +866,7 @@ export default function FekrtoMasterLanding() {
 
                 <div className="p-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-right">
                   <span className="text-[10px] text-emerald-400 font-bold block">المهمة القادمة:</span>
-                  <span className="text-xs font-bold text-white block mt-0.5">تطوير مشروع فكرتو</span>
+                  <span className="text-xs font-bold text-white block mt-0.5">تخطيط يوم غد</span>
                 </div>
               </div>
 
