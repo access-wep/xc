@@ -8,6 +8,7 @@ import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/lib/utils'
 import {
   LayoutDashboard,
+  BookOpen,
   CalendarDays,
   CalendarCheck2,
   BarChart3,
@@ -59,6 +60,12 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       title: 'متابعة العادات',
       href: '/dashboard/habits',
       icon: Sparkles,
+    },
+    {
+      title: 'الروحانيات',
+      href: '/dashboard/spirituality',
+      icon: BookOpen,
+      badge: 'جديد',
     },
     {
       title: 'القوالب الجاهزة',
@@ -152,7 +159,9 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 max-lg:[@media(max-height:500px)]:flex-none max-lg:[@media(max-height:500px)]:overflow-visible">
           {navItems.map((item) => {
-            const isActive = pathname === item.href
+            const isActive =
+              pathname === item.href ||
+              (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
             const Icon = item.icon
 
             return (
