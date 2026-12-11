@@ -641,5 +641,4 @@ export function pageForGlobalAyah(globalAyah: number): number {
     if (RAW_PAGES[mid][4] < globalAyah) low = mid + 1
     else high = mid
   }
-  return low + 1
-  }
+  return low + }
