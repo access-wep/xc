@@ -1,282 +1,135 @@
 'use client'
 
-import React, { useMemo } from 'react'
-import {
-  BookMarked,
-  Check,
-  ChevronLeft,
-  Minus,
-  Plus,
-  RotateCcw,
-  TrendingDown,
-  TrendingUp,
-} from 'lucide-react'
+import React from 'react'
 import Link from 'next/link'
-import { QURAN_PAGES_TOTAL } from '@/lib/quran'
+import { ChevronLeft, Moon, Pencil, Plus, Sun, Sunrise } from 'lucide-react'
+import { formatNumber } from '@/lib/spiritualityStore'
 import {
-  addDays,
-  dateKey,
-  daysBetween,
-  formatDateLong,
-  formatNumber,
-  parseKey,
-  useStoredState,
-  WEEKDAYS_SHORT,
-} from '@/lib/spiritualityStore'
+  todayPages,
+  useWirdReminders,
+  useWirds,
+  wirdDaysLabel,
+  wirdPercent,
+  wirdRead,
+  wirdTimeLabel,
+  wirdTotal,
+} from '@/lib/wirdsStore'
 
-type PlanDays = 30 | 60 | 90
+const ROW_ICONS = [Sunrise, Moon, Sun]
 
-interface WirdState {
-  planDays: PlanDays
-  startDate: string
-  log: Record<string, number>
-}
-
-const PLANS: PlanDays[] = [30, 60, 90]
-const EMPTY: WirdState = { planDays: 30, startDate: '', log: {} }
-
-export default function WirdPage() {
-  const [state, setState] = useStoredState<WirdState>('wird', EMPTY)
-  const today = dateKey()
-  const startDate = state.startDate || today
-  const dailyTarget = Math.ceil(QURAN_PAGES_TOTAL / state.planDays)
-
-  const totalRead = useMemo(
-    () =>
-      Math.min(
-        QURAN_PAGES_TOTAL,
-        Object.values(state.log).reduce((sum, pages) => sum + (Number(pages) || 0), 0)
-      ),
-    [state.log]
-  )
-
-  const todayRead = state.log[today] ?? 0
-  const todayDone = todayRead >= dailyTarget
-  const percent = (totalRead / QURAN_PAGES_TOTAL) * 100
-  const daysElapsed = Math.max(1, daysBetween(startDate, today) + 1)
-  const expected = Math.min(QURAN_PAGES_TOTAL, daysElapsed * dailyTarget)
-  const diff = totalRead - expected
-  const fromPage = Math.min(QURAN_PAGES_TOTAL, totalRead + 1)
-  const toPage = Math.min(QURAN_PAGES_TOTAL, totalRead + dailyTarget)
-  const khatmaDate = formatDateLong(addDays(parseKey(startDate), state.planDays - 1))
-
-  const streak = useMemo(() => {
-    let count = 0
-    for (let index = 0; index < 365; index += 1) {
-      const key = dateKey(addDays(new Date(), -index))
-      const pages = state.log[key] ?? 0
-      if (pages >= dailyTarget) count += 1
-      else if (index > 0) break
-    }
-    return count
-  }, [state.log, dailyTarget])
-
-  const lastSeven = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, index) => {
-        const date = addDays(new Date(), index - 6)
-        const key = dateKey(date)
-        return { key, label: WEEKDAYS_SHORT[date.getDay()], pages: state.log[key] ?? 0 }
-      }),
-    [state.log]
-  )
-
-  const addPages = (count: number) => {
-    setState((current) => {
-      const log = { ...current.log }
-      const next = Math.max(0, (log[today] ?? 0) + count)
-      if (next === 0) delete log[today]
-      else log[today] = next
-      return { ...current, startDate: current.startDate || today, log }
-    })
-  }
-
-  const changePlan = (planDays: PlanDays) => {
-    setState((current) => ({ ...current, planDays, startDate: current.startDate || today }))
-  }
-
-  const reset = () => {
-    setState({ planDays: state.planDays, startDate: today, log: {} })
-  }
-
-  const statusChip =
-    diff > 0
-      ? { label: `متقدم ${formatNumber(diff)} صفحة`, tone: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10', Icon: TrendingUp }
-      : diff < 0
-        ? { label: `متأخر ${formatNumber(Math.abs(diff))} صفحة`, tone: 'text-amber-300 border-amber-500/30 bg-amber-500/10', Icon: TrendingDown }
-        : { label: 'ماشي في الخطة', tone: 'text-cyan-300 border-cyan-500/30 bg-cyan-500/10', Icon: Check }
+export default function MyWirdsPage() {
+  const { state, ready } = useWirds()
+  useWirdReminders(state.items)
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
+    <div className="space-y-4 animate-in fade-in duration-300 pb-16 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/dashboard/spirituality"
+          className="inline-flex items-center gap-1 text-[11px] font-cairo text-slate-400 hover:text-cyan-300 transition-colors"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          الروحانيات
+        </Link>
+        <Link
+          href="/dashboard/spirituality/wird/edit"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-bold text-cyan-200 font-cairo hover:bg-cyan-500/20 transition-colors"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          ورد جديد
+        </Link>
+      </div>
+
       <div>
-        <h1 className="text-2xl font-black text-white flex items-center gap-2 font-cairo">
-          <BookMarked className="w-6 h-6 text-cyan-400" />
-          <span>الورد والختمة</span>
-        </h1>
+        <h1 className="text-2xl font-black text-white font-cairo">وردي</h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-1 font-cairo">
-          خطة ختمة القرآن — وردك اليومي وقد إيه باقي
+          كل ورد بوقته وأيامه، وإنت اللي بتحدده
         </p>
       </div>
 
-      {/* Progress */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] text-slate-400 font-cairo">خلّصت</p>
-            <p className="text-xl font-black text-white font-cairo">
-              {formatNumber(totalRead)}
-              <span className="text-sm font-bold text-slate-400"> / {formatNumber(QURAN_PAGES_TOTAL)} صفحة</span>
-            </p>
-          </div>
-          <p className="text-2xl font-black text-cyan-300 font-cairo">{formatNumber(percent, 1)}%</p>
-        </div>
-        <div className="mt-3 h-2 rounded-full bg-slate-950/70 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
-            style={{ width: `${Math.min(100, percent)}%` }}
-          />
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-cairo">
-          <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 ${statusChip.tone}`}>
-            <statusChip.Icon className="w-3.5 h-3.5" />
-            {statusChip.label}
-          </span>
-          <span className="rounded-lg border border-white/10 bg-slate-950/60 px-2 py-1 text-slate-300">
-            يوم {formatNumber(daysElapsed)} من {formatNumber(state.planDays)}
-          </span>
-          <span className="rounded-lg border border-white/10 bg-slate-950/60 px-2 py-1 text-slate-300">
-            متواصل {formatNumber(streak)} يوم
-          </span>
-        </div>
-      </div>
-
-      {/* Plan */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <p className="text-xs font-bold text-slate-300 font-cairo">خطة الختمة</p>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {PLANS.map((plan) => {
-            const active = state.planDays === plan
-            const pages = Math.ceil(QURAN_PAGES_TOTAL / plan)
-            return (
-              <button
-                key={plan}
-                type="button"
-                onClick={() => changePlan(plan)}
-                className={`rounded-xl border px-2 py-2.5 text-center transition-colors font-cairo ${
-                  active
-                    ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                    : 'border-white/10 bg-slate-950/50 text-slate-300 hover:border-cyan-400/30'
-                }`}
-              >
-                <span className="block text-sm font-black">{formatNumber(plan)} يوم</span>
-                <span className="block text-[10px] text-slate-400 mt-0.5">
-                  {formatNumber(pages)} صفحة/يوم
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <p className="mt-2 text-[11px] text-slate-500 font-cairo">
-          على الخطة دي الختمة تكون {khatmaDate}
-        </p>
-      </div>
-
-      {/* Today */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-300 font-cairo">ورد النهارده</p>
-          <span className={`text-[11px] font-bold font-cairo ${todayDone ? 'text-emerald-300' : 'text-cyan-300'}`}>
-            {formatNumber(todayRead)} / {formatNumber(dailyTarget)} صفحة
-          </span>
-        </div>
-
-        <div className="mt-2 rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2.5">
-          <p className="text-sm font-bold text-white font-cairo">
-            من صفحة {formatNumber(fromPage)} لصفحة {formatNumber(toPage)}
+      {!ready ? (
+        <div className="h-24 rounded-2xl border border-white/10 bg-slate-900/30 animate-pulse" />
+      ) : state.items.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 px-5 py-10 text-center">
+          <p className="text-sm font-bold text-white font-cairo">لسه مفيش ورد</p>
+          <p className="mt-1 text-[11px] text-slate-400 font-cairo">
+            اعمل وردك الأول وحدد الصفحات والوقت
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5 font-cairo">
-            {todayDone ? 'خلّصت ورد النهارده — ربنا يتقبل' : 'اقرا الورد وبعدها علّم عليه'}
-          </p>
-        </div>
-
-        <div className="mt-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => addPages(1)}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-300 transition-colors font-cairo"
+          <Link
+            href="/dashboard/spirituality/wird/edit"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-[11px] font-bold text-cyan-200 font-cairo hover:bg-cyan-500/20 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            صفحة
-          </button>
-          <button
-            type="button"
-            onClick={() => addPages(-1)}
-            disabled={todayRead === 0}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs font-bold text-slate-200 hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-cairo"
-          >
-            <Minus className="w-3.5 h-3.5" />
-            صفحة
-          </button>
-          <button
-            type="button"
-            onClick={() => addPages(Math.max(0, dailyTarget - todayRead))}
-            disabled={todayDone}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors font-cairo"
-          >
-            <Check className="w-4 h-4" />
-            خلّصت ورد النهارده
-          </button>
-        </div>
-
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <Link
-            href="/dashboard/spirituality/quran"
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-cyan-300 hover:text-cyan-200 font-cairo"
-          >
-            افتح المصحف على صفحة {formatNumber(fromPage)}
-            <ChevronLeft className="w-3.5 h-3.5" />
+            ابدأ ورد
           </Link>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-rose-300 transition-colors font-cairo"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            ابدأ من جديد
-          </button>
         </div>
-      </div>
+      ) : (
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {state.items.map((wird, index) => {
+            const Icon = ROW_ICONS[index % ROW_ICONS.length]
+            const percent = wirdPercent(wird)
+            const done = todayPages(wird)
+            const finished = done >= wird.pagesPerDay
+            const isActive = state.activeId === wird.id
 
-      {/* Last 7 days */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl overflow-hidden">
-        <p className="px-4 py-2.5 text-xs font-bold text-slate-300 font-cairo border-b border-white/10">
-          آخر ٧ أيام
-        </p>
-        <div className="divide-y divide-white/10">
-          {lastSeven.map((day) => {
-            const done = day.pages >= dailyTarget
             return (
-              <div key={day.key} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="w-14 text-[11px] text-slate-400 font-cairo">{day.label}</span>
-                <span className="flex-1 text-[11px] text-slate-300 font-cairo">
-                  {day.pages ? `${formatNumber(day.pages)} صفحة` : 'مفيش ورد'}
+              <Link
+                key={wird.id}
+                href={`/dashboard/spirituality/wird/edit?wird=${wird.id}`}
+                className={`group relative flex items-center gap-3 rounded-2xl border p-3 transition-colors ${
+                  isActive
+                    ? 'border-cyan-400/30 bg-gradient-to-b from-cyan-500/10 to-slate-900/40'
+                    : 'border-white/10 bg-slate-900/40 hover:border-white/20'
+                } backdrop-blur-xl`}
+              >
+                {isActive && (
+                  <span className="absolute end-0 top-3 bottom-3 w-0.5 rounded-full bg-gradient-to-b from-cyan-400 to-emerald-500" />
+                )}
+                <span className="w-9 h-9 flex-shrink-0 rounded-xl border border-white/10 bg-slate-950/50 text-cyan-300 flex items-center justify-center">
+                  <Icon className="w-4 h-4" />
                 </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold font-cairo ${
-                    done
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                      : day.pages > 0
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                        : 'border-white/10 bg-slate-950/60 text-slate-500'
-                  }`}
-                >
-                  {done ? 'كامل' : day.pages > 0 ? 'ناقص' : '—'}
+
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-bold text-white font-cairo truncate">
+                    {wird.name}
+                  </span>
+                  <span className="block text-[10px] text-slate-400 font-cairo mt-0.5">
+                    {formatNumber(wird.pagesPerDay)} صفحة · {wirdTimeLabel(wird)} · {wirdDaysLabel(wird)}
+                  </span>
+                  <span
+                    className={`block text-[10px] font-cairo mt-1 ${
+                      finished ? 'text-emerald-300' : 'text-slate-300'
+                    }`}
+                  >
+                    النهارده {formatNumber(done)} من {formatNumber(wird.pagesPerDay)} صفحة
+                  </span>
+                  <span className="mt-1.5 block h-0.5 rounded-full bg-white/10 overflow-hidden">
+                    <span
+                      className="block h-full rounded-full bg-gradient-to-l from-cyan-400 to-emerald-500"
+                      style={{ width: `${percent}%` }}
+                    />
+                  </span>
+                  <span className="sr-only">
+                    {formatNumber(wirdRead(wird))} من {formatNumber(wirdTotal(wird))} صفحة
+                  </span>
                 </span>
-              </div>
+
+                <span className="w-8 h-8 flex-shrink-0 rounded-lg border border-white/12 bg-white/5 text-slate-300 flex items-center justify-center group-hover:text-cyan-200 group-hover:border-cyan-400/30 transition-colors">
+                  <Pencil className="w-3.5 h-3.5" />
+                </span>
+              </Link>
             )
           })}
+
+          <Link
+            href="/dashboard/spirituality/wird/edit"
+            className="sm:col-span-2 flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/15 text-[11px] font-bold text-slate-400 font-cairo hover:text-cyan-200 hover:border-cyan-400/30 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            ضيف ورد تاني (مثلاً ورد التهجد)
+          </Link>
         </div>
-      </div>
+      )}
     </div>
   )
 }
