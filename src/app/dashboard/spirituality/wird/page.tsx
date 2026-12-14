@@ -14,6 +14,7 @@ import {
   Sparkles,
   Sun,
   Sunrise,
+  Trash2,
 } from 'lucide-react'
 import { formatNumber } from '@/lib/spiritualityStore'
 import { QURAN_PAGES_TOTAL } from '@/lib/quran'
@@ -32,8 +33,10 @@ import {
 const ROW_ICONS = [Sunrise, Moon, Sun]
 
 export default function MyWirdsPage() {
-  const { state, ready, upsert, logPages } = useWirds()
+  const { state, ready, upsert, logPages, remove } = useWirds()
   useWirdReminders(state.items)
+
+  const [pendingDelete, setPendingDelete] = useState<Wird | null>(null)
 
   // undefined = المستخدم لسه ما اختارش (بنفتح الورد النشط)، null = قفل كل الكروت
   const [overrideId, setOverrideId] = useState<string | null | undefined>(undefined)
@@ -98,7 +101,7 @@ export default function MyWirdsPage() {
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-[11px] font-bold text-cyan-200 font-cairo hover:bg-cyan-500/20 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            ابدأ ورد
+            ورد جديد
           </Link>
         </div>
       ) : (
@@ -136,6 +139,14 @@ export default function MyWirdsPage() {
                     </span>
                   </button>
                   <span className="flex items-center gap-1.5 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(wird)}
+                      aria-label={`حذف ${wird.name}`}
+                      className="w-8 h-8 rounded-lg border border-white/10 bg-white/5 text-slate-300 flex items-center justify-center hover:text-cyan-200 hover:border-cyan-400/30 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                     <Link
                       href={`/dashboard/spirituality/wird/edit?wird=${wird.id}`}
                       aria-label={`تعديل ${wird.name}`}
@@ -182,6 +193,14 @@ export default function MyWirdsPage() {
                       className="w-8 h-8 rounded-lg border border-cyan-400/30 bg-cyan-500/15 text-cyan-200 flex items-center justify-center hover:bg-cyan-500/25 transition-colors"
                     >
                       <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(wird)}
+                      aria-label={`حذف ${wird.name}`}
+                      className="w-8 h-8 rounded-lg border border-white/10 bg-white/5 text-slate-300 flex items-center justify-center hover:text-cyan-200 hover:border-cyan-400/30 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                     <Link
                       href={`/dashboard/spirituality/wird/edit?wird=${wird.id}`}
@@ -335,6 +354,48 @@ export default function MyWirdsPage() {
             <Plus className="w-3.5 h-3.5" />
             ضيف ورد تاني
           </Link>
+        </div>
+      )}
+
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-wird-title"
+            className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="delete-wird-title" className="text-base font-bold text-white font-cairo">
+              متأكد؟
+            </h2>
+            <p className="mt-2 text-sm text-slate-400 font-cairo">
+              هيتحذف «{pendingDelete.name}» وسجل تقدمه.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-bold text-slate-300 font-cairo hover:bg-white/10 transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  remove(pendingDelete.id)
+                  setPendingDelete(null)
+                  setOverrideId(undefined)
+                }}
+                className="flex-1 rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-2.5 text-sm font-bold text-cyan-200 font-cairo hover:bg-cyan-500/25 transition-colors"
+              >
+                حذف الورد
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
