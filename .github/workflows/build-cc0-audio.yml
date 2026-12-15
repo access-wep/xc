@@ -1,0 +1,77 @@
+name: build-cc0-audio
+
+# مؤقت: يبني ملفات المؤثرات CC0 ويكوميتها في public/audio. بيتشال بعد ما يخلص.
+
+on:
+  push:
+    branches: [quran-effects-cc0-audio]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: quran-effects-cc0-audio
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Build audio
+        run: |
+          mkdir -p /tmp/cc0build public/audio
+          curl -fsSL -o /tmp/cc0build/867420.mp3 https://cdn.freesound.org/previews/867/867420_2040107-lq.mp3
+          curl -fsSL -o /tmp/cc0build/436794.mp3 https://cdn.freesound.org/previews/436/436794_3206727-lq.mp3
+          curl -fsSL -o /tmp/cc0build/696550.mp3 https://cdn.freesound.org/previews/696/696550_14040168-lq.mp3
+          curl -fsSL -o /tmp/cc0build/234736.mp3 https://cdn.freesound.org/previews/234/234736_3635427-lq.mp3
+          curl -fsSL -o /tmp/cc0build/833924.mp3 https://cdn.freesound.org/previews/833/833924_15636277-lq.mp3
+          curl -fsSL -o /tmp/cc0build/182368.mp3 https://cdn.freesound.org/previews/182/182368_1857065-lq.mp3
+          SRC=/tmp/cc0build
+          
+          loop() { # $1 input wav  $2 window seconds  $3 crossfade seconds  $4 output wav
+            local D=$2 X=$3
+            ffmpeg -y -v error -i "$1" -filter_complex \
+              "[0:a]asplit=3[h][b][t];[h]atrim=0:${X},asetpts=N/SR/TB[head];[b]atrim=${X}:$(python3 -c "print($D-$X)"),asetpts=N/SR/TB[body];[t]atrim=$(python3 -c "print($D-$X)"):${D},asetpts=N/SR/TB[tail];[tail][head]acrossfade=d=${X}:c1=tri:c2=tri[xf];[xf][body]concat=n=2:v=0:a=1[out]" \
+              -map "[out]" "$4"
+          }
+          
+          # 1) هدير الرعد: تسجيل رعد بعيد طويل، مع lowpass عشان يبقى هدير من غير سس
+          ffmpeg -y -v error -ss 20 -t 54 -i "$SRC/867420.mp3" -af "lowpass=f=400,volume=14.6dB" -ac 1 -ar 44100 "$SRC/bed.wav"
+          loop "$SRC/bed.wav" 54 7 "$SRC/bed-loop.wav"
+          ffmpeg -y -v error -i "$SRC/bed-loop.wav" -ac 1 -b:a 64k -ar 44100 public/audio/thunder-bed.mp3
+          
+          # 2) قصفات: قريبة / متوسطة / بعيدة
+          ffmpeg -y -v error -t 7 -i "$SRC/436794.mp3" -af "volume=-5.6dB,afade=t=out:st=6:d=1" -ac 1 -b:a 64k -ar 44100 public/audio/thunder-clap-close.mp3
+          ffmpeg -y -v error -t 6.2 -i "$SRC/696550.mp3" -af "volume=1.8dB,afade=t=out:st=5.2:d=1" -ac 1 -b:a 64k -ar 44100 public/audio/thunder-clap-mid.mp3
+          ffmpeg -y -v error -t 8 -i "$SRC/234736.mp3" -af "volume=11.3dB,afade=t=out:st=7:d=1" -ac 1 -b:a 64k -ar 44100 public/audio/thunder-clap-far.mp3
+          
+          # 3) مطر: تسجيل مستقر، لوب مخفي
+          ffmpeg -y -v error -ss 10 -t 40 -i "$SRC/833924.mp3" -af "volume=3dB" -ac 1 -ar 44100 "$SRC/rain.wav"
+          loop "$SRC/rain.wav" 40 6 "$SRC/rain-loop.wav"
+          ffmpeg -y -v error -i "$SRC/rain-loop.wav" -ac 1 -b:a 64k -ar 44100 public/audio/rain.mp3
+          
+          # 4) نار: طبقة هدير (lowpass) + طبقة طقطقة (highpass) من نفس التسجيل
+          ffmpeg -y -v error -ss 5 -t 40 -i "$SRC/182368.mp3" -af "lowpass=f=500,volume=16dB" -ac 1 -ar 44100 "$SRC/firebed.wav"
+          loop "$SRC/firebed.wav" 40 6 "$SRC/firebed-loop.wav"
+          ffmpeg -y -v error -i "$SRC/firebed-loop.wav" -ac 1 -b:a 64k -ar 44100 public/audio/fire-bed.mp3
+          
+          ffmpeg -y -v error -ss 5 -t 14 -i "$SRC/182368.mp3" -af "highpass=f=2500,acompressor=threshold=-30dB:ratio=8:attack=0.5:release=50,volume=18dB,alimiter=limit=0.85" -ac 1 -ar 44100 "$SRC/crackle.wav"
+          loop "$SRC/crackle.wav" 14 2 "$SRC/crackle-loop.wav"
+          ffmpeg -y -v error -i "$SRC/crackle-loop.wav" -ac 1 -b:a 64k -ar 44100 public/audio/fire-crackle.mp3
+          
+          
+
+      - name: Commit audio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A public/audio
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "المصحف: مؤثرات CC0 محلية في public/audio"
+            git push origin HEAD:quran-effects-cc0-audio
+          fi
