@@ -28,12 +28,12 @@ import {
   surahForPage,
 } from '@/lib/quran'
 import { pageForGlobalAyah, quranPageMeta } from '@/lib/quranPages'
+import QuranPlayer, { type QuranPlayerApi } from '@/components/spirituality/QuranPlayer'
 import { cn } from '@/lib/utils'
 
 const NIGHT_KEY = 'fekrto-quran-night'
 const NUMERALS_KEY = 'fekrto-quran-numerals'
 const BOOKMARK_KEY = 'fekrto-quran-bookmark'
-const AUDIO_BASE = 'https://everyayah.com/data/Alafasy_128kbps'
 const PAGE_VIEWBOX_OFFSET: Record<number, [number, number]> = {
   1: [-53.3109, -198.4777],
   2: [-53.3109, -198.4777],
@@ -111,12 +111,12 @@ export default function QuranReaderPage() {
   const [searchTotal, setSearchTotal] = useState(0)
   const [isSearching, setIsSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
-  const [playingIndex, setPlayingIndex] = useState<number | null>(null)
+  const [playerPlaying, setPlayerPlaying] = useState(false)
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const viewerRef = useRef<HTMLDivElement | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const playerApi = useRef<QuranPlayerApi | null>(null)
   const ayahPointsCache = useRef<Map<number, AyahPoint[]>>(new Map())
 
   // استرجاع الإعدادات وآخر صفحة من localStorage
@@ -190,16 +190,6 @@ export default function QuranReaderPage() {
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
-  // إيقاف الصوت عند تغيير الصفحة أو الخروج
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current = null
-      }
-    }
-  }, [page])
-
   const format = useCallback(
     (value: number | string) => {
       const text = String(value)
@@ -222,41 +212,6 @@ export default function QuranReaderPage() {
 
   const goNext = useCallback(() => goToPage(page + 1), [goToPage, page])
   const goPrev = useCallback(() => goToPage(page - 1), [goToPage, page])
-
-  const stopAudio = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause()
-      audioRef.current = null
-    }
-    setPlayingIndex(null)
-  }, [])
-
-  const playAyahAt = useCallback(
-    (index: number) => {
-      const ayah = pageAyahs[index]
-      if (!ayah) {
-        stopAudio()
-        return
-      }
-      if (audioRef.current) audioRef.current.pause()
-      const url = `${AUDIO_BASE}/${String(ayah.surah).padStart(3, '0')}${String(ayah.ayah).padStart(3, '0')}.mp3`
-      const audio = new Audio(url)
-      audioRef.current = audio
-      setPlayingIndex(index)
-      audio.onended = () => {
-        if (index + 1 < pageAyahs.length) playAyahAt(index + 1)
-        else stopAudio()
-      }
-      audio.onerror = () => stopAudio()
-      audio.play().catch(() => stopAudio())
-    },
-    [pageAyahs, stopAudio]
-  )
-
-  const toggleRecitation = () => {
-    if (playingIndex !== null) stopAudio()
-    else playAyahAt(0)
-  }
 
   const openTafsir = useCallback(async (surah: number, ayah: number) => {
     setTafsir({ surah, ayah, tab: 'muyassar', loading: true, error: null, muyassar: '', jalalayn: '' })
@@ -448,7 +403,7 @@ export default function QuranReaderPage() {
   }
 
   return (
-    <div className="space-y-3 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
+    <div className="space-y-3 animate-in fade-in duration-300 pb-56 max-w-3xl mx-auto">
       {/* Page Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -584,7 +539,7 @@ export default function QuranReaderPage() {
         ref={viewerRef}
         className={cn(
           'space-y-3',
-          fullscreenMode === 'overlay' && 'fixed inset-0 z-[70] overflow-y-auto bg-[#020617] p-3 sm:p-6'
+          fullscreenMode === 'overlay' && 'fixed inset-0 z-[70] overflow-y-auto bg-[#020617] p-3 pb-56 sm:p-6 sm:pb-56'
         )}
       >
         {/* Info bar */}
@@ -644,16 +599,16 @@ export default function QuranReaderPage() {
 
           <button
             type="button"
-            onClick={toggleRecitation}
-            aria-label={playingIndex !== null ? 'إيقاف التلاوة' : 'تلاوة الصفحة'}
+            onClick={() => playerApi.current?.toggle()}
+            aria-label={playerPlaying ? 'إيقاف التلاوة' : 'تشغيل التلاوة'}
             className={cn(
               'p-2 rounded-xl border transition-colors',
-              playingIndex !== null
+              playerPlaying
                 ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
                 : 'border-white/10 bg-slate-900/60 text-slate-300 hover:border-emerald-400/40 hover:text-emerald-200'
             )}
           >
-            {playingIndex !== null ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            {playerPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </button>
 
           <button
@@ -671,9 +626,7 @@ export default function QuranReaderPage() {
           </button>
 
           <span className="ms-auto text-[10px] text-slate-500 font-cairo truncate">
-            {playingIndex !== null
-              ? `تلاوة: آية ${format(pageAyahs[playingIndex]?.ayah ?? 0)}`
-              : 'دوس على آية لتفسيرها'}
+            دوس على آية لتفسيرها
           </span>
         </div>
 
@@ -904,6 +857,13 @@ export default function QuranReaderPage() {
           </div>
         </div>
       )}
+
+      <QuranPlayer
+        pageSurah={currentSurah.number}
+        format={format}
+        apiRef={playerApi}
+        onPlayingChange={setPlayerPlaying}
+      />
     </div>
   )
-    }
+}
