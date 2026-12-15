@@ -1,0 +1,49 @@
+name: fetch-quran-audio
+
+# مؤقت: بينزّل ملفات المؤثرات من Mixkit ويعملها re-encode mono ويكوميتها في public/audio.
+# بيتشال بعد ما يخلص.
+
+on:
+  push:
+    branches: [quran-effects-real-audio]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: quran-effects-real-audio
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Download and encode
+        run: |
+          set -e
+          mkdir -p public/audio
+          dl() {
+            curl -fsSL -o "/tmp/$1-src.mp3" "$2"
+            ffmpeg -y -loglevel error -i "/tmp/$1-src.mp3" -ac 1 -b:a 64k "public/audio/$1.mp3"
+          }
+          dl rain https://assets.mixkit.co/active_storage/sfx/2394/2394-preview.mp3
+          dl thunder https://assets.mixkit.co/active_storage/sfx/1296/1296-preview.mp3
+          dl fire-bed https://assets.mixkit.co/active_storage/sfx/1736/1736-preview.mp3
+          dl fire-crackle https://assets.mixkit.co/active_storage/sfx/1332/1332-preview.mp3
+          ls -la public/audio
+
+      - name: Commit audio files
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/audio
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "المصحف: ملفات المؤثرات الصوتية محلية في public/audio"
+            git push origin HEAD:quran-effects-real-audio
+          fi
