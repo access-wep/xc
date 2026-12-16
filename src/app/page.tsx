@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/contexts/CurrencyContext'
@@ -1193,6 +1194,7 @@ export default function FekrtoMasterLanding() {
             <Link href="/privacy" className="hover:text-emerald-400 transition-colors">سياسة الخصوصية</Link>
             <Link href="/terms" className="hover:text-emerald-400 transition-colors">الشروط والأحكام</Link>
             <Link href="/contact" className="hover:text-emerald-400 transition-colors">تواصل معنا</Link>
+            <WhatsAppSupportLink className="inline-flex items-center gap-1.5 min-h-11 hover:text-emerald-400 transition-colors" />
           </div>
         </div>
 

@@ -3,7 +3,6 @@ import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
-import { WhatsAppSupportButton } from "@/components/WhatsAppSupportButton";
 import { CosmicBackground } from "@/components/ui/CosmicBackground";
 
 export const metadata: Metadata = {
@@ -65,7 +64,6 @@ export default function RootLayout({
           <CurrencyProvider>
             <AuthProvider>
               {children}
-              <WhatsAppSupportButton />
             </AuthProvider>
           </CurrencyProvider>
         </ThemeProvider>

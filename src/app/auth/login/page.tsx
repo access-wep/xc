@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
+import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button, Input } from '@/components/ui'
@@ -266,6 +267,8 @@ export default function LoginPage() {
               إنشاء حساب جديد
             </Link>
           </div>
+
+          <WhatsAppSupportLink className="mx-auto flex w-fit min-h-11 items-center justify-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-emerald-300 transition-colors" />
         </div>
 
       </div>

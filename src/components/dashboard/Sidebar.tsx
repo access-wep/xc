@@ -3,6 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/lib/utils'
@@ -225,6 +226,9 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             <span>إنشاء جدول جديد</span>
           </Link>
         </div>
+
+        {/* Support belongs to the menu, not the page. */}
+        <WhatsAppSupportLink onClick={onClose} tabIndex={isOpen ? 0 : -1} className="mx-4 my-1.5 min-h-11 flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-white/5 hover:text-white font-cairo focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400" />
 
         {/* Footer controls: Logout */}
         <div className="p-4 border-t border-white/10 flex items-center justify-between text-xs">
