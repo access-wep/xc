@@ -299,19 +299,18 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
     setError(null)
     if (audio.paused) {
       intendToPlay.current = true
+      // جوه نفس ضغطة المستخدم: نجهّز المؤثرات ونشغّلها، عشان الموبايل مايعتبرهاش autoplay ممنوع
+      const engine = getEffects()
+      engine.setVolume(effectVolume)
+      engine.setState(effects)
+      engine.playWithFade()
       void audio.play().catch(() => {
         intendToPlay.current = false
         setError('المتصفح منع التشغيل — دوس تشغيل تاني')
       })
-      if (activeEffects(effects).length) {
-        const engine = getEffects()
-        engine.setVolume(effectVolume)
-        engine.setState(effects)
-      }
     } else {
       intendToPlay.current = false
       audio.pause()
-      getEffects().suspend()
       saveState(audio.currentTime)
     }
   }, [effects, effectVolume, getEffects, saveState])
@@ -453,7 +452,6 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
     const engine = getEffects()
     engine.setVolume(effectVolume)
     engine.setState(next)
-    if (!isPlaying) engine.suspend()
     try {
       window.localStorage.setItem(EFFECTS_KEY, JSON.stringify({ effects: next, volume: effectVolume }))
     } catch {
@@ -522,8 +520,17 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
         preload="metadata"
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        onPlay={() => {
+          setIsPlaying(true)
+          const engine = getEffects()
+          engine.setVolume(effectVolume)
+          engine.setState(effects)
+          engine.playWithFade()
+        }}
+        onPause={() => {
+          setIsPlaying(false)
+          getEffects().pauseWithFade()
+        }}
         onEnded={() => changeSurah(1)}
         onError={() => {
           intendToPlay.current = false
@@ -912,4 +919,4 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
       )}
     </>
   )
-                  }
+            }

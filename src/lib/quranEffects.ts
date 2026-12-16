@@ -1,6 +1,6 @@
-// مؤثرات صوتية اختيارية تحت التلاوة — طبقة صوت مستقلة تمامًا عن عنصر التلاوة.
-// كل مؤثر بيتولّد بـ Web Audio (ضوضاء + فلاتر + طقطقة عشوائية) عشان مفيش ملفات خارجية ولا CORS،
-// والمستخدم يقدر يشغّل أكتر من مؤثر في نفس الوقت.
+// مؤثرات صوتية اختيارية تحت التلاوة — تسجيلات حقيقية من Freesound بترخيص CC0 (ملكية عامة: مسموح الاستخدام التجاري وإعادة التوزيع).
+// الملفات مستضافة معانا في public/audio (مش hotlink) عشان مفيش اعتماد على CDN خارجي ولا مشاكل CORS.
+// كل مؤثر بيتشغّل في عنصر <audio> مستقل، عشان يشتغلوا مع بعض في نفس الوقت ومستوى كل واحد يتحكم فيه لوحده.
 
 export type QuranEffectId = 'rain' | 'thunder' | 'fire'
 
@@ -15,9 +15,9 @@ export const QURAN_EFFECT_LABEL: Record<QuranEffectId, string> = {
 }
 
 export const QURAN_EFFECT_DESC: Record<QuranEffectId, string> = {
-  rain: 'صوت مطر هادي',
-  thunder: 'رعد بعيد كل شوية',
-  fire: 'طقطقة حطب ونار مولعة',
+  rain: 'مطر هادي مستمر',
+  thunder: 'رعد وبرق قريب',
+  fire: 'نار هادية وطقطقة حطب',
 }
 
 export const NO_EFFECTS: QuranEffectsState = { rain: false, thunder: false, fire: false }
@@ -31,307 +31,351 @@ export function describeEffects(state: QuranEffectsState): string {
   return active.length ? active.map((id) => QURAN_EFFECT_LABEL[id]).join(' + ') : 'بدون مؤثرات'
 }
 
-const THUNDER_FIRST_MS = 1200
-const THUNDER_MIN_MS = 4500
-const THUNDER_MAX_MS = 9000
-const CRACKLE_MIN_MS = 90
-const CRACKLE_MAX_MS = 380
-
-interface Layer {
-  gain: GainNode
-  sources: AudioBufferSourceNode[]
-  timer: ReturnType<typeof setTimeout> | null
+interface Track {
+  src: string
+  loop: boolean
+  /** مستوى نسبي جوه المؤثر نفسه عشان الطبقات تسمع متوازنة */
+  trim: number
 }
 
+// ملفاتنا المحلية: مطر ٣٤ ثانية، هدير رعد ٤٧ ثانية (لوب مخفي)، ٣ قصفات رعد ٦-٨ ثواني، نار ٣٤ ثانية + طبقة طقطقة ١٢ ثانية (المصادر في public/audio/CREDITS.md)
+// مفيش أي اعتماد على CDN خارجي: لو ملف ناقص، الفشل بيظهر في الكونسول ومفيش بديل بيتشغّل مكانه.
+const TRACKS: Record<QuranEffectId, Track[]> = {
+  rain: [{ src: '/audio/rain.mp3', loop: true, trim: 0.95 }],
+  thunder: [{ src: '/audio/thunder-bed.mp3', loop: true, trim: 0.5 }],
+  fire: [
+    { src: '/audio/fire-bed.mp3', loop: true, trim: 0.9 },
+    { src: '/audio/fire-crackle.mp3', loop: true, trim: 1 },
+  ],
+}
+
+/** قصفات الرعد اللي بتضرب فوق الهدير: كل واحدة ليها طابع مختلف (قريبة/بعيدة/متوسطة) */
+interface ThunderClap {
+  src: string
+  trim: number
+}
+
+const THUNDER_CLAPS: ThunderClap[] = [
+  { src: '/audio/thunder-clap-close.mp3', trim: 1 },
+  { src: '/audio/thunder-clap-far.mp3', trim: 0.8 },
+  { src: '/audio/thunder-clap-mid.mp3', trim: 0.9 },
+]
+
+/** بين القصفات: ٤–٨ ثواني عشوائي، زي العاصفة الحقيقية */
+const THUNDER_GAP_MIN_MS = 4000
+const THUNDER_GAP_MAX_MS = 8000
+const THUNDER_FIRST_MS = 1200
+const CLAP_FADE_IN_MS = 140
+const CLAP_FADE_OUT_MS = 320
+
 export class AmbientSound {
-  private ctx: AudioContext | null = null
-  private master: GainNode | null = null
-  private layers = new Map<QuranEffectId, Layer>()
-  private noiseCache = new Map<string, AudioBuffer>()
+  private elements = new Map<string, HTMLAudioElement>()
+  private state: QuranEffectsState = { ...NO_EFFECTS }
   private volume = 0.4
+  /** ظرف الصوت ٠..١ عشان الفيد يبقى ناعم مع تشغيل/إيقاف التلاوة */
+  private level = 1
+  private fadeTimer: ReturnType<typeof setInterval> | null = null
+  /** ظرف لكل قصفة على حدة (فيد دخول/خروج) */
+  private envelopes = new Map<string, number>()
+  private clapTrim = new Map<string, number>()
+  private clapFades = new Map<string, ReturnType<typeof setInterval>>()
+  private clapTimer: ReturnType<typeof setTimeout> | null = null
+  private lastClapIndex = -1
+  private stopped = true
 
-  private context(): AudioContext {
-    if (!this.ctx) {
-      const Ctor =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-      if (!Ctor) throw new Error('Web Audio غير مدعوم')
-      this.ctx = new Ctor()
-      this.master = this.ctx.createGain()
-      this.master.gain.value = 0
-      this.master.connect(this.ctx.destination)
-    }
-    return this.ctx
+  private clamp(value: number, min = 0, max = 1): number {
+    return Math.min(max, Math.max(min, value))
   }
 
-  /** ضوضاء بيضاء أو بنّية (أعمق وأقرب لصوت النار) */
-  private noiseBuffer(ctx: AudioContext, seconds: number, brown = false): AudioBuffer {
-    const key = `${seconds}-${brown ? 'brown' : 'white'}`
-    const cached = this.noiseCache.get(key)
-    if (cached) return cached
-    const length = Math.floor(ctx.sampleRate * seconds)
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
-    const data = buffer.getChannelData(0)
-    let last = 0
-    for (let index = 0; index < length; index += 1) {
-      const white = Math.random() * 2 - 1
-      if (brown) {
-        last = (last + 0.02 * white) / 1.02
-        data[index] = last * 3.2
-      } else {
-        last = 0.98 * last + 0.02 * white
-        data[index] = white * 0.7 + last * 3
+  private element(id: QuranEffectId, index: number): HTMLAudioElement | null {
+    if (typeof document === 'undefined') return null
+    const key = `${id}:${index}`
+    const existing = this.elements.get(key)
+    if (existing) return existing
+    const track = TRACKS[id][index]
+    if (!track) return null
+    const audio = document.createElement('audio')
+    audio.src = track.src
+    audio.loop = track.loop
+    audio.preload = 'auto'
+    audio.style.display = 'none'
+    audio.addEventListener('error', () => {
+      console.error(`[quran-effects] تعذّر تحميل ملف المؤثر: ${track.src}`)
+    })
+    document.body.appendChild(audio)
+    this.elements.set(key, audio)
+    return audio
+  }
+
+  private applyVolume(id: QuranEffectId, index: number) {
+    const track = TRACKS[id][index]
+    if (!track) return
+    this.setElementVolume(`${id}:${index}`, track.trim)
+  }
+
+  private setElementVolume(key: string, trim: number) {
+    const audio = this.elements.get(key)
+    if (!audio) return
+    const envelope = this.envelopes.get(key) ?? 1
+    audio.volume = this.clamp(this.volume * trim * this.level * envelope)
+  }
+
+  private applyAllVolumes() {
+    QURAN_EFFECT_ORDER.forEach((id) => {
+      TRACKS[id].forEach((_, index) => this.applyVolume(id, index))
+    })
+    THUNDER_CLAPS.forEach((_, index) => this.setElementVolume(`clap:${index}`, this.clapTrim.get(`clap:${index}`) ?? 1))
+  }
+
+  /** عنصر صوتي لقصفة رعد (بيتعمل مرة واحدة ويفضل موجود) */
+  private clapElement(index: number): HTMLAudioElement | null {
+    if (typeof document === 'undefined') return null
+    const key = `clap:${index}`
+    const existing = this.elements.get(key)
+    if (existing) return existing
+    const clap = THUNDER_CLAPS[index]
+    if (!clap) return null
+    const audio = document.createElement('audio')
+    audio.src = clap.src
+    audio.preload = 'auto'
+    audio.style.display = 'none'
+    audio.addEventListener('ended', () => {
+      this.envelopes.set(key, 0)
+      this.setElementVolume(key, this.clapTrim.get(key) ?? clap.trim)
+    })
+    audio.addEventListener('error', () => {
+      console.error(`[quran-effects] تعذّر تحميل ملف القصفة: ${clap.src}`)
+    })
+    document.body.appendChild(audio)
+    this.elements.set(key, audio)
+    return audio
+  }
+
+  /** يحرّك ظرف القصفة من قيمته الحالية للهدف، وبينادي done في الآخر */
+  private rampClap(key: string, to: number, ms: number, done?: () => void) {
+    const existing = this.clapFades.get(key)
+    if (existing) {
+      clearInterval(existing)
+      this.clapFades.delete(key)
+    }
+    const from = this.envelopes.get(key) ?? 1
+    const steps = Math.max(1, Math.round(ms / 25))
+    let step = 0
+    const timer = setInterval(() => {
+      step += 1
+      const value = from + (to - from) * (step / steps)
+      this.envelopes.set(key, value)
+      this.setElementVolume(key, this.clapTrim.get(key) ?? 1)
+      if (step >= steps) {
+        clearInterval(timer)
+        this.clapFades.delete(key)
+        this.envelopes.set(key, to)
+        done?.()
       }
-    }
-    this.noiseCache.set(key, buffer)
-    return buffer
+    }, 25)
+    this.clapFades.set(key, timer)
   }
 
-  private makeLayer(id: QuranEffectId): Layer {
-    const ctx = this.context()
-    const gain = ctx.createGain()
-    gain.gain.value = 0
-    if (this.master) gain.connect(this.master)
-    const layer: Layer = { gain, sources: [], timer: null }
-    this.layers.set(id, layer)
-    return layer
+  /** قصفة واحدة: اختيار عشوائي من التسجيلات، بمستوى وشدة مختلفة كل مرة */
+  private playClap() {
+    if (this.stopped || !this.state.thunder) return
+    // منكررش نفس القصفة ورا بعضها، عشان التنويع يبان
+    let index = Math.floor(Math.random() * THUNDER_CLAPS.length)
+    if (THUNDER_CLAPS.length > 1 && index === this.lastClapIndex) {
+      index = (index + 1 + Math.floor(Math.random() * (THUNDER_CLAPS.length - 1))) % THUNDER_CLAPS.length
+    }
+    this.lastClapIndex = index
+    const clap = THUNDER_CLAPS[index]
+    const key = `clap:${index}`
+    const audio = this.clapElement(index)
+    if (!clap || !audio) return
+    const trim = clap.trim * (0.75 + Math.random() * 0.25)
+    this.clapTrim.set(key, trim)
+    try {
+      audio.currentTime = 0
+    } catch {
+      // تجاهل
+    }
+    this.envelopes.set(key, 0)
+    this.setElementVolume(key, trim)
+    void audio.play().catch(() => undefined)
+    this.rampClap(key, 1, CLAP_FADE_IN_MS)
+    const durationMs = Number.isFinite(audio.duration) ? audio.duration * 1000 : 6000
+    const outAt = Math.max(CLAP_FADE_IN_MS + 300, durationMs - CLAP_FADE_OUT_MS)
+    window.setTimeout(() => {
+      if (this.stopped || !this.state.thunder) return
+      this.rampClap(key, 0, CLAP_FADE_OUT_MS, () => audio.pause())
+    }, outAt)
+    this.scheduleClap()
   }
 
-  private stopLayer(id: QuranEffectId) {
-    const layer = this.layers.get(id)
-    const ctx = this.ctx
-    if (!layer || !ctx) return
-    this.layers.delete(id)
-    if (layer.timer) {
-      clearTimeout(layer.timer)
-      layer.timer = null
+  private scheduleClap(delay?: number) {
+    if (this.clapTimer) {
+      clearTimeout(this.clapTimer)
+      this.clapTimer = null
     }
-    const now = ctx.currentTime
-    layer.gain.gain.cancelScheduledValues(now)
-    layer.gain.gain.setTargetAtTime(0, now, 0.15)
-    setTimeout(() => {
-      layer.sources.forEach((source) => {
-        try {
-          source.stop()
-        } catch {
-          // المصدر ممكن يكون وقف خلاص
-        }
-      })
+    if (this.stopped || !this.state.thunder) return
+    const wait = delay ?? THUNDER_GAP_MIN_MS + Math.random() * (THUNDER_GAP_MAX_MS - THUNDER_GAP_MIN_MS)
+    this.clapTimer = setTimeout(() => {
+      this.clapTimer = null
+      this.playClap()
+    }, wait)
+  }
+
+  private stopClaps() {
+    if (this.clapTimer) {
+      clearTimeout(this.clapTimer)
+      this.clapTimer = null
+    }
+    this.clapFades.forEach((timer) => clearInterval(timer))
+    this.clapFades.clear()
+    THUNDER_CLAPS.forEach((_, index) => {
+      const key = `clap:${index}`
+      const audio = this.elements.get(key)
+      this.envelopes.set(key, 1)
+      if (!audio) return
+      audio.pause()
       try {
-        layer.gain.disconnect()
+        audio.currentTime = 0
       } catch {
         // تجاهل
       }
-    }, 500)
+    })
   }
 
-  private track(layer: Layer, source: AudioBufferSourceNode) {
-    layer.sources.push(source)
-    source.onended = () => {
-      layer.sources = layer.sources.filter((item) => item !== source)
-    }
+  private startEffect(id: QuranEffectId) {
+    TRACKS[id].forEach((_, index) => {
+      const audio = this.element(id, index)
+      if (!audio) return
+      this.applyVolume(id, index)
+      if (this.stopped || !audio.paused) return
+      void audio.play().catch(() => undefined)
+    })
+    if (id === 'thunder' && !this.stopped) this.scheduleClap(THUNDER_FIRST_MS)
   }
 
-  private buildRain(ctx: AudioContext, layer: Layer) {
-    const buffer = this.noiseBuffer(ctx, 4)
-
-    const body = ctx.createBufferSource()
-    body.buffer = buffer
-    body.loop = true
-    const bodyHigh = ctx.createBiquadFilter()
-    bodyHigh.type = 'highpass'
-    bodyHigh.frequency.value = 420
-    const bodyLow = ctx.createBiquadFilter()
-    bodyLow.type = 'lowpass'
-    bodyLow.frequency.value = 2200
-    const bodyGain = ctx.createGain()
-    bodyGain.gain.value = 0.34
-    body.connect(bodyHigh).connect(bodyLow).connect(bodyGain).connect(layer.gain)
-    body.start()
-    this.track(layer, body)
-
-    const hiss = ctx.createBufferSource()
-    hiss.buffer = buffer
-    hiss.loop = true
-    const hissBand = ctx.createBiquadFilter()
-    hissBand.type = 'bandpass'
-    hissBand.frequency.value = 5200
-    hissBand.Q.value = 0.8
-    const hissGain = ctx.createGain()
-    hissGain.gain.value = 0.1
-    hiss.connect(hissBand).connect(hissGain).connect(layer.gain)
-    hiss.start()
-    this.track(layer, hiss)
-  }
-
-  private scheduleThunder(ctx: AudioContext, layer: Layer, first = false) {
-    const delay = first
-      ? THUNDER_FIRST_MS
-      : THUNDER_MIN_MS + Math.random() * (THUNDER_MAX_MS - THUNDER_MIN_MS)
-    layer.timer = setTimeout(() => {
-      if (this.layers.get('thunder') !== layer) return
-      this.thunderBurst(ctx, layer)
-      this.scheduleThunder(ctx, layer)
-    }, delay)
-  }
-
-  private thunderBurst(ctx: AudioContext, layer: Layer) {
-    const now = ctx.currentTime
-
-    // الهدير: فلتر مفتوح نسبيًا (٩٠٠Hz بينزل لـ٢٦٠) عشان يسمع على سبيكر الموبايل مش بس على سماعة
-    const rumble = ctx.createBufferSource()
-    rumble.buffer = this.noiseBuffer(ctx, 4, true)
-    rumble.playbackRate.value = 0.85
-    const low = ctx.createBiquadFilter()
-    low.type = 'lowpass'
-    low.frequency.setValueAtTime(1000, now)
-    low.frequency.exponentialRampToValueAtTime(280, now + 3.2)
-    low.Q.value = 0.7
-    const rumbleGain = ctx.createGain()
-    rumbleGain.gain.setValueAtTime(0.0001, now)
-    rumbleGain.gain.linearRampToValueAtTime(1.5, now + 0.09)
-    rumbleGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6)
-    rumble.connect(low).connect(rumbleGain).connect(layer.gain)
-    rumble.start(now)
-    rumble.stop(now + 3.8)
-    this.track(layer, rumble)
-
-    // قرقة في النص عشان الرعد يبان واضح ومش مجرد هدير خفيف
-    const crack = ctx.createBufferSource()
-    crack.buffer = this.noiseBuffer(ctx, 1)
-    const band = ctx.createBiquadFilter()
-    band.type = 'bandpass'
-    band.frequency.value = 1100
-    band.Q.value = 0.6
-    const crackGain = ctx.createGain()
-    crackGain.gain.setValueAtTime(0.0001, now)
-    crackGain.gain.linearRampToValueAtTime(0.8, now + 0.03)
-    crackGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.7)
-    crack.connect(band).connect(crackGain).connect(layer.gain)
-    crack.start(now)
-    crack.stop(now + 0.8)
-    this.track(layer, crack)
-  }
-
-  /** نار: هدير منخفض مستمر + طقطقة حطب عشوائية */
-  private buildFire(ctx: AudioContext, layer: Layer) {
-    const rumble = ctx.createBufferSource()
-    rumble.buffer = this.noiseBuffer(ctx, 4, true)
-    rumble.loop = true
-    const rumbleLow = ctx.createBiquadFilter()
-    rumbleLow.type = 'lowpass'
-    rumbleLow.frequency.value = 620
-    const rumbleHigh = ctx.createBiquadFilter()
-    rumbleHigh.type = 'highpass'
-    rumbleHigh.frequency.value = 90
-    const rumbleGain = ctx.createGain()
-    rumbleGain.gain.value = 0.42
-    rumble.connect(rumbleHigh).connect(rumbleLow).connect(rumbleGain).connect(layer.gain)
-    rumble.start()
-    this.track(layer, rumble)
-
-    const air = ctx.createBufferSource()
-    air.buffer = this.noiseBuffer(ctx, 4)
-    air.loop = true
-    const airBand = ctx.createBiquadFilter()
-    airBand.type = 'bandpass'
-    airBand.frequency.value = 2400
-    airBand.Q.value = 0.7
-    const airGain = ctx.createGain()
-    airGain.gain.value = 0.045
-    air.connect(airBand).connect(airGain).connect(layer.gain)
-    air.start()
-    this.track(layer, air)
-
-    this.scheduleCrackle(ctx, layer)
-  }
-
-  private scheduleCrackle(ctx: AudioContext, layer: Layer) {
-    const delay = CRACKLE_MIN_MS + Math.random() * (CRACKLE_MAX_MS - CRACKLE_MIN_MS)
-    layer.timer = setTimeout(() => {
-      if (this.layers.get('fire') !== layer) return
-      this.crackle(ctx, layer)
-      // أحيانًا طقطقة تانية ورا بعضها زي الحطب الحقيقي
-      if (Math.random() < 0.35) setTimeout(() => this.crackle(ctx, layer), 40 + Math.random() * 90)
-      this.scheduleCrackle(ctx, layer)
-    }, delay)
-  }
-
-  private crackle(ctx: AudioContext, layer: Layer) {
-    const now = ctx.currentTime
-    const source = ctx.createBufferSource()
-    source.buffer = this.noiseBuffer(ctx, 0.25)
-    source.playbackRate.value = 0.8 + Math.random() * 0.9
-    const band = ctx.createBiquadFilter()
-    band.type = 'bandpass'
-    band.frequency.value = 1100 + Math.random() * 2800
-    band.Q.value = 1.2 + Math.random() * 2.4
-    const gain = ctx.createGain()
-    const peak = 0.12 + Math.random() * 0.55
-    const duration = 0.03 + Math.random() * 0.1
-    gain.gain.setValueAtTime(0.0001, now)
-    gain.gain.linearRampToValueAtTime(peak, now + 0.004)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-    source.connect(band).connect(gain).connect(layer.gain)
-    source.start(now)
-    source.stop(now + duration + 0.05)
-    this.track(layer, source)
+  private stopEffect(id: QuranEffectId) {
+    if (id === 'thunder') this.stopClaps()
+    TRACKS[id].forEach((_, index) => {
+      const audio = this.elements.get(`${id}:${index}`)
+      if (!audio) return
+      audio.pause()
+      try {
+        audio.currentTime = 0
+      } catch {
+        // تجاهل
+      }
+    })
   }
 
   setVolume(volume: number) {
-    this.volume = Math.min(1, Math.max(0, volume))
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(this.volume * 0.7, this.ctx.currentTime, 0.15)
-    }
+    this.volume = this.clamp(volume)
+    this.applyAllVolumes()
   }
 
   /** يشغّل/يقفل كل مؤثر لوحده، وأكتر من مؤثر يشتغلوا مع بعض */
   setState(next: QuranEffectsState) {
-    const ctx = this.context()
-    void ctx.resume()
-    for (const id of QURAN_EFFECT_ORDER) {
-      const wanted = Boolean(next[id])
-      const layer = this.layers.get(id)
-      if (wanted && !layer) {
-        const created = this.makeLayer(id)
-        if (id === 'rain') this.buildRain(ctx, created)
-        if (id === 'thunder') this.scheduleThunder(ctx, created, true)
-        if (id === 'fire') this.buildFire(ctx, created)
-        created.gain.gain.setTargetAtTime(1, ctx.currentTime, 0.25)
-      } else if (!wanted && layer) {
-        this.stopLayer(id)
-      }
-    }
-    if (this.master) {
-      this.master.gain.cancelScheduledValues(ctx.currentTime)
-      this.master.gain.setTargetAtTime(this.volume * 0.7, ctx.currentTime, 0.2)
-    }
+    this.state = { ...next }
+    QURAN_EFFECT_ORDER.forEach((id) => {
+      if (next[id]) this.startEffect(id)
+      else this.stopEffect(id)
+    })
   }
 
   isRunning(): boolean {
-    return this.layers.size > 0
+    return activeEffects(this.state).length > 0
   }
 
-  suspend() {
-    if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend()
+  private fadeTo(target: number, ms: number, done?: () => void) {
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer)
+      this.fadeTimer = null
+    }
+    const from = this.level
+    const steps = Math.max(1, Math.round(ms / 30))
+    let step = 0
+    this.fadeTimer = setInterval(() => {
+      step += 1
+      this.level = from + (target - from) * (step / steps)
+      if (step >= steps) {
+        this.level = target
+        if (this.fadeTimer) {
+          clearInterval(this.fadeTimer)
+          this.fadeTimer = null
+        }
+        this.applyAllVolumes()
+        done?.()
+        return
+      }
+      this.applyAllVolumes()
+    }, 30)
   }
 
-  resume() {
-    if (this.ctx && this.layers.size > 0 && this.ctx.state !== 'running') void this.ctx.resume()
+  /** يوقف المؤثرات بفيد قصير (لما التلاوة تتوقف أو تخلص أو تتغيّر) */
+  pauseWithFade(ms = 350) {
+    if (!this.isRunning()) return
+    this.stopped = true
+    if (this.clapTimer) {
+      clearTimeout(this.clapTimer)
+      this.clapTimer = null
+    }
+    this.fadeTo(0, ms, () => {
+      this.elements.forEach((audio) => {
+        audio.pause()
+        try {
+          audio.currentTime = 0
+        } catch {
+          // تجاهل
+        }
+      })
+    })
+  }
+
+  /** يشغّل المؤثرات المختارة بفيد قصير (مع التلاوة) */
+  playWithFade(ms = 450) {
+    // لازم نصفّر العلم دايمًا: المستخدم ممكن يفعّل مؤثر بعد ما التلاوة تبدأ
+    this.stopped = false
+    if (!this.isRunning()) {
+      this.level = 1
+      return
+    }
+    this.level = 0
+    QURAN_EFFECT_ORDER.forEach((id) => {
+      if (this.state[id]) this.startEffect(id)
+    })
+    this.applyAllVolumes()
+    this.fadeTo(1, ms)
+  }
+
+  /** لما التلاوة تتغيّر: طفّي بهدوء وشغّل تاني */
+  restart() {
+    if (!this.isRunning()) return
+    this.pauseWithFade(220)
+    setTimeout(() => {
+      if (this.isRunning()) this.playWithFade(400)
+    }, 260)
   }
 
   stop() {
-    QURAN_EFFECT_ORDER.forEach((id) => this.stopLayer(id))
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12)
+    this.state = { ...NO_EFFECTS }
+    this.stopped = true
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer)
+      this.fadeTimer = null
+    }
+    this.level = 1
+    QURAN_EFFECT_ORDER.forEach((id) => this.stopEffect(id))
   }
 
   dispose() {
     this.stop()
-    if (this.ctx) {
-      void this.ctx.close()
-      this.ctx = null
-      this.master = null
-      this.noiseCache.clear()
-    }
+    this.elements.forEach((audio) => {
+      try {
+        audio.remove()
+      } catch {
+        // تجاهل
+      }
+    })
+    this.elements.clear()
   }
 }
