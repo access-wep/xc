@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronUp, Grid2X2, Info, Moon, Plus, R
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey, useStoredState } from '@/lib/spiritualityStore'
 import { chapters, sections, type Chapter, type Dhikr } from './adhkar-data'
+import MyAdhkar from './my-adhkar'
 import './adhkar.css'
 
 type Counts = Record<string, Record<string, number>>
@@ -139,6 +140,7 @@ export default function AdhkarPage() {
       </section>
     })}
     {matched?.size === 0 && <p className="ak-empty" role="status">مفيش أذكار مطابقة للبحث.</p>}
+    <MyAdhkar />
   </div>
 
   const inline = selection.inline
