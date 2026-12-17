@@ -26,6 +26,13 @@ export interface Profile {
   updated_at: string
 }
 
+export interface AdminPermission {
+  user_id: string
+  permissions: string[]
+  updated_at: string
+  updated_by: string | null
+}
+
 export interface SubscriptionPlan {
   id: string
   name: string
