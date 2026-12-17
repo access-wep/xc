@@ -1,156 +1,629 @@
 'use client'
 
-import React, { useMemo } from 'react'
-import { CalendarDays, Check } from 'lucide-react'
-import { formatNumber, useStoredState } from '@/lib/spiritualityStore'
+import React, { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Link2, Minus, Plus } from 'lucide-react'
+import { chapters } from '../adhkar/adhkar-data'
+import { dateKey, useStoredState } from '@/lib/spiritualityStore'
+import { useWirds } from '@/lib/wirdsStore'
+import { usePrayerPlace, usePrayerTimings } from '@/lib/prayerLocation'
+import { ramadanDays, ramadanHijriYear, ramadanStart, useRamadanLog } from '@/lib/ramadanStore'
 
-type ColumnId = 'fast' | 'tarawih' | 'wird' | 'qiyam' | 'sadaqa'
+type FastMark = 'done' | 'planned'
 
-interface DayPlan {
-  fast?: boolean
-  tarawih?: boolean
-  wird?: boolean
-  qiyam?: boolean
-  sadaqa?: boolean
+interface FastingState {
+  fasts: Record<string, FastMark>
+  qada: number
+  qadaTarget: number
+  sunan: Record<string, Record<string, boolean>>
 }
 
-const COLUMNS: { id: ColumnId; label: string }[] = [
-  { id: 'fast', label: 'صيام' },
-  { id: 'tarawih', label: 'تراويح' },
-  { id: 'wird', label: 'ورد' },
-  { id: 'qiyam', label: 'قيام' },
-  { id: 'sadaqa', label: 'صدقة' },
+interface CharityEntry {
+  id: string
+  date: string
+  amount: number
+  note: string
+}
+
+interface CharityState {
+  entries: CharityEntry[]
+}
+
+type AdhkarCounts = Record<string, Record<string, number>>
+
+const EMPTY_FASTING: FastingState = { fasts: {}, qada: 0, qadaTarget: 30, sunan: {} }
+const EMPTY_CHARITY: CharityState = { entries: [] }
+const EMPTY_COUNTS: AdhkarCounts = {}
+
+// نفس شرائح السنن الرواتب اللي في صفحة الصيام والسنن (٥ شرائح = ١٢ ركعة)
+const RAWATIB = [
+  { id: 'beforeDhuhr', label: '٤ قبل الظهر', rakaat: 4 },
+  { id: 'afterDhuhr', label: '٢ بعد الظهر', rakaat: 2 },
+  { id: 'afterMaghrib', label: '٢ بعد المغرب', rakaat: 2 },
+  { id: 'afterIsha', label: '٢ بعد العشاء', rakaat: 2 },
+  { id: 'beforeFajr', label: '٢ قبل الفجر', rakaat: 2 },
+] as const
+
+const SUNAN_TOTAL = RAWATIB.reduce((sum, slot) => sum + slot.rakaat, 0)
+const ITEM_TOTAL = 6
+const MONTH_TOTAL = 30 * ITEM_TOTAL
+
+const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const n = (value: number) => digits.format(value)
+const percent = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0)
+
+function clock(value?: string | null) {
+  if (!value) return '—'
+  const [hour, minute] = value.split(':')
+  const hours = Number(hour)
+  const minutes = Number(minute ?? 0)
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return '—'
+  const padded = minutes < 10 ? `${n(0)}${n(minutes)}` : n(minutes)
+  return `${n(hours)}:${padded}`
+}
+
+const GROUPS = [
+  { title: 'الصيام والقيام', items: ['fast', 'tarawih'] as const },
+  { title: 'القرآن والأذكار', items: ['adhkar', 'wird'] as const },
+  { title: 'الصدقة والسنن', items: ['charity', 'sunan'] as const },
 ]
 
-const DAYS = Array.from({ length: 30 }, (_, index) => index + 1)
-
 export default function RamadanPage() {
-  const [plan, setPlan] = useStoredState<Record<string, DayPlan>>('ramadan', {})
+  const [fasting, setFasting, fastingReady] = useStoredState<FastingState>('fasting', EMPTY_FASTING)
+  const [charity, setCharity, charityReady] = useStoredState<CharityState>('charity', EMPTY_CHARITY)
+  const [counts, setCounts, countsReady] = useStoredState<AdhkarCounts>('adhkar', EMPTY_COUNTS)
+  const wirds = useWirds()
+  const { entry: dayLog, patch: patchDay, ready: logReady } = useRamadanLog()
+  const { place } = usePrayerPlace()
 
-  const totals = useMemo(() => {
-    const perColumn: Record<ColumnId, number> = { fast: 0, tarawih: 0, wird: 0, qiyam: 0, sadaqa: 0 }
-    let checked = 0
-    DAYS.forEach((day) => {
-      const row = plan[String(day)] ?? {}
-      COLUMNS.forEach((column) => {
-        if (row[column.id]) {
-          perColumn[column.id] += 1
-          checked += 1
-        }
+  const start = useMemo(() => ramadanStart(), [])
+  const days = useMemo(() => ramadanDays(start), [start])
+  const hijriYear = useMemo(() => ramadanHijriYear(start), [start])
+
+  const todayKey = dateKey()
+  const todayIndex = days.findIndex((day) => day.key === todayKey)
+  const [dayNumber, setDayNumber] = useState(() => (todayIndex >= 0 ? todayIndex + 1 : 1))
+  const [view, setView] = useState<'day' | 'month'>('day')
+
+  const selected = days[dayNumber - 1]
+  const key = selected.key
+  const { times } = usePrayerTimings(place, key)
+
+  const [noteDraft, setNoteDraft] = useState<string | null>(null)
+  const [amountDraft, setAmountDraft] = useState('')
+  const [addingAmount, setAddingAmount] = useState(false)
+
+  useEffect(() => {
+    setNoteDraft(null)
+    setAmountDraft('')
+    setAddingAmount(false)
+  }, [key])
+
+  const activeWird = useMemo(() => {
+    const items = wirds.state.items
+    if (items.length === 0) return null
+    return items.find((item) => item.id === wirds.state.activeId) ?? items[0]
+  }, [wirds.state])
+
+  const morningChapter = useMemo(() => chapters.find((chapter) => chapter.id === 'morning') ?? null, [])
+  const eveningChapter = useMemo(() => chapters.find((chapter) => chapter.id === 'evening') ?? null, [])
+
+  const chapterProgress = (chapterId: 'morning' | 'evening', dayKey: string) => {
+    const chapter = chapterId === 'morning' ? morningChapter : eveningChapter
+    if (!chapter) return { done: false, complete: 0, total: 0 }
+    const bucket = counts[`${dayKey}-${chapterId}`] ?? {}
+    const complete = chapter.items.filter((item) => (bucket[item.id] ?? 0) >= (item.repeat ?? 1)).length
+    return { done: complete === chapter.items.length, complete, total: chapter.items.length }
+  }
+
+  const setChapter = (chapterId: 'morning' | 'evening', done: boolean) => {
+    const chapter = chapterId === 'morning' ? morningChapter : eveningChapter
+    if (!chapter) return
+    setCounts((current) => {
+      const bucketKey = `${key}-${chapterId}`
+      const next = { ...current }
+      if (!done) {
+        delete next[bucketKey]
+        return next
+      }
+      const bucket: Record<string, number> = { ...(current[bucketKey] ?? {}) }
+      chapter.items.forEach((item) => {
+        bucket[item.id] = item.repeat ?? 1
       })
-    })
-    return { perColumn, checked }
-  }, [plan])
-
-  const percent = (totals.checked / (DAYS.length * COLUMNS.length)) * 100
-
-  const toggle = (day: number, column: ColumnId) => {
-    setPlan((current) => {
-      const row = { ...(current[String(day)] ?? {}) }
-      if (row[column]) delete row[column]
-      else row[column] = true
-      return { ...current, [String(day)]: row }
+      next[bucketKey] = bucket
+      return next
     })
   }
 
-  const fullDays = DAYS.filter((day) => {
-    const row = plan[String(day)] ?? {}
-    return COLUMNS.every((column) => row[column.id])
-  }).length
+  const setAllSunan = (done: boolean) => {
+    setFasting((current) => {
+      const day = { ...(current.sunan[key] ?? {}) }
+      RAWATIB.forEach((slot) => {
+        if (done) day[slot.id] = true
+        else delete day[slot.id]
+      })
+      return { ...current, sunan: { ...current.sunan, [key]: day } }
+    })
+  }
+
+  const setWirdPages = (pages: number) => {
+    if (!activeWird) return
+    const log = { ...activeWird.log }
+    if (pages <= 0) delete log[key]
+    else log[key] = pages
+    wirds.upsert({ ...activeWird, log })
+  }
+
+  const setFast = (mark: FastMark | null) => {
+    setFasting((current) => {
+      const fasts = { ...current.fasts }
+      if (mark) fasts[key] = mark
+      else delete fasts[key]
+      return { ...current, fasts }
+    })
+  }
+
+  const addCharity = () => {
+    const value = Number(amountDraft)
+    if (!Number.isFinite(value) || value <= 0) return
+    const entry: CharityEntry = {
+      id: `charity-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      date: key,
+      amount: value,
+      note: 'من جدول رمضان',
+    }
+    setCharity((current) => ({ entries: [...current.entries, entry] }))
+    setAmountDraft('')
+    setAddingAmount(false)
+  }
+
+  const sunanRakaatOf = (dayKey: string) => {
+    const day = fasting.sunan[dayKey] ?? {}
+    return RAWATIB.filter((slot) => day[slot.id]).reduce((sum, slot) => sum + slot.rakaat, 0)
+  }
+
+  const charityToday = charity.entries.filter((entry) => entry.date === key)
+  const lastCharity = useMemo(
+    () => [...charity.entries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0] ?? null,
+    [charity.entries]
+  )
+
+  const pagesOnDay = activeWird ? activeWird.log[key] ?? 0 : 0
+  const wirdTarget = activeWird?.pagesPerDay ?? 0
+  const wirdPagesDone = activeWird ? Math.min(pagesOnDay, wirdTarget) : 0
+  const wirdPage = activeWird
+    ? (() => {
+        const cumulative = Object.entries(activeWird.log)
+          .filter(([logKey]) => logKey <= key)
+          .reduce((sum, [, pages]) => sum + Number(pages || 0), 0)
+        if (cumulative <= 0) return activeWird.fromPage
+        return Math.min(activeWird.toPage, Math.max(activeWird.fromPage, activeWird.fromPage + cumulative - 1))
+      })()
+    : 0
+  const wirdJuz = wirdPage > 0 ? Math.floor((wirdPage - 1) / 20) + 1 : 0
+
+  const morning = chapterProgress('morning', key)
+  const evening = chapterProgress('evening', key)
+  const sunanRakaat = sunanRakaatOf(key)
+  const tarawih = dayLog(key).tarawih
+
+  const flags = {
+    fast: fasting.fasts[key] === 'done',
+    tarawih: tarawih > 0,
+    adhkar: morning.done && evening.done,
+    wird: Boolean(activeWird) && pagesOnDay >= Math.max(1, wirdTarget),
+    charity: charityToday.length > 0,
+    sunan: sunanRakaat >= SUNAN_TOTAL,
+  }
+
+  const doneCount = Object.values(flags).filter(Boolean).length
+  const ready = fastingReady && charityReady && countsReady && wirds.ready && logReady
+
+  const dayDoneOn = (dayKey: string) => {
+    const dayFast = fasting.fasts[dayKey] === 'done'
+    const dayTarawih = (dayLog(dayKey).tarawih ?? 0) > 0
+    const dayMorning = chapterProgress('morning', dayKey).done
+    const dayEvening = chapterProgress('evening', dayKey).done
+    const dayWird = activeWird ? (activeWird.log[dayKey] ?? 0) >= Math.max(1, activeWird.pagesPerDay) : false
+    const dayCharity = charity.entries.some((entry) => entry.date === dayKey)
+    const daySunan = sunanRakaatOf(dayKey) >= SUNAN_TOTAL
+    return { fast: dayFast, tarawih: dayTarawih, adhkar: dayMorning && dayEvening, wird: dayWird, charity: dayCharity, sunan: daySunan }
+  }
+
+  const monthDone = useMemo(() => {
+    let total = 0
+    days.forEach((day) => {
+      const dayFlags = dayDoneOn(day.key)
+      total += Object.values(dayFlags).filter(Boolean).length
+    })
+    return total
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [days, fasting, charity, counts, activeWird, dayLog])
+
+  const monthRowCount = (groupIndex: number) => {
+    const group = GROUPS[groupIndex]
+    let full = 0
+    let partial = 0
+    days.forEach((day) => {
+      const dayFlags = dayDoneOn(day.key)
+      const score = group.items.filter((item) => dayFlags[item]).length
+      if (score === group.items.length) full += 1
+      else if (score > 0) partial += 1
+    })
+    return { full, partial }
+  }
+
+  const rowStyle = 'rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl'
+  const chip = 'inline-flex items-center justify-center rounded-lg border px-2.5 py-1 text-[10.5px] font-bold font-cairo transition-colors'
+  const chipOn = 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+  const chipOff = 'border-white/10 bg-slate-950/60 text-slate-400 hover:border-white/25'
+
+  const stepButton = 'flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-slate-950/60 text-cyan-200 hover:border-cyan-400/40'
+
+  const items = [
+    {
+      id: 'fast' as const,
+      label: 'صيام اليوم',
+      time: times?.Fajr,
+      detail: flags.fast
+        ? `صمت لحد المغرب ${clock(times?.Maghrib)}`
+        : `لسه — الفجر ${clock(times?.Fajr)} والمغرب ${clock(times?.Maghrib)}`,
+      control: (
+        <div className="flex gap-1">
+          <button type="button" onClick={() => setFast('done')} aria-pressed={flags.fast} className={`${chip} ${flags.fast ? chipOn : chipOff}`}>
+            صمت
+          </button>
+          <button type="button" onClick={() => setFast(null)} aria-pressed={!flags.fast} className={`${chip} ${!flags.fast ? chipOn : chipOff}`}>
+            فطر
+          </button>
+        </div>
+      ),
+    },
+    {
+      id: 'adhkar' as const,
+      label: 'أذكار الصباح والمساء',
+      time: times?.Fajr,
+      detail: `${n(morning.complete)}/${n(morning.total)} صباح · ${n(evening.complete)}/${n(evening.total)} مساء`,
+      control: (
+        <div className="flex gap-1">
+          <button type="button" onClick={() => setChapter('morning', !morning.done)} aria-pressed={morning.done} className={`${chip} ${morning.done ? chipOn : chipOff}`}>
+            صباح
+          </button>
+          <button type="button" onClick={() => setChapter('evening', !evening.done)} aria-pressed={evening.done} className={`${chip} ${evening.done ? chipOn : chipOff}`}>
+            مساء
+          </button>
+        </div>
+      ),
+    },
+    {
+      id: 'sunan' as const,
+      label: 'سنن رواتب',
+      time: times?.Dhuhr,
+      detail: `${n(sunanRakaat)} من ${n(SUNAN_TOTAL)} ركعة · ٢+٢+٢+٢+٤`,
+      control: (
+        <button
+          type="button"
+          onClick={() => setAllSunan(!flags.sunan)}
+          aria-pressed={flags.sunan}
+          className={`${chip} ${flags.sunan ? chipOn : chipOff}`}
+        >
+          {flags.sunan ? 'كل السنن' : 'علّم الكل'}
+        </button>
+      ),
+    },
+    {
+      id: 'wird' as const,
+      label: 'ورد القرآن',
+      time: times?.Asr,
+      detail: activeWird
+        ? `الجزء ${n(wirdJuz)} · صفحة ${n(wirdPage)} · ${n(wirdPagesDone)}/${n(Math.max(1, wirdTarget))} صفحة النهاردة`
+        : 'لسه مفيش ورد — اعمله من «وردي»',
+      control: activeWird ? (
+        <button
+          type="button"
+          onClick={() => setWirdPages(pagesOnDay >= wirdTarget ? 0 : Math.max(1, wirdTarget))}
+          aria-pressed={flags.wird}
+          className={`${chip} ${flags.wird ? chipOn : chipOff}`}
+        >
+          {flags.wird ? 'تم' : 'علّم'}
+        </button>
+      ) : (
+        <Link href="/dashboard/spirituality/wird" className={`${chip} ${chipOff}`}>
+          وردي
+        </Link>
+      ),
+    },
+    {
+      id: 'charity' as const,
+      label: 'صدقة',
+      time: times?.Maghrib,
+      detail:
+        charityToday.length > 0
+          ? `آخر صدقة ${n(charityToday.reduce((sum, entry) => sum + entry.amount, 0))} ج · النهاردة`
+          : lastCharity
+            ? `آخر صدقة ${n(lastCharity.amount)} ج · ${lastCharity.date}`
+            : 'لسه مفيش صدقة مسجلة',
+      control: flags.charity ? (
+        <Link href="/dashboard/spirituality/charity" className={`${chip} ${chipOn}`}>
+          مسجلة
+        </Link>
+      ) : addingAmount ? (
+        <div className="flex items-center gap-1">
+          <input
+            value={amountDraft}
+            onChange={(event) => setAmountDraft(event.target.value)}
+            inputMode="numeric"
+            aria-label="مبلغ الصدقة"
+            placeholder="المبلغ"
+            className="h-7 w-16 rounded-lg border border-white/15 bg-slate-950/70 px-2 text-[11px] font-cairo text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+          />
+          <button type="button" onClick={addCharity} className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-500/15 text-emerald-200">
+            <Check className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAddingAmount(true)} className={`${chip} ${chipOff}`}>
+          <Plus className="me-1 h-3 w-3" /> سجّل
+        </button>
+      ),
+    },
+    {
+      id: 'tarawih' as const,
+      label: 'تراويح / قيام',
+      time: times?.Isha,
+      detail: tarawih > 0 ? `${n(tarawih)} ركعة` : 'لسه — عدّاد الركعات',
+      control: (
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => patchDay(key, { tarawih: Math.max(0, tarawih - 2) })} aria-label="ركعتين أقل" className={stepButton}>
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <span className="w-6 text-center text-[12px] font-black text-white font-cairo">{n(tarawih)}</span>
+          <button type="button" onClick={() => patchDay(key, { tarawih: Math.min(40, tarawih + 2) })} aria-label="ركعتين أكتر" className={stepButton}>
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ]
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
+    <div className="mx-auto max-w-3xl space-y-3 pb-16 animate-in fade-in duration-300">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/dashboard/spirituality"
+          className="inline-flex items-center gap-1 text-[11px] font-cairo text-slate-400 transition-colors hover:text-cyan-300"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          الروحانيات
+        </Link>
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-slate-900/60 px-2 py-1 text-[10.5px] font-bold text-slate-300 font-cairo">
+          <CalendarDays className="h-3.5 w-3.5 text-cyan-400" />
+          رمضان {n(hijriYear)}هـ
+        </span>
+      </div>
+
       <div>
-        <h1 className="text-2xl font-black text-white flex items-center gap-2 font-cairo">
-          <CalendarDays className="w-6 h-6 text-cyan-400" />
-          <span>جدول رمضان</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1 font-cairo">
-          ٣٠ يوم — علّم كل يوم خلّصت فيه صيام وتراويح وورد وقيام وصدقة
+        <h1 className="text-2xl font-black text-white font-cairo">جدول رمضان</h1>
+        <p className="mt-1 text-[11px] text-slate-400 font-cairo sm:text-xs">
+          ٣٠ يوم من غير تواريخ — كل علامة بتتكتب على تاريخ اليوم نفسه، فبتظهر في صفحته في الروحانيات على طول
         </p>
       </div>
 
-      {/* Month progress */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] text-slate-400 font-cairo">إنجاز الشهر</p>
-            <p className="text-xl font-black text-white font-cairo">
-              {formatNumber(totals.checked)}
-              <span className="text-sm font-bold text-slate-400"> / {formatNumber(DAYS.length * COLUMNS.length)}</span>
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-slate-900/40 p-1">
+        <button
+          type="button"
+          onClick={() => setView('day')}
+          aria-pressed={view === 'day'}
+          className={`h-9 rounded-xl text-[12px] font-black font-cairo transition-colors ${
+            view === 'day' ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          اليوم
+        </button>
+        <button
+          type="button"
+          onClick={() => setView('month')}
+          aria-pressed={view === 'month'}
+          className={`h-9 rounded-xl text-[12px] font-black font-cairo transition-colors ${
+            view === 'month' ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/40' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          الشهر
+        </button>
+      </div>
+
+      {!ready ? (
+        <div className="h-40 animate-pulse rounded-2xl border border-white/10 bg-slate-900/30" />
+      ) : view === 'day' ? (
+        <>
+          <section className={`${rowStyle} p-4`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDayNumber((current) => Math.max(1, current - 1))}
+                  disabled={dayNumber === 1}
+                  aria-label="اليوم اللي قبله"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-slate-950/60 text-slate-300 disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <p className="text-[11px] font-bold text-slate-400 font-cairo">يوم {n(dayNumber)}</p>
+                <button
+                  type="button"
+                  onClick={() => setDayNumber((current) => Math.min(30, current + 1))}
+                  disabled={dayNumber === 30}
+                  aria-label="اليوم اللي بعده"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-slate-950/60 text-slate-300 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-[12.5px] font-black text-cyan-300 font-cairo">
+                {n(doneCount)} من {n(ITEM_TOTAL)} · {n(percent(doneCount, ITEM_TOTAL))}%
+              </p>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-950/70">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
+                style={{ width: `${percent(doneCount, ITEM_TOTAL)}%` }}
+              />
+            </div>
+          </section>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            {GROUPS.map((group) => {
+              const done = group.items.filter((item) => flags[item]).length
+              return (
+                <div key={group.title} className="rounded-xl border border-white/10 bg-slate-900/40 p-2">
+                  <p className="truncate text-[9.5px] font-bold text-slate-400 font-cairo">{group.title}</p>
+                  <p className="mt-0.5 text-[11.5px] font-black text-cyan-300 font-cairo">
+                    {n(done)}/{n(group.items.length)}
+                  </p>
+                  <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-950/70">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500"
+                      style={{ width: `${percent(done, group.items.length)}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="flex items-start gap-2 rounded-xl border border-cyan-400/20 bg-cyan-500/5 px-3 py-2">
+            <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" />
+            <p className="text-[10.5px] font-cairo leading-relaxed text-slate-300">
+              مربوط بالروحانيات في الاتجاهين — نفس السجل: علّم من هنا يبان هناك، واللي تسجله هناك يبان هنا.
             </p>
           </div>
-          <p className="text-2xl font-black text-cyan-300 font-cairo">{formatNumber(percent)}%</p>
-        </div>
-        <div className="mt-3 h-2 rounded-full bg-slate-950/70 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
-            style={{ width: `${Math.min(100, percent)}%` }}
-          />
-        </div>
-        <p className="mt-2 text-[11px] text-slate-500 font-cairo">
-          {formatNumber(fullDays)} يوم كامل من ٣٠
-        </p>
-      </div>
 
-      {/* Grid */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl overflow-hidden">
-        <div className="grid grid-cols-[2.25rem_repeat(5,minmax(0,1fr))] gap-1 px-2 py-2 border-b border-white/10 text-[10px] text-slate-400 font-cairo">
-          <span className="text-center">يوم</span>
-          {COLUMNS.map((column) => (
-            <span key={column.id} className="text-center truncate">
-              {column.label}
-            </span>
-          ))}
-        </div>
-        <div className="divide-y divide-white/5">
-          {DAYS.map((day) => {
-            const row = plan[String(day)] ?? {}
-            const dayDone = COLUMNS.filter((column) => row[column.id]).length
-            return (
-              <div
-                key={day}
-                className="grid grid-cols-[2.25rem_repeat(5,minmax(0,1fr))] gap-1 px-2 py-0.5 items-center"
-              >
-                <span
-                  className={`text-center text-[11px] font-bold font-cairo ${
-                    dayDone === 5 ? 'text-emerald-300' : 'text-slate-400'
-                  }`}
-                >
-                  {formatNumber(day)}
-                </span>
-                {COLUMNS.map((column) => {
-                  const active = Boolean(row[column.id])
-                  return (
-                    <button
-                      key={column.id}
-                      type="button"
-                      onClick={() => toggle(day, column.id)}
-                      aria-label={`يوم ${day} — ${column.label}`}
-                      aria-pressed={active}
-                      className={`mx-auto flex h-6 w-full max-w-[2.6rem] items-center justify-center rounded-lg border transition-colors ${
-                        active
-                          ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
-                          : 'border-white/10 bg-slate-950/50 text-transparent hover:border-white/25'
-                      }`}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                  )
-                })}
+          <section className={`${rowStyle} divide-y divide-white/5`}>
+            {items.map((item) => (
+              <div key={item.id} className="flex items-center gap-2.5 px-3 py-2.5">
+                <div className="w-9 shrink-0 text-center">
+                  <p dir="ltr" className="text-[10px] font-bold text-cyan-300 font-cairo">
+                    {clock(item.time)}
+                  </p>
+                  <span
+                    className={`mx-auto mt-1 block h-2.5 w-2.5 rounded-full border ${
+                      flags[item.id] ? 'border-emerald-400 bg-emerald-400' : 'border-white/20 bg-slate-950'
+                    }`}
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-bold text-white font-cairo">{item.label}</p>
+                  <p className="mt-0.5 text-[10.5px] font-cairo text-slate-400">{item.detail}</p>
+                </div>
+                <div className="shrink-0">{item.control}</div>
               </div>
-            )
-          })}
-        </div>
-        <div className="grid grid-cols-[2.25rem_repeat(5,minmax(0,1fr))] gap-1 px-2 py-2 border-t border-white/10 text-[10px] font-cairo">
-          <span className="text-center text-slate-500">المجموع</span>
-          {COLUMNS.map((column) => (
-            <span key={column.id} className="text-center text-cyan-300 font-bold">
-              {formatNumber(totals.perColumn[column.id])}
+            ))}
+          </section>
+
+          <section className={`${rowStyle} p-3`}>
+            <label htmlFor="ramadan-note" className="text-[10px] font-bold text-cyan-300 font-cairo">
+              ملاحظة اليوم
+            </label>
+            <textarea
+              id="ramadan-note"
+              value={noteDraft ?? dayLog(key).note}
+              onChange={(event) => setNoteDraft(event.target.value)}
+              onBlur={() => {
+                if (noteDraft === null) return
+                patchDay(key, { note: noteDraft.trim() })
+                setNoteDraft(null)
+              }}
+              rows={2}
+              maxLength={500}
+              placeholder="وقفت عند الجزء ٣ صفحة ٤٥ — بكرة أكمل من ٤٦"
+              className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-[11.5px] font-cairo leading-relaxed text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+            />
+          </section>
+        </>
+      ) : (
+        <>
+          <section className={`${rowStyle} p-4`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold text-slate-400 font-cairo">الشهر</p>
+              <p className="text-[12.5px] font-black text-cyan-300 font-cairo">
+                {n(monthDone)} من {n(MONTH_TOTAL)} · {n(percent(monthDone, MONTH_TOTAL))}%
+              </p>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-950/70">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
+                style={{ width: `${percent(monthDone, MONTH_TOTAL)}%` }}
+              />
+            </div>
+          </section>
+
+          <section className={`${rowStyle} space-y-3 p-3`}>
+            {GROUPS.map((group, groupIndex) => {
+              const { full, partial } = monthRowCount(groupIndex)
+              return (
+                <div key={group.title}>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <p className="text-[10.5px] font-bold text-slate-200 font-cairo">{group.title}</p>
+                    <p className="text-[10px] font-bold text-cyan-300 font-cairo">
+                      {n(full)} يوم من {n(30)}
+                      {partial > 0 ? ` · ${n(partial)} جزء منه` : ''}
+                    </p>
+                  </div>
+                  <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}>
+                    {days.map((day) => {
+                      const dayFlags = dayDoneOn(day.key)
+                      const score = group.items.filter((item) => dayFlags[item]).length
+                      const state = score === group.items.length ? 'on' : score > 0 ? 'half' : 'off'
+                      return (
+                        <button
+                          key={`${group.title}-${day.day}`}
+                          type="button"
+                          onClick={() => {
+                            setDayNumber(day.day)
+                            setView('day')
+                          }}
+                          aria-label={`يوم ${day.day} — ${group.title}`}
+                          title={`يوم ${n(day.day)}`}
+                          className={`h-3 rounded-sm border transition-colors ${
+                            state === 'on'
+                              ? 'border-emerald-400 bg-emerald-400'
+                              : state === 'half'
+                                ? 'border-emerald-500/60 bg-emerald-900/60'
+                                : 'border-white/10 bg-slate-950/60 hover:border-white/25'
+                          } ${day.day === dayNumber ? 'ring-1 ring-cyan-400/70' : ''}`}
+                        />
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+            <div className="grid gap-1 pt-0.5" style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}>
+              {days.map((day) => (
+                <span key={`axis-${day.day}`} className="text-center text-[8px] font-bold text-slate-500 font-cairo">
+                  {[1, 5, 10, 15, 20, 25, 30].includes(day.day) ? n(day.day) : ''}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          <div className="flex items-center gap-4 px-1">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400 font-cairo">
+              <i className="block h-2.5 w-2.5 rounded-sm border border-emerald-400 bg-emerald-400" /> خلصت
             </span>
-          ))}
-        </div>
-      </div>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400 font-cairo">
+              <i className="block h-2.5 w-2.5 rounded-sm border border-emerald-500/60 bg-emerald-900/60" /> جزء منه
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400 font-cairo">
+              <i className="block h-2.5 w-2.5 rounded-sm border border-white/15 bg-slate-950/60" /> فاضي
+            </span>
+          </div>
+
+          <p className="px-1 text-[10px] font-cairo text-slate-500">
+            دوس على أي يوم في الشبكة يفتح تفاصيله.
+          </p>
+        </>
+      )}
     </div>
   )
 }
