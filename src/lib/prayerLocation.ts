@@ -291,17 +291,18 @@ export interface Timings {
 
 const PRAYER_KEYS: (keyof Timings)[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
 
-function todayApiDate() {
-  const now = new Date()
+function apiDate(key?: string) {
+  const now = key ? new Date(`${key}T00:00:00`) : new Date()
   const day = String(now.getDate()).padStart(2, '0')
   const month = String(now.getMonth() + 1).padStart(2, '0')
   return `${day}-${month}-${now.getFullYear()}`
 }
 
-export function usePrayerTimings(place: { lat: number; lon: number; method: number }) {
+export function usePrayerTimings(place: { lat: number; lon: number; method: number }, day?: string) {
   const [times, setTimes] = useState<Timings | null>(null)
   const [loading, setLoading] = useState(true)
-  const cacheKey = `${dateKey()}|${place.lat.toFixed(3)}|${place.lon.toFixed(3)}|${place.method}`
+  const dayKey = day ?? dateKey()
+  const cacheKey = `${dayKey}|${place.lat.toFixed(3)}|${place.lon.toFixed(3)}|${place.method}`
 
   useEffect(() => {
     let active = true
@@ -314,7 +315,7 @@ export function usePrayerTimings(place: { lat: number; lon: number; method: numb
     }
     const url =
       `https://api.aladhan.com/v1/timings?latitude=${place.lat}&longitude=${place.lon}` +
-      `&method=${place.method}&date=${todayApiDate()}`
+      `&method=${place.method}&date=${apiDate(dayKey)}`
     fetch(url)
       .then((response) => response.json())
       .then((json) => {
