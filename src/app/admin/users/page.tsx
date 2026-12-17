@@ -1,37 +1,153 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Badge, Modal } from '@/components/ui'
 import {
   Users,
   Search,
   Shield,
-  ShieldAlert,
-  Calendar,
-  Phone,
-  Mail,
   UserCheck,
   UserX,
   Sparkles,
   Gift,
-  Award,
   Crown,
   Check,
+  Lock,
+  Plus,
+  Sliders,
+  Settings,
+  BarChart3,
+  FileText,
+  Image as ImageIcon,
 } from 'lucide-react'
 import type { Profile } from '@/types/database'
+import {
+  ADMIN_PERMISSION_GROUPS,
+  ADMIN_PERMISSION_KEYS,
+  type AdminPermissionDef,
+} from '@/lib/adminPermissions'
+
+// أي دور إداري (مشرف أو مسؤول أعلى) بيتعامل معاملة الأدمن في كل مكان
+const isAdminRole = (role?: string | null) => role === 'admin' || role === 'super_admin'
+
+const roleLabel = (role?: string | null) =>
+  role === 'super_admin' ? 'مسؤول أعلى' : role === 'admin' ? 'مشرف' : 'مستخدم'
+
+const roleBadgeVariant = (role?: string | null) =>
+  role === 'super_admin' ? 'warning' : role === 'admin' ? 'purple' : 'outline'
+
+const permissionIcon = (key: string) => {
+  if (key.startsWith('content.home')) return Sparkles
+  if (key.startsWith('content.motivation')) return ImageIcon
+  if (key.startsWith('content.legal')) return FileText
+  if (key.startsWith('users.manage')) return Users
+  if (key.startsWith('users.assign_admin')) return Crown
+  if (key.startsWith('money.payments')) return Shield
+  if (key.startsWith('money.plans')) return Sliders
+  if (key.startsWith('analytics.stats')) return BarChart3
+  return Settings
+}
+
+function PermissionSwitch({
+  permission,
+  checked,
+  locked,
+  disabled,
+  onToggle,
+}: {
+  permission: AdminPermissionDef
+  checked: boolean
+  locked?: boolean
+  disabled?: boolean
+  onToggle?: () => void
+}) {
+  const Icon = permissionIcon(permission.key)
+  const isOn = locked ? true : checked
+  const isDisabled = locked || disabled
+
+  return (
+    <div className="flex items-center gap-3 py-3 border-b border-gray-100 dark:border-gray-800 last:border-0">
+      <div className="w-8 h-8 flex-none rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 grid place-items-center text-gray-500 dark:text-gray-300">
+        <Icon className="w-4 h-4" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className={`text-xs font-bold ${locked ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-white'}`}>
+          {permission.title}
+        </p>
+        <p className="text-[10px] text-gray-500 mt-0.5">{permission.desc}</p>
+      </div>
+      {locked ? (
+        <span className="text-[10px] font-bold px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-500 flex items-center gap-1">
+          <Lock className="w-3 h-3" />
+          مقفول
+        </span>
+      ) : (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isOn}
+          aria-label={permission.title}
+          disabled={isDisabled}
+          onClick={onToggle}
+          className={`relative w-10 h-5 flex-none rounded-full transition-colors ${
+            isOn ? 'bg-amber-500' : 'bg-gray-300 dark:bg-gray-700'
+          } ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+        >
+          <span
+            className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${
+              isOn ? 'start-0.5' : 'start-[22px]'
+            }`}
+          />
+        </button>
+      )}
+    </div>
+  )
+}
 
 export default function AdminUsersPage() {
   const supabase = createClient()
 
   const [users, setUsers] = useState<Profile[]>([])
   const [searchTerm, setSearchTerm] = useState('')
+  const [filter, setFilter] = useState<'all' | 'admins' | 'users'>('all')
   const [isLoading, setIsLoading] = useState(true)
+
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [currentRole, setCurrentRole] = useState<string | null>(null)
+
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null)
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(false)
+  const [isSavingPermissions, setIsSavingPermissions] = useState(false)
+
   const [isTogglingStatus, setIsTogglingStatus] = useState(false)
   const [isTogglingRole, setIsTogglingRole] = useState(false)
   const [isGifting, setIsGifting] = useState(false)
+
+  const [isAssignOpen, setIsAssignOpen] = useState(false)
+  const [assignSearch, setAssignSearch] = useState('')
+
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null)
+  const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null)
+
+  const isSuperAdmin = currentRole === 'super_admin'
+  const selectedIsAdmin = isAdminRole(selectedUser?.role)
+  const selectedIsSuperAdmin = selectedUser?.role === 'super_admin'
+  const selectedIsSelf = !!selectedUser && selectedUser.id === currentUserId
+
+  const loadCurrentUser = async () => {
+    const { data } = await supabase.auth.getUser()
+    const authUser = data?.user
+    if (!authUser) return
+    setCurrentUserId(authUser.id)
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', authUser.id)
+      .maybeSingle()
+    setCurrentRole(profile?.role ?? null)
+  }
 
   const loadUsers = async () => {
     setIsLoading(true)
@@ -39,7 +155,6 @@ export default function AdminUsersPage() {
       let query = supabase.from('profiles').select('*').order('created_at', { ascending: false })
 
       if (searchTerm.trim()) {
-        // Sanitize search term to prevent PostgREST syntax injection or query breaking
         const cleanTerm = searchTerm.replace(/[,()"'\\%*]/g, '').trim()
         if (cleanTerm) {
           query = query.or(`full_name.ilike.%${cleanTerm}%,email.ilike.%${cleanTerm}%`)
@@ -57,32 +172,141 @@ export default function AdminUsersPage() {
   }
 
   useEffect(() => {
+    loadCurrentUser()
+  }, [])
+
+  useEffect(() => {
     loadUsers()
   }, [searchTerm])
 
-  // Toggle user activation (Active / Suspended)
+  const loadPermissions = async (userId: string) => {
+    setIsLoadingPermissions(true)
+    setSelectedPermissions([])
+    try {
+      const { data, error } = await supabase
+        .from('admin_permissions')
+        .select('permissions')
+        .eq('user_id', userId)
+        .maybeSingle()
+      if (error) throw error
+      const list = Array.isArray(data?.permissions) ? (data?.permissions as string[]) : []
+      setSelectedPermissions(list)
+    } catch (err) {
+      console.error('Failed to load admin permissions:', err)
+    } finally {
+      setIsLoadingPermissions(false)
+    }
+  }
+
+  const openUser = (user: Profile) => {
+    setSelectedUser(user)
+    setActionErrorMessage(null)
+    if (isAdminRole(user.role) && user.role !== 'super_admin') {
+      loadPermissions(user.id)
+    } else {
+      setSelectedPermissions([])
+    }
+  }
+
+  const togglePermission = (key: string) => {
+    setSelectedPermissions((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    )
+  }
+
+  const handleSavePermissions = async () => {
+    if (!selectedUser) return
+    if (selectedUser.role !== 'admin') {
+      setActionErrorMessage('الصلاحيات بتتحدد للمشرفين بس.')
+      return
+    }
+    setIsSavingPermissions(true)
+    setActionErrorMessage(null)
+    try {
+      const { error } = await supabase.from('admin_permissions').upsert(
+        {
+          user_id: selectedUser.id,
+          permissions: selectedPermissions,
+          updated_at: new Date().toISOString(),
+          updated_by: currentUserId,
+        },
+        { onConflict: 'user_id' }
+      )
+      if (error) throw error
+
+      setActionSuccessMessage(`تم حفظ صلاحيات ${selectedUser.full_name} بنجاح!`)
+      setTimeout(() => setActionSuccessMessage(null), 4000)
+    } catch (err: any) {
+      console.error('Failed to save admin permissions:', err)
+      setActionErrorMessage(err?.message || 'حدث خطأ أثناء حفظ الصلاحيات.')
+    } finally {
+      setIsSavingPermissions(false)
+    }
+  }
+
+  const handleChangeRole = async (targetUser: Profile, nextRole: 'admin' | 'user') => {
+    if (!isSuperAdmin) {
+      setActionErrorMessage('تعيين وسحب الأدمن متاح للمسؤول الأعلى بس.')
+      return
+    }
+    if (targetUser.role === 'super_admin') {
+      setActionErrorMessage('مفيش حد يقدر يغيّر دور المسؤول الأعلى.')
+      return
+    }
+    const confirmPrompt =
+      nextRole === 'user'
+        ? `هل أنت متأكد من سحب صلاحيات الإدارة من ${targetUser.full_name} وإرجاعه لمستخدم عادي؟ حسابه هيفضل شغال عادي.`
+        : `هل أنت متأكد من ترقية ${targetUser.full_name} إلى مشرف (Admin)؟ هتقدر بعدها تحدد له الصلاحيات.`
+
+    if (!confirm(confirmPrompt)) return
+
+    setIsTogglingRole(true)
+    setActionErrorMessage(null)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ role: nextRole, updated_at: new Date().toISOString() })
+        .eq('id', targetUser.id)
+
+      if (error) throw error
+
+      setUsers((prev) => prev.map((u) => (u.id === targetUser.id ? { ...u, role: nextRole } : u)))
+      setSelectedUser((prev) => (prev && prev.id === targetUser.id ? { ...prev, role: nextRole } : prev))
+
+      if (nextRole === 'user') {
+        await supabase.from('admin_permissions').delete().eq('user_id', targetUser.id)
+        setSelectedPermissions([])
+      } else {
+        setSelectedPermissions([])
+      }
+
+      setActionSuccessMessage(
+        nextRole === 'admin'
+          ? `تم ترقية ${targetUser.full_name} إلى مشرف. حدد صلاحياته دلوقتي.`
+          : `تم سحب صلاحيات الإدارة من ${targetUser.full_name}، وحسابه بقى مستخدم عادي.`
+      )
+      setTimeout(() => setActionSuccessMessage(null), 4000)
+    } catch (err: any) {
+      console.error('Failed to change user role:', err)
+      setActionErrorMessage(err?.message || 'حدث خطأ أثناء تعديل دور المستخدم.')
+    } finally {
+      setIsTogglingRole(false)
+    }
+  }
+
   const handleToggleActive = async (targetUser: Profile) => {
     setIsTogglingStatus(true)
     try {
       const nextActive = !targetUser.is_active
       const { error } = await supabase
         .from('profiles')
-        .update({
-          is_active: nextActive,
-          updated_at: new Date().toISOString(),
-        })
+        .update({ is_active: nextActive, updated_at: new Date().toISOString() })
         .eq('id', targetUser.id)
 
       if (error) throw error
 
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === targetUser.id ? { ...u, is_active: nextActive } : u
-        )
-      )
-      if (selectedUser?.id === targetUser.id) {
-        setSelectedUser((prev) => (prev ? { ...prev, is_active: nextActive } : null))
-      }
+      setUsers((prev) => prev.map((u) => (u.id === targetUser.id ? { ...u, is_active: nextActive } : u)))
+      setSelectedUser((prev) => (prev && prev.id === targetUser.id ? { ...prev, is_active: nextActive } : prev))
     } catch (err) {
       console.error('Failed to toggle user status:', err)
     } finally {
@@ -90,50 +314,6 @@ export default function AdminUsersPage() {
     }
   }
 
-  // Promote / Demote user role (user <-> admin)
-  const handleToggleRole = async (targetUser: Profile) => {
-    const isCurrentlyAdmin = targetUser.role === 'admin' || targetUser.role === 'super_admin'
-    const newRole = isCurrentlyAdmin ? 'user' : 'admin'
-    const confirmPrompt = isCurrentlyAdmin
-      ? `هل أنت متأكد من سحب صلاحيات الإدارة من ${targetUser.full_name} وإرجاعه لمستخدم عادي؟`
-      : `هل أنت متأكد من ترقية ${targetUser.full_name} إلى مشرف (Admin) بكامل صلاحيات الإدارة؟`
-
-    if (!confirm(confirmPrompt)) return
-
-    setIsTogglingRole(true)
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          role: newRole,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', targetUser.id)
-
-      if (error) throw error
-
-      setUsers((prev) =>
-        prev.map((u) => (u.id === targetUser.id ? { ...u, role: newRole } : u))
-      )
-      if (selectedUser?.id === targetUser.id) {
-        setSelectedUser((prev) => (prev ? { ...prev, role: newRole } : null))
-      }
-
-      setActionSuccessMessage(
-        newRole === 'admin'
-          ? `تم ترقية ${targetUser.full_name} إلى مشرف بنجاح!`
-          : `تم تحويل ${targetUser.full_name} إلى مستخدم عادي بنجاح!`
-      )
-      setTimeout(() => setActionSuccessMessage(null), 4000)
-    } catch (err: any) {
-      console.error('Failed to change user role:', err)
-      alert(err.message || 'حدث خطأ أثناء تعديل دور المستخدم.')
-    } finally {
-      setIsTogglingRole(false)
-    }
-  }
-
-  // Gift Pro Subscription
   const handleGiftSubscription = async (targetUser: Profile, durationMonths: number) => {
     const isYearly = durationMonths >= 12
     const confirmPrompt = `هل تريد إهداء ${targetUser.full_name} اشتراك فكرتو برو (${isYearly ? 'سنة كاملة' : 'شهر واحد'}) مجاناً وتفعيله فوراً؟`
@@ -145,14 +325,12 @@ export default function AdminUsersPage() {
       const end = new Date(now)
       end.setMonth(end.getMonth() + durationMonths)
 
-      // 1. Deactivate old active subscriptions for this user
       await supabase
         .from('subscriptions')
         .update({ status: 'cancelled' })
         .eq('user_id', targetUser.id)
         .eq('status', 'active')
 
-      // 2. Insert new gifted active subscription
       const { error } = await supabase.from('subscriptions').insert({
         user_id: targetUser.id,
         status: 'active',
@@ -170,265 +348,415 @@ export default function AdminUsersPage() {
       setTimeout(() => setActionSuccessMessage(null), 4000)
     } catch (err: any) {
       console.error('Failed to gift subscription:', err)
-      alert(err.message || 'حدث خطأ أثناء إهداء الاشتراك.')
+      setActionErrorMessage(err?.message || 'حدث خطأ أثناء إهداء الاشتراك.')
     } finally {
       setIsGifting(false)
     }
   }
 
+  const adminsCount = useMemo(() => users.filter((u) => isAdminRole(u.role)).length, [users])
+  const usersCount = users.length - adminsCount
+
+  const visibleUsers = useMemo(() => {
+    if (filter === 'admins') return users.filter((u) => isAdminRole(u.role))
+    if (filter === 'users') return users.filter((u) => !isAdminRole(u.role))
+    return users
+  }, [users, filter])
+
+  const assignableUsers = useMemo(() => {
+    const term = assignSearch.trim().toLowerCase()
+    return users
+      .filter((u) => u.role === 'user')
+      .filter(
+        (u) =>
+          !term ||
+          (u.full_name || '').toLowerCase().includes(term) ||
+          (u.email || '').toLowerCase().includes(term)
+      )
+  }, [users, assignSearch])
+
   return (
-    <div className="space-y-6">
-      {/* Action Notification Alert */}
+    <div className="space-y-5">
       {actionSuccessMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in duration-200">
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <span>{actionSuccessMessage}</span>
           </div>
           <button
             onClick={() => setActionSuccessMessage(null)}
-            className="text-xs text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 underline cursor-pointer"
+            className="text-xs underline cursor-pointer"
           >
             إغلاق
           </button>
         </div>
       )}
 
+      {actionErrorMessage && (
+        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-300 text-xs font-bold flex items-center justify-between">
+          <span>{actionErrorMessage}</span>
+          <button onClick={() => setActionErrorMessage(null)} className="text-xs underline cursor-pointer">
+            إغلاق
+          </button>
+        </div>
+      )}
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-blue-500" />
-            <span>إدارة وتدقيق حسابات المستخدمين</span>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Users className="w-6 h-6 text-amber-500" />
+            <span>إدارة المستخدمين</span>
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            البحث في قاعدة بيانات المشتركين، تعديل الصلاحيات، إهداء اشتراكات برو، وإدارة حالات الحسابات
+            الأدوار والصلاحيات: المسؤول الأعلى هو اللي يعيّن ويشيل، وهو اللي يحدد كل مشرف يتحكم في إيه.
           </p>
         </div>
 
-        {/* Search Bar */}
-        <div className="w-full sm:w-72">
-          <Input
-            placeholder="بحث بالاسم أو البريد..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            icon={<Search className="w-4 h-4" />}
-          />
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex-1">
+            <Input
+              placeholder="ابحث بالاسم أو الإيميل…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              icon={<Search className="w-4 h-4" />}
+            />
+          </div>
+          {isSuperAdmin && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setAssignSearch('')
+                setIsAssignOpen(true)
+              }}
+              className="text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-600 text-gray-950"
+            >
+              <Plus className="w-4 h-4" />
+              <span>تعيين أدمن جديد</span>
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Users Table */}
+      {/* Tabs */}
+      <div className="flex items-center gap-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
+        {[
+          { key: 'all' as const, label: 'الكل', count: users.length },
+          { key: 'admins' as const, label: 'مسؤولون', count: adminsCount },
+          { key: 'users' as const, label: 'مستخدمون', count: usersCount },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setFilter(tab.key)}
+            className={`flex items-center gap-1.5 pb-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${
+              filter === tab.key
+                ? 'text-gray-900 dark:text-white border-amber-500'
+                : 'text-gray-500 border-transparent hover:text-gray-700 dark:hover:text-gray-300'
+            }`}
+          >
+            <span>{tab.label}</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Users list */}
       <Card className="overflow-hidden">
         {isLoading ? (
-          <div className="text-center py-16 text-xs text-gray-500">
-            جاري تحميل قائمة المستخدمين...
-          </div>
-        ) : users.length === 0 ? (
-          <div className="text-center py-16 text-xs text-gray-500">
-            لم يتم العثور على أي مستخدم يطابق معايير البحث.
-          </div>
+          <div className="text-center py-14 text-xs text-gray-500">جاري تحميل قائمة المستخدمين…</div>
+        ) : visibleUsers.length === 0 ? (
+          <div className="text-center py-14 text-xs text-gray-500">مفيش مستخدمين مطابقين.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-end text-xs">
-              <thead className="bg-gray-50 dark:bg-gray-800/60 text-gray-500 uppercase border-b border-gray-200 dark:border-gray-700">
-                <tr>
-                  <th className="py-3 px-4 text-start">المستخدم</th>
-                  <th className="py-3 px-4 text-start">العمر</th>
-                  <th className="py-3 px-4 text-start">الهاتف</th>
-                  <th className="py-3 px-4 text-start">الدور</th>
-                  <th className="py-3 px-4 text-start">الحالة</th>
-                  <th className="py-3 px-4 text-center">الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/40">
-                    <td className="py-3.5 px-4">
-                      <p className="font-bold text-gray-900 dark:text-white">
-                        {u.full_name}
-                      </p>
-                      <p className="text-[11px] text-gray-400 font-mono">
+          <div className="divide-y divide-gray-100 dark:divide-gray-800">
+            {visibleUsers.map((u) => {
+              const isSelf = u.id === currentUserId
+              const canWithdraw = isSuperAdmin && !isSelf && isAdminRole(u.role) && u.role !== 'super_admin'
+              return (
+                <div key={u.id} className="flex items-center gap-3 px-4 py-3">
+                  <button
+                    onClick={() => openUser(u)}
+                    className="flex items-center gap-3 flex-1 min-w-0 text-start cursor-pointer"
+                  >
+                    <span
+                      className={`w-9 h-9 flex-none rounded-xl grid place-items-center text-xs font-bold ${
+                        u.role === 'super_admin'
+                          ? 'bg-amber-500 text-gray-950'
+                          : u.role === 'admin'
+                          ? 'bg-indigo-500 text-white'
+                          : 'bg-cyan-500 text-gray-950'
+                      }`}
+                    >
+                      {(u.full_name || '؟').trim().slice(0, 2)}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                          {u.full_name || 'بدون اسم'}
+                        </span>
+                        {isSelf && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                            أنت
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-[10px] text-gray-400 font-mono truncate" dir="ltr">
                         {u.email}
-                      </p>
-                    </td>
+                      </span>
+                    </span>
+                  </button>
 
-                    <td className="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300">
-                      {u.age} عامًا
-                    </td>
-
-                    <td className="py-3.5 px-4 text-gray-500">
-                      {u.phone || '—'}
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <Badge variant={u.role === 'admin' || u.role === 'super_admin' ? 'warning' : 'default'}>
-                        {u.role === 'admin'
-                          ? 'مشرف'
-                          : u.role === 'super_admin'
-                          ? 'مسؤول أعلى'
-                          : 'مستخدم'}
-                      </Badge>
-                    </td>
-
-                    <td className="py-3.5 px-4">
-                      <Badge variant={u.is_active ? 'success' : 'danger'}>
-                        {u.is_active ? 'نشط' : 'موقوف'}
-                      </Badge>
-                    </td>
-
-                    <td className="py-3.5 px-4 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedUser(u)}
-                        >
-                          التفاصيل
-                        </Button>
-                        <Button
-                          variant={u.is_active ? 'danger' : 'secondary'}
-                          size="sm"
-                          onClick={() => handleToggleActive(u)}
-                        >
-                          {u.is_active ? 'إيقاف' : 'تفعيل'}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  <div className="flex items-center gap-2 flex-none">
+                    {canWithdraw && (
+                      <button
+                        onClick={() => handleChangeRole(u, 'user')}
+                        disabled={isTogglingRole}
+                        className="text-[10px] font-bold px-2 py-1 rounded-md border border-red-300 text-red-600 dark:border-red-900 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 cursor-pointer"
+                      >
+                        سحب الإدارة
+                      </button>
+                    )}
+                    <Badge variant={roleBadgeVariant(u.role) as any}>{roleLabel(u.role)}</Badge>
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
+                      title={u.is_active ? 'نشط' : 'موقوف'}
+                    />
+                  </div>
+                </div>
+              )
+            })}
           </div>
         )}
       </Card>
 
-      {/* User Details Modal */}
-      <Modal
-        isOpen={!!selectedUser}
-        onClose={() => setSelectedUser(null)}
-        title="تفاصيل حساب المستخدم"
-      >
+      {/* User detail + permissions */}
+      <Modal isOpen={!!selectedUser} onClose={() => setSelectedUser(null)} title="بيانات المستخدم وصلاحياته">
         {selectedUser && (
           <div className="space-y-4 text-xs">
-            <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 space-y-2.5">
-              <div className="flex justify-between">
-                <span className="text-gray-500">معرف المستخدم (UID):</span>
-                <span className="font-mono text-[10px]">{selectedUser.id}</span>
+            <div>
+              <p className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                {selectedUser.full_name}
+                {selectedIsSelf && (
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                    أنت
+                  </span>
+                )}
+              </p>
+              <p className="text-[10px] text-gray-400 font-mono mt-0.5" dir="ltr">
+                {selectedUser.email}
+              </p>
+            </div>
+
+            <div className="border-y border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
+              <div className="flex items-center justify-between py-2">
+                <span className="text-gray-500">الدور الحالي</span>
+                <Badge variant={roleBadgeVariant(selectedUser.role) as any}>{roleLabel(selectedUser.role)}</Badge>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">الاسم الكامل:</span>
-                <span className="font-bold">{selectedUser.full_name}</span>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-gray-500">تاريخ التسجيل</span>
+                <span className="font-bold text-gray-900 dark:text-white">
+                  {new Date(selectedUser.created_at).toLocaleDateString('ar-EG')}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">البريد الإلكتروني:</span>
-                <span className="font-mono">{selectedUser.email}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">رقم الهاتف:</span>
-                <span>{selectedUser.phone || 'غير مسجل'}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">العمر المسجل:</span>
-                <span className="font-bold text-emerald-600">{selectedUser.age} عامًا (مستوفٍ لشرط 18+)</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">تاريخ التسجيل:</span>
-                <span>{new Date(selectedUser.created_at).toLocaleDateString('ar-SA')}</span>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-gray-500">الحالة</span>
+                <span className={`font-bold ${selectedUser.is_active ? 'text-emerald-600' : 'text-red-500'}`}>
+                  {selectedUser.is_active ? 'نشط' : 'موقوف'}
+                </span>
               </div>
             </div>
 
-            {/* Admin Management & Privilege Controls */}
-            <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 font-bold text-indigo-950 dark:text-indigo-200">
-                  <Shield className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>صلاحيات المشرف والأدوار (Role):</span>
+            {selectedIsSuperAdmin ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-[11px] font-bold text-gray-600 dark:text-gray-300 leading-relaxed">
+                  {selectedIsSelf
+                    ? 'أنت المالك. كل الصلاحيات مفعّلة دايمًا على حسابك، ومفيش حد يقدر يسحبها منك.'
+                    : 'المسؤول الأعلى عنده كل الصلاحيات تلقائيًا، ومفيش حد يقدر يغيّرها.'}
                 </div>
-                <Badge variant={selectedUser.role === 'admin' || selectedUser.role === 'super_admin' ? 'warning' : 'default'}>
-                  {selectedUser.role === 'admin' ? 'مشرف' : selectedUser.role === 'super_admin' ? 'مسؤول أعلى' : 'مستخدم عادي'}
-                </Badge>
+                <div>
+                  {ADMIN_PERMISSION_GROUPS.map((group) => (
+                    <div key={group.group}>
+                      <p className="text-[10px] font-bold text-gray-400 mt-2 mb-1">{group.group}</p>
+                      {group.items.map((permission) => (
+                        <PermissionSwitch key={permission.key} permission={permission} checked locked />
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
+            ) : selectedIsAdmin ? (
+              <div className="space-y-3">
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  فعّل اللي تحبه، وأي حاجة مش مفعّلة بتتقفل عليه في لوحة التحكم.
+                </p>
+                {isLoadingPermissions ? (
+                  <p className="text-[11px] text-gray-500 py-6 text-center">جاري تحميل الصلاحيات…</p>
+                ) : (
+                  <div>
+                    {ADMIN_PERMISSION_GROUPS.map((group) => (
+                      <div key={group.group}>
+                        <p className="text-[10px] font-bold text-gray-400 mt-2 mb-1">{group.group}</p>
+                        {group.items.map((permission) => (
+                          <PermissionSwitch
+                            key={permission.key}
+                            permission={permission}
+                            checked={selectedPermissions.includes(permission.key)}
+                            locked={permission.superOnly || !isSuperAdmin}
+                            onToggle={() => togglePermission(permission.key)}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-              <p className="text-[11px] text-gray-500 leading-relaxed">
-                ترقية المستخدم لمشرف تمنحه حق الوصول إلى لوحة تحكم الإدارة، مراجعة طلبات الدفع، وإدارة المشتركين والإعدادات.
-              </p>
-
-              <div>
-                <Button
-                  type="button"
-                  variant={selectedUser.role === 'admin' ? 'danger' : 'outline'}
-                  size="sm"
-                  isLoading={isTogglingRole}
-                  onClick={() => handleToggleRole(selectedUser)}
-                  className="w-full text-xs font-bold gap-1.5"
-                >
-                  {selectedUser.role === 'admin' ? (
-                    <>
-                      <UserX className="w-3.5 h-3.5" />
-                      <span>سحب صلاحيات الإدارة وإرجاعه لمستخدم عادي</span>
-                    </>
-                  ) : (
-                    <>
-                      <Crown className="w-3.5 h-3.5 text-amber-500" />
-                      <span>ترقية هذا المستخدم إلى مشرف (Admin)</span>
-                    </>
-                  )}
-                </Button>
+                {isSuperAdmin ? (
+                  <Button
+                    variant="primary"
+                    isLoading={isSavingPermissions}
+                    onClick={handleSavePermissions}
+                    className="w-full text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-600 text-gray-950"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>حفظ الصلاحيات</span>
+                  </Button>
+                ) : (
+                  <p className="text-[11px] text-gray-500 text-center py-2">
+                    تعديل الصلاحيات متاح للمسؤول الأعلى بس.
+                  </p>
+                )}
               </div>
-            </div>
-
-            {/* Gift Pro Subscription Box */}
-            <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 space-y-3">
-              <div className="flex items-center gap-1.5 font-bold text-amber-950 dark:text-amber-200">
-                <Gift className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>إهداء وتفعيل اشتراك برو فوراً:</span>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-[11px] text-gray-500 leading-relaxed">
+                  مستخدم عادي: مفيش وصول للوحة التحكم. لو عيّنته مشرف هتقدر تحدد صلاحياته.
+                </p>
+                {isSuperAdmin && (
+                  <Button
+                    variant="outline"
+                    isLoading={isTogglingRole}
+                    onClick={() => handleChangeRole(selectedUser, 'admin')}
+                    className="w-full text-xs font-bold gap-1.5"
+                  >
+                    <Crown className="w-4 h-4 text-amber-500" />
+                    <span>تعيين كمشرف (Admin)</span>
+                  </Button>
+                )}
               </div>
+            )}
 
-              <p className="text-[11px] text-gray-500 leading-relaxed">
-                امنح هذا المشترك اشتراك فكرتو برو بكامل المميزات والوصول غير المحدود للعادات والقوالب والتحليلات.
-              </p>
+            {!selectedIsSelf && (
+              <div className="space-y-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white">
+                  <Gift className="w-4 h-4 text-amber-600" />
+                  <span>إهداء اشتراك برو</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={isGifting}
+                    onClick={() => handleGiftSubscription(selectedUser, 1)}
+                    className="text-[11px] gap-1"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>شهر برو</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={isGifting}
+                    onClick={() => handleGiftSubscription(selectedUser, 12)}
+                    className="text-[11px] gap-1"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>سنة برو</span>
+                  </Button>
+                </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  isLoading={isGifting}
-                  onClick={() => handleGiftSubscription(selectedUser, 1)}
-                  className="text-xs gap-1 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40"
-                >
-                  <Gift className="w-3.5 h-3.5 text-amber-600" />
-                  <span>إهداء شهر برو (30 يوم)</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  isLoading={isGifting}
-                  onClick={() => handleGiftSubscription(selectedUser, 12)}
-                  className="text-xs gap-1 bg-amber-600 hover:bg-amber-700 text-white"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                  <span>إهداء سنة كاملة برو</span>
-                </Button>
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-[11px] text-gray-500">
+                    {selectedUser.is_active ? 'الحساب نشط' : 'الحساب موقوف'}
+                  </span>
+                  <Button
+                    variant={selectedUser.is_active ? 'danger' : 'secondary'}
+                    size="sm"
+                    isLoading={isTogglingStatus}
+                    onClick={() => handleToggleActive(selectedUser)}
+                    className="text-[11px] gap-1"
+                  >
+                    {selectedUser.is_active ? (
+                      <>
+                        <UserX className="w-3.5 h-3.5" />
+                        <span>تعطيل الحساب</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>تفعيل الحساب</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+            <div className="flex justify-end pt-3 border-t border-gray-100 dark:border-gray-800">
               <Button variant="outline" onClick={() => setSelectedUser(null)}>
                 إغلاق
-              </Button>
-              <Button
-                variant={selectedUser.is_active ? 'danger' : 'primary'}
-                isLoading={isTogglingStatus}
-                onClick={() => handleToggleActive(selectedUser)}
-              >
-                {selectedUser.is_active ? 'تعطيل الحساب' : 'تفعيل الحساب'}
               </Button>
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Assign new admin */}
+      <Modal isOpen={isAssignOpen} onClose={() => setIsAssignOpen(false)} title="تعيين أدمن جديد">
+        <div className="space-y-3 text-xs">
+          <p className="text-[11px] text-gray-500 leading-relaxed">
+            اختار مستخدم وعيّنه مشرف، وبعدها حدد له الصلاحيات من صفحته.
+          </p>
+          <Input
+            placeholder="ابحث بالاسم أو الإيميل…"
+            value={assignSearch}
+            onChange={(e) => setAssignSearch(e.target.value)}
+            icon={<Search className="w-4 h-4" />}
+          />
+          <div className="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
+            {assignableUsers.length === 0 ? (
+              <p className="text-[11px] text-gray-500 py-6 text-center">مفيش مستخدمين مطابقين.</p>
+            ) : (
+              assignableUsers.map((u) => (
+                <div key={u.id} className="flex items-center gap-2 py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                      {u.full_name || 'بدون اسم'}
+                    </p>
+                    <p className="text-[10px] text-gray-400 font-mono truncate" dir="ltr">
+                      {u.email}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={isTogglingRole}
+                    onClick={() => handleChangeRole(u, 'admin')}
+                    className="text-[10px] gap-1 flex-none"
+                  >
+                    <Crown className="w-3 h-3 text-amber-500" />
+                    <span>تعيين أدمن</span>
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={() => setIsAssignOpen(false)}>
+              إغلاق
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   )
