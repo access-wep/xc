@@ -27,6 +27,7 @@ import {
   ADMIN_PERMISSION_KEYS,
   type AdminPermissionDef,
 } from '@/lib/adminPermissions'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 // أي دور إداري (مشرف أو مسؤول أعلى) بيتعامل معاملة الأدمن في كل مكان
 const isAdminRole = (role?: string | null) => role === 'admin' || role === 'super_admin'
@@ -106,6 +107,7 @@ function PermissionSwitch({
 }
 
 export default function AdminUsersPage() {
+  const brand = useSiteBrand()
   const supabase = createClient()
 
   const [users, setUsers] = useState<Profile[]>([])
@@ -316,7 +318,7 @@ export default function AdminUsersPage() {
 
   const handleGiftSubscription = async (targetUser: Profile, durationMonths: number) => {
     const isYearly = durationMonths >= 12
-    const confirmPrompt = `هل تريد إهداء ${targetUser.full_name} اشتراك فكرتو برو (${isYearly ? 'سنة كاملة' : 'شهر واحد'}) مجاناً وتفعيله فوراً؟`
+    const confirmPrompt = `هل تريد إهداء ${targetUser.full_name} اشتراك ${brand.ar} برو (${isYearly ? 'سنة كاملة' : 'شهر واحد'}) مجاناً وتفعيله فوراً؟`
     if (!confirm(confirmPrompt)) return
 
     setIsGifting(true)
