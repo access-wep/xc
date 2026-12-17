@@ -1,8 +1,9 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
-import { Check, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
+import React, { useMemo, useState } from 'react'
+import { Check, ChevronDown, LocateFixed, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
 import { addDays, dateKey, useStoredState, WEEKDAYS_SHORT } from '@/lib/spiritualityStore'
+import { EGYPT_GOVERNORATES, usePrayerPlace, usePrayerTimings, type Timings } from '@/lib/prayerLocation'
 
 type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
 type PrayerStatus = 'jamaa' | 'ontime' | 'missed'
@@ -10,7 +11,7 @@ type PrayerStatus = 'jamaa' | 'ontime' | 'missed'
 const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
 const number = (n: number) => digits.format(n)
 
-const PRAYERS: { id: PrayerId; label: string; timeKey: string; Icon: typeof Sun }[] = [
+const PRAYERS: { id: PrayerId; label: string; timeKey: keyof Timings; Icon: typeof Sun }[] = [
   { id: 'fajr', label: 'الفجر', timeKey: 'Fajr', Icon: Sunrise },
   { id: 'dhuhr', label: 'الظهر', timeKey: 'Dhuhr', Icon: Sun },
   { id: 'asr', label: 'العصر', timeKey: 'Asr', Icon: Sun },
@@ -42,31 +43,21 @@ type Days = Record<string, Partial<Record<PrayerId, PrayerStatus>>>
 
 export default function PrayersPage() {
   const [days, setDays] = useStoredState<Days>('prayers', {})
-  const [times, setTimes] = useState<Record<string, string> | null>(null)
   const [open, setOpen] = useState<PrayerId | null>(null)
+  const [picker, setPicker] = useState(false)
+  const { place, status: geoStatus, requestAuto, setManual } = usePrayerPlace()
+  const { times, loading: timesLoading } = usePrayerTimings(place)
   const today = dateKey()
   const todayLog = days[today] ?? {}
 
-  useEffect(() => {
-    let active = true
-    fetch('https://api.aladhan.com/v1/timingsByCity?city=Cairo&country=Egypt&method=5')
-      .then((response) => response.json())
-      .then((json) => {
-        const timings = json?.data?.timings
-        if (!active || !timings) return
-        setTimes({
-          Fajr: String(timings.Fajr).split(' ')[0],
-          Dhuhr: String(timings.Dhuhr).split(' ')[0],
-          Asr: String(timings.Asr).split(' ')[0],
-          Maghrib: String(timings.Maghrib).split(' ')[0],
-          Isha: String(timings.Isha).split(' ')[0],
-        })
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [])
+  const geoHint =
+    geoStatus === 'denied'
+      ? 'المتصفح رفض صلاحية الموقع، اختار محافظتك من القايمة.'
+      : geoStatus === 'error'
+        ? 'معرفناش نجيب موقعك دلوقتي، اختار محافظتك من القايمة.'
+        : geoStatus === 'asking'
+          ? 'بندور على موقعك…'
+          : null
 
   const setStatus = (id: PrayerId, status: PrayerStatus) => {
     setDays((all) => {
@@ -106,11 +97,52 @@ export default function PrayersPage() {
           <h1 className="text-2xl font-black text-white">الصلوات</h1>
           <p className="mt-0.5 text-[11px] text-slate-400">من الفجر لحد العشاء</p>
         </div>
-        <span className="inline-flex items-center gap-1 pb-1 text-[10px] font-bold text-slate-400">
+        <button
+          type="button"
+          onClick={() => setPicker((value) => !value)}
+          aria-expanded={picker}
+          className="inline-flex items-center gap-1 pb-1 text-[10px] font-bold text-slate-400 transition-colors hover:text-slate-200"
+        >
           <MapPin className="h-3 w-3 text-cyan-300" aria-hidden="true" />
-          مواقيت القاهرة
-        </span>
+          مواقيت {place.label}
+          <ChevronDown className={`h-3 w-3 transition-transform ${picker ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
       </header>
+
+      {picker ? (
+        <div className="mt-4 border-t border-white/10 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => requestAuto()}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] font-bold transition-colors ${
+                place.mode === 'auto'
+                  ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-100'
+                  : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25'
+              }`}
+            >
+              <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+              موقعي تلقائي
+            </button>
+            <select
+              value={place.mode === 'manual' ? place.governorateId ?? '' : ''}
+              onChange={(event) => setManual(event.target.value)}
+              aria-label="المحافظة"
+              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-slate-200 outline-none focus:border-cyan-400/50"
+            >
+              <option value="">اختار محافظة</option>
+              {EGYPT_GOVERNORATES.map((gov) => (
+                <option key={gov.id} value={gov.id} className="bg-slate-900">
+                  {gov.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="mt-2 text-[10px] text-slate-500">
+            {geoHint ?? (place.mode === 'auto' ? 'المواقيت محسوبة على موقعك الحالي.' : 'المواقيت محسوبة على المحافظة اللي اخترتها.')}
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <p className="text-[12px] text-slate-300">
@@ -145,7 +177,7 @@ export default function PrayersPage() {
                 dir="ltr"
                 className={`pt-2 text-center text-[12px] font-bold ${status === 'missed' ? 'text-rose-300/80' : 'text-slate-300'}`}
               >
-                {times?.[prayer.timeKey] ?? '—'}
+                {times?.[prayer.timeKey] ?? (timesLoading ? '···' : '—')}
               </time>
               <div className="relative flex justify-center pt-0.5">
                 <span className={`grid h-[34px] w-[34px] place-items-center rounded-full border ${DOT[status ?? 'none']}`}>
