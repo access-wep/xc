@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
-import { Heart, Lock, Plus, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, Heart, Lock, Plus, Trash2 } from 'lucide-react'
 import { dateKey, formatDateLong, hijriMonthName, hijriParts, useStoredState } from '@/lib/spiritualityStore'
 import { createClient } from '@/lib/supabase/client'
 
@@ -80,6 +80,52 @@ async function checkPassword(password: string, stored: string) {
   return diff === 0
 }
 
+function PasswordField({
+  id,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  visible,
+  onToggle,
+  ariaLabel,
+  spaced,
+}: {
+  id?: string
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+  autoComplete: string
+  visible: boolean
+  onToggle: () => void
+  ariaLabel?: string
+  spaced?: boolean
+}) {
+  return (
+    <div className={spaced ? 'ch4-pw ch4-pw-gap' : 'ch4-pw'}>
+      <input
+        id={id}
+        className="ch4-field ch4-field-pw"
+        type={visible ? 'text' : 'password'}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        autoComplete={autoComplete}
+      />
+      <button
+        type="button"
+        className="ch4-eye"
+        onClick={onToggle}
+        aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+        aria-pressed={visible}
+      >
+        {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  )
+}
+
 export default function CharityPage() {
   const [state, setState, ready] = useStoredState<CharityState>('charity', { entries: [] })
   const supabase = useMemo(() => (HAS_SUPABASE ? createClient() : null), [])
@@ -92,6 +138,9 @@ export default function CharityPage() {
   const [confirm, setConfirm] = useState('')
   const [hintDraft, setHintDraft] = useState('')
   const [showHint, setShowHint] = useState(false)
+  const [revealPassword, setRevealPassword] = useState(false)
+  const [revealConfirm, setRevealConfirm] = useState(false)
+  const [revealUnlock, setRevealUnlock] = useState(false)
 
   const [formOpen, setFormOpen] = useState<boolean | null>(null)
   const [amount, setAmount] = useState('')
@@ -246,23 +295,25 @@ export default function CharityPage() {
       <label className="ch4-flabel" htmlFor="charity-password">
         كلمة المرور
       </label>
-      <input
+      <PasswordField
         id="charity-password"
-        className="ch4-field"
-        type="password"
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
+        onChange={setPassword}
         placeholder="٤ حروف على الأقل"
         autoComplete="new-password"
+        visible={revealPassword}
+        onToggle={() => setRevealPassword((value) => !value)}
+        ariaLabel="كلمة المرور"
       />
-      <input
-        className="ch4-field ch4-gap"
-        type="password"
+      <PasswordField
         value={confirm}
-        onChange={(event) => setConfirm(event.target.value)}
+        onChange={setConfirm}
         placeholder="تأكيد كلمة المرور"
-        aria-label="تأكيد كلمة المرور"
         autoComplete="new-password"
+        visible={revealConfirm}
+        onToggle={() => setRevealConfirm((value) => !value)}
+        ariaLabel="تأكيد كلمة المرور"
+        spaced
       />
       <input
         className="ch4-field ch4-gap"
@@ -317,14 +368,14 @@ export default function CharityPage() {
           </span>
           <p className="ch4-locktitle">الصدقة مقفولة</p>
           <form className="ch4-form ch4-plain" onSubmit={unlock}>
-            <input
-              className="ch4-field"
-              type="password"
+            <PasswordField
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={setPassword}
               placeholder="كلمة المرور"
-              aria-label="كلمة المرور"
               autoComplete="current-password"
+              visible={revealUnlock}
+              onToggle={() => setRevealUnlock((value) => !value)}
+              ariaLabel="كلمة المرور"
             />
             {error ? <p className="ch4-err">{error}</p> : null}
             <button type="submit" className="ch4-btn ch4-full" disabled={busy || !password}>
@@ -490,4 +541,9 @@ const CSS = `
 .ch4-forgot{display:block;margin:14px auto 0;background:none;border:0;font-size:11px;color:#8fa3bf;font-weight:700;padding:4px 10px}
 .ch4-hint{margin:6px 0 0;text-align:center;font-size:11.5px;color:#c3d6ec;font-weight:700}
 .ch4-change{display:block;margin:22px auto 0;background:none;border:0;font-size:11px;color:#7e93b0;font-weight:700;padding:6px 12px}
+.ch4-pw{position:relative}
+.ch4-pw-gap{margin-top:7px}
+.ch4-field-pw{padding-left:46px}
+.ch4-eye{position:absolute;top:50%;left:5px;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;border:0;background:none;color:#8fa3bf;border-radius:8px}
+.ch4-eye:hover{color:#a5f3fc}
 `
