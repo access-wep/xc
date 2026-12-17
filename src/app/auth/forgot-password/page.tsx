@@ -1,12 +1,16 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Button, Input, Card } from '@/components/ui'
-import { Sparkles, Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react'
+import { Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function ForgotPasswordPage() {
+  const brand = useSiteBrand()
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,11 +41,9 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-gray-50/50 dark:bg-gray-950 relative overflow-hidden">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
         <Link href="/" className="inline-flex items-center gap-2 mb-4 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-l from-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-            <Sparkles className="w-5 h-5 text-white" />
-          </div>
+          <BrandIcon size={40} className="rounded-xl shadow-lg shadow-indigo-500/25" />
           <span className="text-2xl font-bold bg-gradient-to-l from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-            فكرتو
+            {brand.ar}
           </span>
         </Link>
         <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">

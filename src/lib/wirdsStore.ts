@@ -15,6 +15,7 @@ import {
 
 import { useAccountSpirituality } from './spiritualitySync'
 import type { Wird, WirdsState } from './spiritualityRecords'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 export type { Wird, WirdsState } from './spiritualityRecords'
 
 const REMINDER_STORAGE = 'wird-reminders'
@@ -142,6 +143,7 @@ export function useWirds() {
 }
 
 export function useWirdReminders(wirds: Wird[]) {
+  const brand = useSiteBrand()
   const latest = useRef(wirds)
   latest.current = wirds
 
@@ -169,7 +171,7 @@ export function useWirdReminders(wirds: Wird[]) {
         fired[key] = true
         changed = true
         try {
-          new Notification('فكرتو · ورد النهارده', {
+          new Notification(`${brand.ar} · ورد النهارده`, {
             body: `${wird.name}: باقي لك ${formatNumber(wird.pagesPerDay - done)} صفحة`,
           })
         } catch {
@@ -183,5 +185,5 @@ export function useWirdReminders(wirds: Wird[]) {
     tick()
     const timer = window.setInterval(tick, 60000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [brand.ar])
 }

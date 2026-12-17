@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { brandText } from '@/lib/siteBrand'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Textarea, Badge, Modal } from '@/components/ui'
 import {
@@ -18,13 +20,16 @@ import {
   Check,
 } from 'lucide-react'
 import type { PaymentMethod } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function AdminSettingsPage() {
+  const router = useRouter()
+  const brand = useSiteBrand()
   const supabase = createClient()
 
   // Site Info State
-  const [siteName, setSiteName] = useState('فكرتو')
-  const [siteNameEn, setSiteNameEn] = useState('Fekrto')
+  const [siteName, setSiteName] = useState(`${brand.ar}`)
+  const [siteNameEn, setSiteNameEn] = useState(`${brand.en}`)
   const [supportEmail, setSupportEmail] = useState('support@fekrto.com')
   const [contactPhone, setContactPhone] = useState('+966500000000')
   const [currency, setCurrency] = useState('ر.س')
@@ -33,7 +38,7 @@ export default function AdminSettingsPage() {
 
   // WhatsApp Technical Support State
   const [whatsappNumber, setWhatsappNumber] = useState('+966500000000')
-  const [whatsappMessage, setWhatsappMessage] = useState('مرحباً، أود الاستفسار وطلب الدعم الفني بخصوص منصة فكرتو')
+  const [whatsappMessage, setWhatsappMessage] = useState(`مرحباً، أود الاستفسار وطلب الدعم الفني بخصوص منصة ${brand.ar}`)
   const [whatsappEnabled, setWhatsappEnabled] = useState(true)
   const [isSavingWhatsApp, setIsSavingWhatsApp] = useState(false)
   const [whatsappSaveSuccess, setWhatsappSaveSuccess] = useState(false)
@@ -59,8 +64,8 @@ export default function AdminSettingsPage() {
 
       if (settings?.value) {
         const val = settings.value as any
-        setSiteName(val.site_name || 'فكرتو')
-        setSiteNameEn(val.site_name_en || 'Fekrto')
+        setSiteName(val.site_name || `${brand.ar}`)
+        setSiteNameEn(val.site_name_en || `${brand.en}`)
         setSupportEmail(val.contact_email || 'support@fekrto.com')
         setContactPhone(val.contact_phone || '+966500000000')
         setCurrency(val.currency || 'ر.س')
@@ -68,7 +73,7 @@ export default function AdminSettingsPage() {
         // WhatsApp settings
         setWhatsappNumber(val.whatsapp_number || val.contact_phone || '+966500000000')
         setWhatsappMessage(
-          val.whatsapp_message || 'مرحباً، أود الاستفسار وطلب الدعم الفني بخصوص منصة فكرتو'
+          val.whatsapp_message ? brandText(val.whatsapp_message, brand) : `مرحباً، أود الاستفسار وطلب الدعم الفني بخصوص منصة ${brand.ar}`
         )
         setWhatsappEnabled(val.whatsapp_enabled !== false)
       }
@@ -145,6 +150,7 @@ export default function AdminSettingsPage() {
       })
 
       setSiteInfoSaveSuccess(true)
+      router.refresh()
       setTimeout(() => setSiteInfoSaveSuccess(false), 4000)
     } catch (err: any) {
       console.error('Error saving site info:', err)
@@ -421,7 +427,7 @@ export default function AdminSettingsPage() {
                 label="الرسالة الافتراضية للمحادثة"
                 value={whatsappMessage}
                 onChange={(e) => setWhatsappMessage(e.target.value)}
-                placeholder="مثال: مرحباً، أود الاستفسار بخصوص منصة فكرتو"
+                placeholder={`مثال: مرحباً، أود الاستفسار بخصوص منصة ${brand.ar}`}
               />
               <p className="text-[10px] text-gray-400 ps-1">
                 الرسالة التي ستظهر مسبقاً في مربع كتابة واتساب عند ضغط العميل على الزر.

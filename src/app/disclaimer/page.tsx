@@ -1,7 +1,9 @@
+import { getSiteBrand } from '@/lib/siteBrand.server'
 import { LegalPageViewer } from '@/components/legal/LegalPageViewer'
 
-export const metadata = {
-  title: 'إخلاء المسؤولية | فكرتو',
+export async function generateMetadata() {
+  const brand = await getSiteBrand()
+  return { title: `إخلاء المسؤولية | ${brand.ar}` }
 }
 
 export default function DisclaimerPage() {

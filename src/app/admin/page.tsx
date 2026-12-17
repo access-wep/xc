@@ -15,8 +15,10 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import type { PaymentRequest, Profile } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function AdminOverviewPage() {
+  const brand = useSiteBrand()
   const supabase = createClient()
   const [stats, setStats] = useState({
     usersCount: 0,
@@ -94,7 +96,7 @@ export default function AdminOverviewPage() {
             لوحة الإحصائيات والإدارة العامة
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            متابعة المشتركين والمدفوعات ومعدلات النمو في منصة فكرتو
+            متابعة المشتركين والمدفوعات ومعدلات النمو في منصة {brand.ar}
           </p>
         </div>
 

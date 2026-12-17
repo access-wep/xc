@@ -4,6 +4,7 @@ import React, { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { PieChart, TrendingUp, Calendar, Crown, Sparkles } from 'lucide-react'
 import type { Habit } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface HabitsAnalyticsRowProps {
   habits: Habit[]
@@ -16,6 +17,7 @@ export function HabitsAnalyticsRow({
   habitLogs,
   currentDate,
 }: HabitsAnalyticsRowProps) {
+  const brand = useSiteBrand()
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth()
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
@@ -354,7 +356,7 @@ export function HabitsAnalyticsRow({
         </div>
 
         <div className="relative z-10 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-amber-200/80">
-          <span>فكرتو 2.0</span>
+          <span>{brand.ar} 2.0</span>
           <span>منصة النجاح المتكاملة</span>
         </div>
       </div>

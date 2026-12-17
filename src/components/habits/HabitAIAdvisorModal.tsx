@@ -1,5 +1,7 @@
 'use client'
 
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+
 import React, { useMemo } from 'react'
 import { Modal, Button } from '@/components/ui'
 import {
@@ -30,6 +32,7 @@ export function HabitAIAdvisorModal({
   habitLogs,
   currentDate,
 }: HabitAIAdvisorModalProps) {
+  const brand = useSiteBrand()
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth()
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
@@ -101,7 +104,7 @@ export function HabitAIAdvisorModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="المساعد الذكي لتحليل العادات (FEKRTO AI Advisor)"
+      title={`المساعد الذكي لتحليل العادات (${brand.en} AI Advisor)`}
       size="lg"
     >
       <div className="space-y-6 text-right font-cairo">

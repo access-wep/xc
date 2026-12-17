@@ -3,6 +3,7 @@
 import React from 'react'
 import type { StreakStats } from '@/lib/productivity'
 import { Flame, Check, Sparkles, Award, TrendingUp } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface StreakCalendarViewProps {
   stats: StreakStats
@@ -10,6 +11,7 @@ interface StreakCalendarViewProps {
 }
 
 export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCalendarViewProps) {
+  const brand = useSiteBrand()
   const monthNameArabic = new Intl.DateTimeFormat('ar-SA', { month: 'long', year: 'numeric' }).format(currentDate)
 
   return (
@@ -172,7 +174,7 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
           </div>
 
           <div className="relative z-10 pt-6 mt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
-            <span className="text-teal-400 font-semibold">فكرتو • Fekrto</span>
+            <span className="text-teal-400 font-semibold">{brand.ar} • {brand.en}</span>
             <span>كل يوم خطوة نحو أهدافك الكبرى</span>
           </div>
         </div>

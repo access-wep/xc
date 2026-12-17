@@ -1,7 +1,9 @@
+import { getSiteBrand } from '@/lib/siteBrand.server'
 import { LegalPageViewer } from '@/components/legal/LegalPageViewer'
 
-export const metadata = {
-  title: 'سياسة الاشتراكات والاسترداد | فكرتو',
+export async function generateMetadata() {
+  const brand = await getSiteBrand()
+  return { title: `سياسة الاشتراكات والاسترداد | ${brand.ar}` }
 }
 
 export default function RefundPolicyPage() {

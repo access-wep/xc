@@ -1,5 +1,8 @@
 'use client'
 
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { brandText } from '@/lib/siteBrand'
+
 import React, { useEffect, useState, useMemo } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
@@ -250,6 +253,7 @@ const DEFAULT_SYSTEM_TEMPLATES: HabitTemplate[] = [
 ]
 
 export default function MonthlyHabitsPage() {
+  const brand = useSiteBrand()
   const { user, isAdmin } = useAuth()
   const supabase = createClient()
   const policy = useUserPagesPolicy()
@@ -996,7 +1000,7 @@ export default function MonthlyHabitsPage() {
       <HabitTemplatesModal
         isOpen={isTemplatesOpen}
         onClose={() => setIsTemplatesOpen(false)}
-        templates={templates}
+        templates={templates.map((item) => item.is_system ? { ...item, description: item.description ? brandText(item.description, brand) : item.description } : item)}
         onApplyTemplate={handleApplyTemplate}
         onSaveCurrentAsTemplate={handleSaveCurrentAsTemplate}
         currentHabitsCount={habits.length}

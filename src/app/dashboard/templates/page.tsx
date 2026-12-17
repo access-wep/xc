@@ -8,8 +8,10 @@ import { PaywallLockedCard } from '@/components/dashboard/PaywallLockedCard'
 import { createClient } from '@/lib/supabase/client'
 import { TemplatesGallery } from '@/components/dashboard/TemplatesGallery'
 import { Layers, CheckCircle2, ArrowRight } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function TemplatesPage() {
+  const brand = useSiteBrand()
   const { user } = useAuth()
   const { canAccessTemplates, isLoading: isPlanLoading } = usePlanFeatures()
   const router = useRouter()
@@ -162,7 +164,7 @@ export default function TemplatesPage() {
 
         <PaywallLockedCard
           title="معرض القوالب الإنتاجية الجاهزة"
-          description="مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي فكرتو برو."
+          description={`مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي ${brand.ar} برو.`}
           features={[
             'قالب العمل والإنتاجية العالية',
             'قالب الدراسة والتحصيل والامتحانات',

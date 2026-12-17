@@ -1,7 +1,9 @@
+import { getSiteBrand } from '@/lib/siteBrand.server'
 import { LegalPageViewer } from '@/components/legal/LegalPageViewer'
 
-export const metadata = {
-  title: 'شروط الاستخدام | فكرتو',
+export async function generateMetadata() {
+  const brand = await getSiteBrand()
+  return { title: `شروط الاستخدام | ${brand.ar}` }
 }
 
 export default function TermsPage() {

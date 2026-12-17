@@ -1,5 +1,7 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -16,7 +18,6 @@ import {
   CreditCard,
   User,
   LogOut,
-  Sparkles,
   Sun,
   Moon,
   Shield,
@@ -25,6 +26,7 @@ import {
   Route,
   ChevronDown,
 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface SidebarProps {
   isOpen?: boolean
@@ -45,6 +47,7 @@ interface NavItem {
 }
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
+  const brand = useSiteBrand()
   const pathname = usePathname()
   const [planOpen, setPlanOpen] = React.useState(true)
   const { user, profile, isAdmin, signOut } = useAuth()
@@ -114,12 +117,10 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             onClick={onClose}
             className="flex items-center gap-2.5 group"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform">
-              <span className="font-black text-lg text-slate-950">ف</span>
-            </div>
+            <BrandIcon size={36} className="rounded-xl shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
               <span className="font-black text-lg text-white leading-tight font-cairo">
-                فكرتو
+                {brand.ar}
               </span>
               <span className="text-[10px] text-cyan-300 font-bold tracking-wider">
                 إدارة المهام المكانية
@@ -295,7 +296,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             <LogOut className="w-4 h-4" />
             <span>تسجيل الخروج</span>
           </button>
-          <span className="text-[11px] text-slate-500 font-mono">Fekrto v2.0</span>
+          <span className="text-[11px] text-slate-500 font-mono">{brand.en} v2.0</span>
         </div>
       </aside>
     </>

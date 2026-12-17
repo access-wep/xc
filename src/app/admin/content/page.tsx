@@ -20,6 +20,8 @@ import {
   Smartphone,
   CheckCircle2,
 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { brandText, type SiteBrand } from '@/lib/siteBrand'
 
 export interface LandingCMSData {
   hero: {
@@ -141,9 +143,18 @@ const defaultCMSData: LandingCMSData = {
   ],
 }
 
+function displayLandingNames(data: LandingCMSData, brand: SiteBrand): LandingCMSData {
+  const hero = Object.fromEntries(Object.entries(data.hero).map(([key, value]) => [key, brandText(value, brand)])) as LandingCMSData['hero']
+  return { ...data, hero,
+    faqs: data.faqs.map((row) => ({ ...row, q: brandText(row.q, brand), a: brandText(row.a, brand) })),
+    testimonials: data.testimonials.map((row) => ({ ...row, comment: brandText(row.comment, brand) })),
+  }
+}
+
 export default function AdminContentPage() {
+  const brand = useSiteBrand()
   const supabase = createClient()
-  const [cms, setCms] = useState<LandingCMSData>(defaultCMSData)
+  const [cms, setCms] = useState<LandingCMSData>(() => displayLandingNames(defaultCMSData, brand))
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState(false)
@@ -160,7 +171,7 @@ export default function AdminContentPage() {
           .maybeSingle()
 
         if (data?.value) {
-          setCms({ ...defaultCMSData, ...(data.value as any) })
+          setCms(displayLandingNames({ ...defaultCMSData, ...(data.value as any) }, brand))
         }
       } catch (err) {
         console.error('Failed to load landing CMS:', err)
@@ -241,7 +252,7 @@ export default function AdminContentPage() {
         {
           name: 'مستخدم جديد',
           role: 'مسمى وظيفي',
-          comment: 'تجربة مميزة مع فكرتو...',
+          comment: `تجربة مميزة مع ${brand.ar}...`,
           rating: 5,
         },
       ],
@@ -417,14 +428,14 @@ export default function AdminContentPage() {
             {[
               { key: 'hero', label: 'القسم الرئيسي (Hero + 3D Cube)' },
               { key: 'quickPills', label: 'شريط المميزات السريع' },
-              { key: 'problemSolution', label: 'قسم المشكلة والحل (قبل وبعد فكرتو)' },
+              { key: 'problemSolution', label: `قسم المشكلة والحل (قبل وبعد ${brand.ar})` },
               { key: 'liveDemo', label: 'العرض التفاعلي الحي لجدول اليوم' },
               { key: 'features', label: 'البطاقات الأربع للمميزات' },
               { key: 'habits', label: 'قسم بناء العادات اليومية' },
               { key: 'realStats', label: 'إحصائيات المنصة الحقيقية' },
               { key: 'testimonials', label: 'آراء وتقييمات المستخدمين' },
               { key: 'pricing', label: 'باقات الاشتراك والأسعار' },
-              { key: 'mobileApp', label: 'قسم فكرتو على هاتفك' },
+              { key: 'mobileApp', label: `قسم ${brand.ar} على هاتفك` },
               { key: 'faq', label: 'الأسئلة الشائعة (FAQ)' },
               { key: 'finalCta', label: 'دعوة التسجيل النهائية (Call to Action)' },
             ].map((sec) => {

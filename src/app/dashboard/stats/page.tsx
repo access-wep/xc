@@ -10,8 +10,10 @@ import { StreakCalendarView } from '@/components/dashboard/StreakCalendarView'
 import { calculateAnalytics, calculateStreakStats, type AnalyticsSummary, type StreakStats } from '@/lib/productivity'
 import type { Task, ScheduleDay, TaskCategory } from '@/types/database'
 import { BarChart3, Flame, TrendingUp, Sparkles, RefreshCw } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function StatisticsPage() {
+  const brand = useSiteBrand()
   const { user } = useAuth()
   const { canAccessAnalytics, canAccessStreaks, isLoading: isPlanLoading } = usePlanFeatures()
   const supabase = createClient()
@@ -136,7 +138,7 @@ export default function StatisticsPage() {
         !canAccessAnalytics ? (
           <PaywallLockedCard
             title="تحليلات الأداء والإحصائيات المتقدمة"
-            description="الرسوم البيانية وتوزيع المهام على مدار الأسبوع ومعدلات الإنجاز وأوقات التركيز الذكية متاحة لمشتركي فكرتو برو."
+            description={`الرسوم البيانية وتوزيع المهام على مدار الأسبوع ومعدلات الإنجاز وأوقات التركيز الذكية متاحة لمشتركي ${brand.ar} برو.`}
             features={[
               'مخطط الإنجاز الأسبوعي وتحليل ساعات الذروة',
               'توزيع المهام حسب التصنيفات والأولويات',
@@ -151,7 +153,7 @@ export default function StatisticsPage() {
         !canAccessStreaks ? (
           <PaywallLockedCard
             title="سلسلة الالتزام وعداد الاستمرارية (Streaks)"
-            description="تتبع أيام إنجازك المتتالية وشعلة الالتزام والتحفيز الذاتي للحفاظ على عاداتك اليومية متاح لمشتركي فكرتو برو."
+            description={`تتبع أيام إنجازك المتتالية وشعلة الالتزام والتحفيز الذاتي للحفاظ على عاداتك اليومية متاح لمشتركي ${brand.ar} برو.`}
             features={[
               'عداد الأيام المتتالية وسلسلة الإنجاز (Streaks)',
               'تقويم الالتزام الشهري والسنوي التفاعلي',
