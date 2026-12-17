@@ -45,6 +45,7 @@ import {
   type QuranEffectsState,
 } from '@/lib/quranEffects'
 import { cn } from '@/lib/utils'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 const PLAYER_KEY = 'fekrto-quran-player'
 const EFFECTS_KEY = 'fekrto-quran-effects'
@@ -111,6 +112,7 @@ function parseStoredEffects(raw: StoredEffects): QuranEffectsState {
 }
 
 export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange }: QuranPlayerProps) {
+  const brand = useSiteBrand()
   const [reciterId, setReciterId] = useState(DEFAULT_RECITER_ID)
   const [recitationId, setRecitationId] = useState<string | null>(null)
   const [surah, setSurah] = useState(pageSurah)
@@ -338,7 +340,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
       session.metadata = new MediaMetadata({
         title: `سورة ${surahName}`,
         artist: reciter.name,
-        album: `فكرتو — ${RECITATION_STYLE_LABEL[recitation.style]}`,
+        album: `${brand.ar} — ${RECITATION_STYLE_LABEL[recitation.style]}`,
       })
     } catch {
       // تجاهل
@@ -385,7 +387,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
         }
       })
     }
-  }, [surahName, reciter.name, recitation.style, changeSurah, seekBy, seekTo])
+  }, [brand.ar, surahName, reciter.name, recitation.style, changeSurah, seekBy, seekTo])
 
   const applyPendingSeek = useCallback(() => {
     const audio = audioRef.current
