@@ -1,5 +1,6 @@
 'use client'
 
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -23,6 +24,7 @@ import {
 import type { Schedule, ScheduleType } from '@/types/database'
 
 function SchedulesContent() {
+  const brand = useSiteBrand()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user } = useAuth()
@@ -562,7 +564,7 @@ function SchedulesContent() {
               حد الباقة المجانية: {maxSchedules} جدول فقط
             </h4>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-sm mx-auto leading-relaxed">
-              لقد قمت بإنشاء {schedules.length} من أصل {maxSchedules} جدول مسموح به. للتمتع بإنشاء عدد غير محدود من الجداول ومتابعة العادات الشهرية والتحليلات، اشترك الآن في باقة فكرتو برو.
+              لقد قمت بإنشاء {schedules.length} من أصل {maxSchedules} جدول مسموح به. للتمتع بإنشاء عدد غير محدود من الجداول ومتابعة العادات الشهرية والتحليلات، اشترك الآن في باقة {brand.ar} برو.
             </p>
           </div>
 
@@ -588,7 +590,7 @@ function SchedulesContent() {
             <Link href="/dashboard/subscription">
               <Button variant="primary" className="gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600">
                 <Sparkles className="w-4 h-4" />
-                <span>الترقية إلى فكرتو برو الآن</span>
+                <span>الترقية إلى {brand.ar} برو الآن</span>
               </Button>
             </Link>
           </div>
