@@ -1,6 +1,7 @@
 'use client'
 
 import { audioChime } from '@/lib/audioChime'
+import { DEFAULT_SITE_BRAND } from '@/lib/siteBrand'
 
 export interface NotificationPayload {
   taskId: string
@@ -20,6 +21,12 @@ const MOTIVATIONAL_MESSAGES = [
 
 export class ReminderEngine {
   private static instance: ReminderEngine
+  private brandName = DEFAULT_SITE_BRAND.ar
+
+  public setBrandName(name: string) {
+    this.brandName = name
+  }
+
   private notifiedSet = new Set<string>()
 
   private constructor() {}
@@ -104,7 +111,7 @@ export class ReminderEngine {
     // Browser Notification
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        new Notification(`فكرتو - تنبيه المهمة ⏰`, {
+        new Notification(`${this.brandName} - تنبيه المهمة ⏰`, {
           body,
           icon: '/favicon.ico',
         })
