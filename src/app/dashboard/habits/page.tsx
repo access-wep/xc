@@ -8,8 +8,10 @@ import { PaywallLockedCard } from '@/components/dashboard/PaywallLockedCard'
 import { MonthlyHabitsTrackerView } from '@/components/dashboard/MonthlyHabitsTrackerView'
 import type { Habit, HabitLog } from '@/types/database'
 import { Sparkles, Target, Flame, Award, ChevronRight, ChevronLeft } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function HabitsPage() {
+  const brand = useSiteBrand()
   const { user } = useAuth()
   const { canAccessHabits, isLoading: isPlanLoading } = usePlanFeatures()
   const supabase = createClient()
@@ -171,7 +173,7 @@ export default function HabitsPage() {
 
         <PaywallLockedCard
           title="متابعة العادات الشهرية (31 يوماً)"
-          description="نظام بناء وتتبع العادات اليومية مع مؤشرات الاستمرارية والألوان التمييزية متاح حصرياً لمشتركي فكرتو برو."
+          description={`نظام بناء وتتبع العادات اليومية مع مؤشرات الاستمرارية والألوان التمييزية متاح حصرياً لمشتركي ${brand.ar} برو.`}
           features={[
             'شبكة تتبع العادات الكاملة (31 يوماً في الشهر)',
             'إحصائيات الإنجاز الشهري ومعدل الالتزام لكل عادة',
