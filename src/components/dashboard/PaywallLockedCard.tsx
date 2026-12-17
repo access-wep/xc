@@ -4,6 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import { Card, Button } from '@/components/ui'
 import { Sparkles, Lock, ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface PaywallLockedCardProps {
   title: string
@@ -22,6 +23,7 @@ export function PaywallLockedCard({
     'أولوية الدعم الفني المباشر عبر واتساب',
   ],
 }: PaywallLockedCardProps) {
+  const brand = useSiteBrand()
   return (
     <Card className="p-8 sm:p-12 text-center max-w-2xl mx-auto my-8 border-2 border-emerald-500/30 bg-gradient-to-b from-emerald-500/5 via-white dark:via-gray-900 to-transparent shadow-xl rounded-3xl relative overflow-hidden">
       {/* Decorative Glow */}
@@ -34,7 +36,7 @@ export function PaywallLockedCard({
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-3">
         <Sparkles className="w-3.5 h-3.5" />
-        <span>ميزة حصرية لمشتركي فكرتو برو</span>
+        <span>ميزة حصرية لمشتركي {brand.ar} برو</span>
       </div>
 
       <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">
