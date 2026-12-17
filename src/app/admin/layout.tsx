@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTheme } from '@/contexts/ThemeContext'
+import { createClient } from '@/lib/supabase/client'
+import { adminPermissionForPath } from '@/lib/adminPermissions'
 import { cn } from '@/lib/utils'
 import {
   Shield,
@@ -36,6 +38,32 @@ export default function AdminLayout({
   const { user, profile, isAdmin, isLoading, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [grantedPermissions, setGrantedPermissions] = useState<string[] | null>(null)
+
+  // المسؤول الأعلى عنده كل حاجة؛ المشرف بيشوف الأقسام المسموح له بيها بس
+  useEffect(() => {
+    let cancelled = false
+    const loadPermissions = async () => {
+      if (!user) return
+      if (profile?.role === 'super_admin') {
+        setGrantedPermissions(null)
+        return
+      }
+      const supabase = createClient()
+      const { data } = await supabase
+        .from('admin_permissions')
+        .select('permissions')
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (!cancelled) {
+        setGrantedPermissions(Array.isArray(data?.permissions) ? (data?.permissions as string[]) : [])
+      }
+    }
+    loadPermissions()
+    return () => {
+      cancelled = true
+    }
+  }, [user, profile?.role])
 
   // Strict server & client admin gate
   useEffect(() => {
@@ -72,6 +100,13 @@ export default function AdminLayout({
     { title: 'إعدادات وطرق الدفع', href: '/admin/settings', icon: Settings },
     { title: 'الصفحات القانونية', href: '/admin/legal', icon: FileText },
   ]
+
+  const visibleNavItems = navItems.filter((item) => {
+    const required = adminPermissionForPath(item.href)
+    if (!required) return true
+    if (profile?.role === 'super_admin') return true
+    return (grantedPermissions ?? []).includes(required)
+  })
 
   return (
     <div className="min-h-screen bg-gray-100/70 dark:bg-gray-950 flex flex-col lg:flex-row">
@@ -125,7 +160,7 @@ export default function AdminLayout({
 
         {/* Links */}
         <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 max-lg:[@media(max-height:500px)]:flex-none max-lg:[@media(max-height:500px)]:overflow-visible">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = pathname === item.href
             const Icon = item.icon
 
