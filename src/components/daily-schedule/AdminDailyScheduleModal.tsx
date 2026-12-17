@@ -5,6 +5,7 @@ import { Modal, Button, Input } from '@/components/ui'
 import { createClient } from '@/lib/supabase/client'
 import { ShieldCheck, Sliders, Save, Check, Layers, Bell, Repeat, Link2 } from 'lucide-react'
 import type { DailyScheduleAdminConfig } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface AdminDailyScheduleModalProps {
   isOpen: boolean
@@ -19,6 +20,7 @@ export function AdminDailyScheduleModal({
   currentConfig,
   onConfigSaved,
 }: AdminDailyScheduleModalProps) {
+  const brand = useSiteBrand()
   const supabase = createClient()
 
   const [allowCustomRecurrence, setAllowCustomRecurrence] = useState(
@@ -87,7 +89,7 @@ export function AdminDailyScheduleModal({
     <Modal isOpen={isOpen} onClose={onClose} title="لوحة تحكم الأدمن: إعدادات الجدول اليومي" size="lg">
       <form onSubmit={handleSave} className="space-y-4 font-cairo text-right">
         <p className="text-xs text-gray-400">
-          يمكنك كأدمن إدارة المميزات والحدود المسموح بها لجميع مستخدمي منصة فكرتو في الجدول اليومي:
+          يمكنك كأدمن إدارة المميزات والحدود المسموح بها لجميع مستخدمي منصة {brand.ar} في الجدول اليومي:
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
