@@ -23,6 +23,7 @@ import {
   Layers,
 } from 'lucide-react'
 import type { SubscriptionPlan, Coupon, Subscription } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface PlanFeatureLimits {
   max_schedules: number
@@ -58,6 +59,7 @@ const DEFAULT_PRO_LIMITS: PlanFeatureLimits = {
 }
 
 export default function AdminSubscriptionsManagementPage() {
+  const brand = useSiteBrand()
   const supabase = createClient()
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
@@ -180,7 +182,7 @@ export default function AdminSubscriptionsManagementPage() {
           .insert({
             name: 'Pro Plan',
             name_ar: 'الباقة الاحترافية',
-            description_ar: 'الوصول الكامل لكافة مميزات منصة فكرتو',
+            description_ar: `الوصول الكامل لكافة مميزات منصة ${brand.ar}`,
             price_monthly: mPrice,
             price_yearly: yPrice,
             is_active: true,
@@ -708,7 +710,7 @@ export default function AdminSubscriptionsManagementPage() {
               <div className="flex items-center gap-2">
                 <span className="text-lg">💎</span>
                 <span className="font-bold text-sm text-indigo-900 dark:text-indigo-300">
-                  الباقة الاحترافية (Fekrto Pro)
+                  الباقة الاحترافية ({brand.en} Pro)
                 </span>
               </div>
               <Badge variant="success">كامل الصلاحيات</Badge>
