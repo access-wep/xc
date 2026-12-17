@@ -22,6 +22,8 @@ import {
   Shield,
   X,
   PlusCircle,
+  Route,
+  ChevronDown,
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -29,49 +31,47 @@ interface SidebarProps {
   onClose?: () => void
 }
 
+interface NavChild {
+  title: string
+  href: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+interface NavItem {
+  title: string
+  href?: string
+  icon: React.ComponentType<{ className?: string }>
+  children?: NavChild[]
+}
+
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname()
+  const [planOpen, setPlanOpen] = React.useState(true)
   const { user, profile, isAdmin, signOut } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
-  const navItems = [
+  const planChildren: NavChild[] = [
+    { title: 'الجدول اليومي', href: '/dashboard/today', icon: CalendarCheck2 },
+    { title: 'متابعة العادات الشهرية', href: '/dashboard/monthly-habits', icon: CalendarDays },
+    { title: 'إدارة الجداول', href: '/dashboard/schedules', icon: CalendarDays },
+    { title: 'القوالب الجاهزة', href: '/dashboard/templates', icon: PlusCircle },
+  ]
+
+  const navItems: NavItem[] = [
     {
       title: 'الرئيسية (المركز الفضائي)',
       href: '/dashboard',
       icon: LayoutDashboard,
     },
     {
-      title: 'متابعة العادات الشهرية',
-      href: '/dashboard/monthly-habits',
-      icon: CalendarDays,
-      badge: 'جديد',
-    },
-    {
-      title: 'الجدول اليومي',
-      href: '/dashboard/today',
-      icon: CalendarCheck2,
-      badge: 'مباشر',
-    },
-    {
-      title: 'إدارة الجداول',
-      href: '/dashboard/schedules',
-      icon: CalendarDays,
-    },
-    {
-      title: 'متابعة العادات',
-      href: '/dashboard/habits',
-      icon: Sparkles,
+      title: 'خطتي',
+      icon: Route,
+      children: planChildren,
     },
     {
       title: 'الروحانيات',
       href: '/dashboard/spirituality',
       icon: BookOpen,
-      badge: 'جديد',
-    },
-    {
-      title: 'القوالب الجاهزة',
-      href: '/dashboard/templates',
-      icon: PlusCircle,
     },
     {
       title: 'التحليلات ومعدل الطاقة',
@@ -160,15 +160,83 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 max-lg:[@media(max-height:500px)]:flex-none max-lg:[@media(max-height:500px)]:overflow-visible">
           {navItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
             const Icon = item.icon
+            const children = item.children ?? []
+            const hasChildren = children.length > 0
+            const childActive = children.some(
+              (child) => pathname === child.href || pathname.startsWith(`${child.href}/`)
+            )
+            const isActive = hasChildren
+              ? childActive
+              : pathname === item.href ||
+                (item.href !== '/dashboard' && Boolean(item.href) && pathname.startsWith(`${item.href}/`))
+
+            if (hasChildren) {
+              return (
+                <div key={item.title}>
+                  <button
+                    type="button"
+                    onClick={() => setPlanOpen((current) => !current)}
+                    aria-expanded={planOpen}
+                    className={cn(
+                      'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all group cursor-pointer font-cairo',
+                      isActive
+                        ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-slate-950 shadow-lg shadow-cyan-500/25 scale-[1.02]'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent hover:border-white/5'
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon
+                        className={cn(
+                          'w-4 h-4 transition-transform group-hover:scale-110',
+                          isActive ? 'text-slate-950 stroke-[2.5]' : 'text-slate-400 group-hover:text-cyan-400'
+                        )}
+                      />
+                      <span>{item.title}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ChevronDown
+                        className={cn(
+                          'w-3.5 h-3.5 transition-transform',
+                          planOpen ? 'rotate-180' : '',
+                          isActive ? 'text-slate-950' : 'text-slate-500'
+                        )}
+                      />
+                    </div>
+                  </button>
+                  {planOpen && (
+                    <div className="mt-1 ms-4 ps-2 border-s border-white/10 space-y-0.5">
+                      {children.map((child) => {
+                        const ChildIcon = child.icon
+                        const childIsActive =
+                          pathname === child.href || pathname.startsWith(`${child.href}/`)
+                        return (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            onClick={onClose}
+                            className={cn(
+                              'flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer font-cairo',
+                              childIsActive
+                                ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/30'
+                                : 'text-slate-400 hover:bg-white/5 hover:text-white border border-transparent'
+                            )}
+                          >
+                            <ChildIcon className="w-3.5 h-3.5" />
+                            <span>{child.title}</span>
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            }
 
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={item.href ?? '/dashboard'}
                 onClick={onClose}
                 className={cn(
                   'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all group cursor-pointer font-cairo',
@@ -186,18 +254,6 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   />
                   <span>{item.title}</span>
                 </div>
-                {item.badge && (
-                  <span
-                    className={cn(
-                      'px-2 py-0.5 rounded-full text-[10px] font-bold font-mono',
-                      isActive
-                        ? 'bg-slate-950/30 text-slate-950'
-                        : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                )}
               </Link>
             )
           })}
