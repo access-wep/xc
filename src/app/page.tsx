@@ -1,5 +1,7 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
@@ -43,8 +45,12 @@ import {
   FileText,
   Lock,
 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { brandText } from '@/lib/siteBrand'
 
 export default function FekrtoMasterLanding() {
+  const brand = useSiteBrand()
+  const localize = (value: string) => brandText(value, brand)
   const { user } = useAuth()
   const { currentCountry, formatPrice } = useCurrency()
 
@@ -133,20 +139,20 @@ export default function FekrtoMasterLanding() {
   const liveTaskProgress = Math.round((completedTasksCount / demoTasks.length) * 100)
 
   // Fallback defaults or CMS Content
-  const heroBadge = cmsContent?.hero?.badge || 'أكثر من مجرد مهام ...'
-  const heroTitle = cmsContent?.hero?.title || 'فكرتو طريقك للإنجاز'
-  const heroHighlight = cmsContent?.hero?.highlight || 'نظم وقتك، خطط ليومك، تابع عاداتك، وحقق أهدافك، كل ذلك في مكان واحد.'
-  const heroDesc = cmsContent?.hero?.description || 'منصة ذكية تجمع بين التصميم، الإنتاجية، والتحفيز في تجربة استثنائية.'
-  const heroSocial = cmsContent?.hero?.socialProof || 'أكثر من 10k مستخدم يحققون أهدافهم مع فكرتو'
+  const heroBadge = localize(cmsContent?.hero?.badge || '') || 'أكثر من مجرد مهام ...'
+  const heroTitle = localize(cmsContent?.hero?.title || '') || `${brand.ar} طريقك للإنجاز`
+  const heroHighlight = localize(cmsContent?.hero?.highlight || '') || 'نظم وقتك، خطط ليومك، تابع عاداتك، وحقق أهدافك، كل ذلك في مكان واحد.'
+  const heroDesc = localize(cmsContent?.hero?.description || '') || 'منصة ذكية تجمع بين التصميم، الإنتاجية، والتحفيز في تجربة استثنائية.'
+  const heroSocial = localize(cmsContent?.hero?.socialProof || '') || `أكثر من 10k مستخدم يحققون أهدافهم مع ${brand.ar}`
 
   const faqs = cmsContent?.faqs || [
     {
-      q: 'ما هي منصة فكرتو وكيف تساعدني في تنظيم يومي؟',
-      a: 'فكرتو هي منصة إنتاجية فضائية متكاملة مصممة خصيصاً لإيقاع اليوم العربي، تجمع بين الجداول الذكية، تتبع العادات، وتحليلات الإنجاز التفاعلية في واجهة ثلاثية الأبعاد سلسة.',
+      q: `ما هي منصة ${brand.ar} وكيف تساعدني في تنظيم يومي؟`,
+      a: `${brand.ar} هي منصة إنتاجية فضائية متكاملة مصممة خصيصاً لإيقاع اليوم العربي، تجمع بين الجداول الذكية، تتبع العادات، وتحليلات الإنجاز التفاعلية في واجهة ثلاثية الأبعاد سلسة.`,
     },
     {
-      q: 'هل يمكنني استخدام فكرتو مجاناً؟',
-      a: 'نعم! توفر فكرتو باقة مجانية مدى الحياة تتيح لك إدارة مهامك اليومية وجدولك الأساسي بكل سهولة دون أي قيود زمنية.',
+      q: `هل يمكنني استخدام ${brand.ar} مجاناً؟`,
+      a: `نعم! توفر ${brand.ar} باقة مجانية مدى الحياة تتيح لك إدارة مهامك اليومية وجدولك الأساسي بكل سهولة دون أي قيود زمنية.`,
     },
     {
       q: 'كيف يعمل نظام متابعة العادات والـ Streaks؟',
@@ -166,7 +172,7 @@ export default function FekrtoMasterLanding() {
     {
       name: 'أحمد خالد',
       role: 'مؤسس تقني ورائد أعمال',
-      comment: 'فكرتو غيرت طريقة تنظيمي لوقتي بالكامل. الآن أقدر أدرك أولوياتي وأحقق أهدافي دون تشتت.',
+      comment: `${brand.ar} غيرت طريقة تنظيمي لوقتي بالكامل. الآن أقدر أدرك أولوياتي وأحقق أهدافي دون تشتت.`,
       rating: 5,
     },
     {
@@ -211,18 +217,13 @@ export default function FekrtoMasterLanding() {
         <nav className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 rounded-2xl bg-slate-950/70 border border-emerald-500/20 backdrop-blur-2xl shadow-[0_8px_32px_0_rgba(0,0,0,0.6)]">
           {/* Logo & Brand Identity (Matching Top Left of Mockup) */}
           <Link href="/" className="flex shrink-0 items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-500 flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform">
-              {/* Origami Leaf 3D Icon */}
-              <div className="w-5 h-5 border-2 border-slate-950 rounded-sm transform rotate-45 flex items-center justify-center bg-slate-950">
-                <div className="w-2.5 h-2.5 bg-emerald-400 rounded-sm" />
-              </div>
-            </div>
+            <BrandIcon size={40} className="rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-black tracking-wider bg-gradient-to-r from-white via-emerald-200 to-emerald-400 bg-clip-text text-transparent">
-                فكرتو
+                {brand.ar}
               </span>
               <span className="text-[9px] font-mono tracking-widest text-emerald-400/80 -mt-1 uppercase">
-                FEKRTO
+                {brand.en}
               </span>
             </div>
           </Link>
@@ -406,7 +407,7 @@ export default function FekrtoMasterLanding() {
             من الفوضى إلى التنظيم
           </h2>
           <p className="text-sm sm:text-base text-gray-400">
-            نفسك اللي تضيع وقتك... وتنسى مهامك؟ اكتشف الفارق الحقيقي بين العمل العشوائي والإنتاجية المنظمة داخل فكرتو.
+            نفسك اللي تضيع وقتك... وتنسى مهامك؟ اكتشف الفارق الحقيقي بين العمل العشوائي والإنتاجية المنظمة داخل {brand.ar}.
           </p>
         </div>
 
@@ -414,7 +415,7 @@ export default function FekrtoMasterLanding() {
           {/* Card: قبل فكرتو (The Chaos) */}
           <div className="p-6 sm:p-8 rounded-3xl bg-slate-950/70 border border-red-500/20 backdrop-blur-xl space-y-4 relative overflow-hidden group">
             <div className="flex items-center justify-between pb-3 border-b border-red-500/10">
-              <span className="text-sm font-black text-red-400">قبل فكرتو (الوضع الحالي)</span>
+              <span className="text-sm font-black text-red-400">قبل {brand.ar} (الوضع الحالي)</span>
               <span className="text-xs px-2.5 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/20">
                 تشتت وضغوط
               </span>
@@ -442,7 +443,7 @@ export default function FekrtoMasterLanding() {
           {/* Card: بعد فكرتو (The Clarity) */}
           <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-emerald-950/40 via-slate-950/80 to-slate-950 border border-emerald-500/40 backdrop-blur-xl space-y-4 relative shadow-[0_0_30px_rgba(16,185,129,0.15)] group">
             <div className="flex items-center justify-between pb-3 border-b border-emerald-500/20">
-              <span className="text-sm font-black text-emerald-400">بعد فكرتو (الحياة المنظمة)</span>
+              <span className="text-sm font-black text-emerald-400">بعد {brand.ar} (الحياة المنظمة)</span>
               <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
                 تركيز وإنجاز
               </span>
@@ -478,7 +479,7 @@ export default function FekrtoMasterLanding() {
             عرض حي تفاعلي
           </Badge>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            جرب بنفسك سلاسة إدارة اليوم مع فكرتو
+            جرب بنفسك سلاسة إدارة اليوم مع {brand.ar}
           </h2>
           <p className="text-sm text-gray-400">
             انقر على أي مهمة بالأسفل لتجربة التفاعل الفوري ومراقبة تحديث مؤشر الإنجاز لحظياً!
@@ -693,7 +694,7 @@ export default function FekrtoMasterLanding() {
               العادات اليومية يصنع بها مستقبلك
             </h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              «أحب الأعمال إلى الله أدومها وإن قل». مع نظام فكرتو لتتبع العادات، ستكتسب الثبات النفسي والالتزام العملي بعاداتك الروحية، الصحية، والمهنية خطوة بخطوة.
+              «أحب الأعمال إلى الله أدومها وإن قل». مع نظام {brand.ar} لتتبع العادات، ستكتسب الثبات النفسي والالتزام العملي بعاداتك الروحية، الصحية، والمهنية خطوة بخطوة.
             </p>
             <div className="p-4 rounded-2xl bg-slate-950/60 border border-emerald-500/20 text-xs text-emerald-300 font-bold flex items-center gap-3">
               <Flame className="w-5 h-5 text-amber-400 fill-amber-400 animate-pulse flex-shrink-0" />
@@ -748,7 +749,7 @@ export default function FekrtoMasterLanding() {
             أرقام حقيقية حية
           </Badge>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            إحصائيات مجتمع فكرتو المتنامي
+            إحصائيات مجتمع {brand.ar} المتنامي
           </h2>
           <p className="text-sm text-gray-400">
             أرقام حقيقية مستمدة من قاعدة بيانات المنصة تعكس حجم الإنجاز اليومي لمستخدمينا.
@@ -818,7 +819,7 @@ export default function FekrtoMasterLanding() {
               التزامن السحابي
             </Badge>
             <h2 className="text-3xl sm:text-4xl font-black text-white leading-tight">
-              فكرتو معك على هاتفك في كل مكان
+              {brand.ar} معك على هاتفك في كل مكان
             </h2>
             <p className="text-sm text-gray-300 leading-relaxed">
               تجربة مستخدم فضائية فائقة السرعة ومتجاوبة بالكامل مع شاشات الهواتف الذكية والأجهزة اللوحية دون التضحية بأي ميزة.
@@ -854,7 +855,7 @@ export default function FekrtoMasterLanding() {
               {/* Mobile Screen Mockup Content */}
               <div className="flex-1 rounded-[32px] bg-[#020617] p-4 flex flex-col justify-between border border-emerald-500/30">
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                  <span className="text-xs font-black text-emerald-400">فكرتو</span>
+                  <span className="text-xs font-black text-emerald-400">{brand.ar}</span>
                   <span className="text-[10px] text-gray-400 font-mono">10:42 PM</span>
                 </div>
 
@@ -888,7 +889,7 @@ export default function FekrtoMasterLanding() {
             ثقة وتقدير
           </Badge>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            ماذا يقول مستخدمو فكرتو؟
+            ماذا يقول مستخدمو {brand.ar}؟
           </h2>
           <p className="text-sm text-gray-400">
             تجارب حقيقية لأشخاص غيروا طريقة إدارتهم للوقت واستعادوا السيطرة على يومهم.
@@ -907,7 +908,7 @@ export default function FekrtoMasterLanding() {
                 ))}
               </div>
               <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
-                «{t.comment}»
+                «{localize(t.comment)}»
               </p>
               <div className="pt-3 border-t border-white/10 flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center font-bold text-slate-950 text-xs">
@@ -1127,7 +1128,7 @@ export default function FekrtoMasterLanding() {
                   onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
                   className="w-full p-4 sm:p-5 flex items-center justify-between text-right text-sm sm:text-base font-bold text-white hover:text-emerald-400 transition-colors"
                 >
-                  <span>{faq.q}</span>
+                  <span>{localize(faq.q)}</span>
                   <ChevronDown
                     className={`w-4 h-4 text-emerald-400 transition-transform ${
                       isOpen ? 'transform rotate-180' : ''
@@ -1136,7 +1137,7 @@ export default function FekrtoMasterLanding() {
                 </button>
                 {isOpen && (
                   <div className="px-5 pb-5 text-xs sm:text-sm text-gray-300 leading-relaxed border-t border-white/5 pt-3">
-                    {faq.a}
+                    {localize(faq.a)}
                   </div>
                 )}
               </div>
@@ -1157,7 +1158,7 @@ export default function FekrtoMasterLanding() {
             جاهز تبدأ رحلتك؟
           </h2>
           <p className="text-sm sm:text-base text-gray-300 max-w-xl mx-auto leading-relaxed">
-            انضم الآن إلى آلاف الأشخاص الذين غيروا حياتهم وتنظيمهم مع فكرتو، وابدأ تجربتك المجانية اليوم.
+            انضم الآن إلى آلاف الأشخاص الذين غيروا حياتهم وتنظيمهم مع {brand.ar}، وابدأ تجربتك المجانية اليوم.
           </p>
           <div className="pt-2">
             <Link
@@ -1177,11 +1178,9 @@ export default function FekrtoMasterLanding() {
       <footer className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-12 border-t border-white/10 text-xs text-gray-400">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-white/5">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-black">
-              ف
-            </div>
+            <BrandIcon size={32} className="rounded-lg" />
             <div>
-              <span className="font-bold text-white text-base">فكرتو FEKRTO</span>
+              <span className="font-bold text-white text-base">{brand.ar} {brand.en}</span>
               <span className="text-[10px] text-gray-500 block">أفكارك... خططك... إنجازاتك</span>
             </div>
           </div>
@@ -1199,7 +1198,7 @@ export default function FekrtoMasterLanding() {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">
-          <span>© {new Date().getFullYear()} فكرتو (FEKRTO). جميع الحقوق محفوظة.</span>
+          <span>© {new Date().getFullYear()} {brand.ar} ({brand.en}). جميع الحقوق محفوظة.</span>
           <div className="flex items-center gap-2">
             <span>اللغة: العربية (المملكة العربية السعودية)</span>
           </div>

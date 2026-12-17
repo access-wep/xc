@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type SetStateAction } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import { createClient } from '@/lib/supabase/client'
 import {
   COLLECTION_TABLES, TABLES, composite, pack, same, unpack,
@@ -320,9 +321,10 @@ export function useAccountSpirituality<T>(kind: Collection, initial: T) {
 }
 
 export function useLegacySpiritualityImport() {
+  const brand = useSiteBrand()
   const { user } = useAuth()
   const id = user?.id
-  const identity = user?.email || user?.phone || 'فكرتو المفتوح دلوقتي'
+  const identity = user?.email || user?.phone || `${brand.ar} المفتوح دلوقتي`
   useEffect(() => {
     if (lastAuth !== (id ?? null)) { lastAuth = id ?? null; scopeVersion++ }
     if (!id) return

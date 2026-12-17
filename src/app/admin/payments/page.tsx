@@ -28,8 +28,10 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import type { PaymentRequest } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function AdminPaymentsPage() {
+  const brand = useSiteBrand()
   const { user } = useAuth()
   const supabase = createClient()
 
@@ -1035,7 +1037,7 @@ export default function AdminPaymentsPage() {
             <div id="printable-receipt" className="p-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs space-y-4">
               <div className="flex justify-between items-center border-b pb-3 border-gray-200 dark:border-gray-700">
                 <div>
-                  <h3 className="text-base font-black text-emerald-600">فكرتو • Fekrto</h3>
+                  <h3 className="text-base font-black text-emerald-600">{brand.ar} • {brand.en}</h3>
                   <p className="text-[10px] text-gray-400">منصة تنظيم الوقت والإنتاجية العربية</p>
                 </div>
                 <div className="text-end">
@@ -1061,7 +1063,7 @@ export default function AdminPaymentsPage() {
               <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl space-y-1">
                 <div className="flex justify-between">
                   <span>الخدمة:</span>
-                  <span className="font-bold">اشتراك فكرتو برو ({invoiceToPrint.is_yearly ? 'سنوي' : 'شهري'})</span>
+                  <span className="font-bold">اشتراك {brand.ar} برو ({invoiceToPrint.is_yearly ? 'سنوي' : 'شهري'})</span>
                 </div>
                 <div className="flex justify-between">
                   <span>طريقة التحويل:</span>
@@ -1074,7 +1076,7 @@ export default function AdminPaymentsPage() {
               </div>
 
               <div className="text-center pt-2 text-[10px] text-gray-400 border-t border-gray-100 dark:border-gray-800">
-                نشكركم لاختياركم منصة فكرتو • نسعد بدعم إنتاجيتكم
+                نشكركم لاختياركم منصة {brand.ar} • نسعد بدعم إنتاجيتكم
               </div>
             </div>
 

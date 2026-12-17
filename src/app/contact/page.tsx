@@ -1,12 +1,16 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { Card, Button, Input, Textarea } from '@/components/ui'
 import { useTheme } from '@/contexts/ThemeContext'
-import { Sparkles, Mail, Phone, MapPin, Send, CheckCircle2, ArrowRight, Sun, Moon } from 'lucide-react'
+import { Mail, Phone, MapPin, Send, CheckCircle2, ArrowRight, Sun, Moon } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function ContactPage() {
+  const brand = useSiteBrand()
   const { theme, toggleTheme } = useTheme()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -29,10 +33,8 @@ export default function ContactPage() {
       {/* Navigation */}
       <nav className="h-16 border-b border-gray-200/80 dark:border-gray-800/80 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-l from-indigo-600 to-purple-600 flex items-center justify-center text-white">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="font-bold text-lg text-gray-900 dark:text-white">فكرتو</span>
+          <BrandIcon size={32} className="rounded-xl" />
+          <span className="font-bold text-lg text-gray-900 dark:text-white">{brand.ar}</span>
         </Link>
 
         <div className="flex items-center gap-3">
@@ -56,7 +58,7 @@ export default function ContactPage() {
       <main className="max-w-5xl w-full mx-auto p-6 sm:p-10 my-8 flex-1">
         <div className="text-center mb-10">
           <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">
-            تواصل مع فريق فكرتو
+            تواصل مع فريق {brand.ar}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 max-w-md mx-auto">
             نحن هنا للإجابة على جميع استفساراتك وتقديم الدعم الفني لك على مدار الساعة
@@ -176,7 +178,7 @@ export default function ContactPage() {
 
       {/* Footer */}
       <footer className="py-6 border-t border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} فكرتو (Fekrto). جميع الحقوق محفوظة.
+        © {new Date().getFullYear()} {brand.ar} ({brand.en}). جميع الحقوق محفوظة.
       </footer>
     </div>
   )

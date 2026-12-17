@@ -10,6 +10,7 @@ import {
   Star,
   Sparkles,
 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface DailyScheduleAnalyticsPanelProps {
   todayRate: number
@@ -34,6 +35,7 @@ export function DailyScheduleAnalyticsPanel({
   weeklyRemaining,
   weeklyTotalHours,
 }: DailyScheduleAnalyticsPanelProps) {
+  const brand = useSiteBrand()
   const radius = 38
   const circ = 2 * Math.PI * radius
   const strokeDashoffset = circ - (todayRate / 100) * circ
@@ -188,7 +190,7 @@ export function DailyScheduleAnalyticsPanel({
             «خطواتك المنظمة اليوم تمهد لك طريق النجاح المستقبلي»
           </p>
           <span className="text-[9px] text-gray-500 block font-mono">
-            منصة فكرتو v2.0
+            منصة {brand.ar} v2.0
           </span>
         </div>
       </div>
