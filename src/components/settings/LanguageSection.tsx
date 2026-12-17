@@ -7,6 +7,7 @@ import { localeOptions } from '@/locales'
 import { Card } from '@/components/ui'
 import { CheckCircle2, Globe, Laptop, UserRound } from 'lucide-react'
 import { AppearanceSection } from '@/components/settings/AppearanceSection'
+import { NotificationSection } from '@/components/settings/NotificationSection'
 
 export function LanguageSection() {
   const { locale, setLocale, t, savedOnAccount } = useLanguage()
@@ -79,7 +80,6 @@ export function LanguageSection() {
 export function SettingsSections() {
   const { t } = useLanguage()
   const upcoming = [
-    { key: 'notifications', icon: '🔔' },
     { key: 'time', icon: '🕒' },
     { key: 'account', icon: '👤' },
   ] as const
@@ -88,6 +88,7 @@ export function SettingsSections() {
     <div className="space-y-4">
       <LanguageSection />
       <AppearanceSection />
+      <NotificationSection />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {upcoming.map(section => (
           <Card key={section.key} className="p-5 opacity-70">

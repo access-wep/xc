@@ -22,6 +22,14 @@ const MOTIVATIONAL_MESSAGES = [
 export class ReminderEngine {
   private static instance: ReminderEngine
   private brandName = DEFAULT_SITE_BRAND.ar
+  private enabled = true
+  private soundEnabled = true
+
+  /** Apply the user's notification preferences (settings page). */
+  public configure(prefs: { enabled: boolean; sound: boolean }) {
+    this.enabled = prefs.enabled
+    this.soundEnabled = prefs.sound
+  }
 
   public setBrandName(name: string) {
     this.brandName = name
@@ -92,6 +100,7 @@ export class ReminderEngine {
       quietHours?: { start: string; end: string }
     } = {}
   ) {
+    if (!this.enabled) return
     const key = `${taskId}_${timingLabel}_${new Date().toDateString()}_${new Date().getHours()}`
     if (this.notifiedSet.has(key)) return
     this.notifiedSet.add(key)
@@ -101,7 +110,7 @@ export class ReminderEngine {
     }
 
     // Sound
-    if (options.soundEnabled !== false) {
+    if (this.soundEnabled && options.soundEnabled !== false) {
       audioChime.playHabitComplete(options.soundVolume || 0.4)
     }
 
