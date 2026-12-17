@@ -1,13 +1,17 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button, Input } from '@/components/ui'
-import { Sparkles, Mail, Lock, User, Phone, Calendar, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react'
+import { Mail, Lock, User, Phone, Calendar, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function RegisterPage() {
+  const brand = useSiteBrand()
   const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -29,7 +33,7 @@ export default function RegisterPage() {
 
     // Age validation: strictly 18 and older
     if (!age || Number(age) < 18) {
-      setError('عذرًا، يجب أن يكون عمرك 18 عامًا على الأقل للتسجيل في منصة فكرتو.')
+      setError(`عذرًا، يجب أن يكون عمرك 18 عامًا على الأقل للتسجيل في منصة ${brand.ar}.`)
       return
     }
 
@@ -122,10 +126,8 @@ export default function RegisterPage() {
         {/* Brand & Header */}
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 mb-2 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-black shadow-[0_0_15px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform">
-              ف
-            </div>
-            <span className="text-2xl font-black text-white">فكرتو FEKRTO</span>
+            <BrandIcon size={40} className="rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform" />
+            <span className="text-2xl font-black text-white">{brand.ar} {brand.en}</span>
           </Link>
           <h2 className="text-2xl font-black text-white">إنشاء حساب جديد</h2>
           <p className="text-xs text-gray-400">
@@ -146,7 +148,7 @@ export default function RegisterPage() {
             </div>
             <h3 className="text-xl font-black text-white">تم إنشاء الحساب بنجاح!</h3>
             <p className="text-xs text-gray-300 max-w-sm mx-auto leading-relaxed">
-              أهلاً بك في فكرتو. إذا تطلب تفعيل الحساب بريداً إلكترونياً، يرجى فحص صندوق الوارد لتأكيد حسابك.
+              أهلاً بك في {brand.ar}. إذا تطلب تفعيل الحساب بريداً إلكترونياً، يرجى فحص صندوق الوارد لتأكيد حسابك.
             </p>
             <div className="pt-2">
               <Link
@@ -299,7 +301,7 @@ export default function RegisterPage() {
                   <Link href="/privacy" className="text-emerald-400 hover:underline">
                     سياسة الخصوصية
                   </Link>{' '}
-                  الخاصة بمنصة فكرتو.
+                  الخاصة بمنصة {brand.ar}.
                 </label>
               </div>
 
