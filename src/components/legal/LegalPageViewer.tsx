@@ -1,11 +1,15 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Card } from '@/components/ui'
 import { useTheme } from '@/contexts/ThemeContext'
-import { Sparkles, ArrowRight, Sun, Moon } from 'lucide-react'
+import { ArrowRight, Sun, Moon } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { brandText } from '@/lib/siteBrand'
 
 interface LegalPageViewerProps {
   slug: string
@@ -18,6 +22,7 @@ export function LegalPageViewer({
   defaultTitle,
   defaultContent,
 }: LegalPageViewerProps) {
+  const brand = useSiteBrand()
   const { theme, toggleTheme } = useTheme()
   const supabase = createClient()
 
@@ -54,10 +59,8 @@ export function LegalPageViewer({
       {/* Header */}
       <nav className="h-16 border-b border-gray-200/80 dark:border-gray-800/80 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-l from-indigo-600 to-purple-600 flex items-center justify-center text-white">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <span className="font-bold text-lg text-gray-900 dark:text-white">فكرتو</span>
+          <BrandIcon size={32} className="rounded-xl" />
+          <span className="font-bold text-lg text-gray-900 dark:text-white">{brand.ar}</span>
         </Link>
 
         <div className="flex items-center gap-3">
@@ -81,18 +84,18 @@ export function LegalPageViewer({
       <main className="max-w-4xl w-full mx-auto p-6 sm:p-10 my-8 flex-1">
         <Card className="p-8 sm:p-12 shadow-sm">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b border-gray-100 dark:border-gray-800 pb-4">
-            {title}
+            {brandText(title, brand)}
           </h1>
 
           <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 text-sm sm:text-base leading-relaxed whitespace-pre-line space-y-4">
-            {content}
+            {brandText(content, brand)}
           </div>
         </Card>
       </main>
 
       {/* Footer */}
       <footer className="py-6 border-t border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} فكرتو (Fekrto). جميع الحقوق محفوظة.
+        © {new Date().getFullYear()} {brand.ar} ({brand.en}). جميع الحقوق محفوظة.
       </footer>
     </div>
   )
