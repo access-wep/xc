@@ -20,7 +20,6 @@ import {
   X,
 } from 'lucide-react'
 import {
-  QURAN_LAST_PAGE_KEY,
   QURAN_PAGES_TOTAL,
   QURAN_SURAHS,
   clampQuranPage,
@@ -30,10 +29,9 @@ import {
 import { pageForGlobalAyah, quranPageMeta } from '@/lib/quranPages'
 import QuranPlayer, { type QuranPlayerApi } from '@/components/spirituality/QuranPlayer'
 import { cn } from '@/lib/utils'
+import { QURAN_DEFAULT } from '@/lib/spiritualityRecords'
+import { useAccountSpirituality } from '@/lib/spiritualitySync'
 
-const NIGHT_KEY = 'fekrto-quran-night'
-const NUMERALS_KEY = 'fekrto-quran-numerals'
-const BOOKMARK_KEY = 'fekrto-quran-bookmark'
 const PAGE_VIEWBOX_OFFSET: Record<number, [number, number]> = {
   1: [-53.3109, -198.4777],
   2: [-53.3109, -198.4777],
@@ -60,8 +58,6 @@ function fromGlobalAyah(globalAyah: number): { surah: number; ayah: number } {
 }
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
-
-type Numerals = 'ar' | 'en'
 
 function arabicDigits(value: string): string {
   return value.replace(/[0-9]/g, (digit) => ARABIC_DIGITS[Number(digit)])
@@ -92,17 +88,14 @@ interface SearchHit {
 }
 
 export default function QuranReaderPage() {
-  const [page, setPage] = useState(1)
+  const [saved, setSaved, isReady] = useAccountSpirituality('quran', QURAN_DEFAULT)
+  const { page, numerals, night: isNight, bookmark } = saved
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [isJumpOpen, setIsJumpOpen] = useState(false)
   const [pageInput, setPageInput] = useState('1')
   const [resumedFrom, setResumedFrom] = useState<number | null>(null)
-  const [isReady, setIsReady] = useState(false)
-  const [numerals, setNumerals] = useState<Numerals>('en')
-  const [isNight, setIsNight] = useState(false)
-  const [bookmark, setBookmark] = useState<number | null>(null)
   const [fullscreenMode, setFullscreenMode] = useState<'native' | 'overlay' | null>(null)
   const [tafsir, setTafsir] = useState<TafsirState | null>(null)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -119,59 +112,36 @@ export default function QuranReaderPage() {
   const playerApi = useRef<QuranPlayerApi | null>(null)
   const ayahPointsCache = useRef<Map<number, AyahPoint[]>>(new Map())
 
-  // استرجاع الإعدادات وآخر صفحة من localStorage
+  const navigatedHere = useRef(false)
+  const showedResume = useRef(false)
+
   useEffect(() => {
-    try {
-      const savedPage = window.localStorage.getItem(QURAN_LAST_PAGE_KEY)
-      if (savedPage) {
-        const parsed = parseInt(savedPage, 10)
-        if (Number.isFinite(parsed) && parsed >= 1 && parsed <= QURAN_PAGES_TOTAL) {
-          setPage(parsed)
-          setPageInput(String(parsed))
-          setResumedFrom(parsed)
-        }
-      }
-      const savedNumerals = window.localStorage.getItem(NUMERALS_KEY)
-      if (savedNumerals === 'ar' || savedNumerals === 'en') setNumerals(savedNumerals)
-      if (window.localStorage.getItem(NIGHT_KEY) === '1') setIsNight(true)
-      const savedBookmark = window.localStorage.getItem(BOOKMARK_KEY)
-      if (savedBookmark) {
-        const parsedBookmark = parseInt(savedBookmark, 10)
-        if (Number.isFinite(parsedBookmark) && parsedBookmark >= 1 && parsedBookmark <= QURAN_PAGES_TOTAL) {
-          setBookmark(parsedBookmark)
-        }
-      }
-    } catch (error) {
-      // localStorage غير متاح — نبدأ بالإعدادات الافتراضية
+    setPageInput(String(page))
+    if (!navigatedHere.current && !showedResume.current && page > 1) {
+      showedResume.current = true
+      setResumedFrom(page)
     }
-    setIsReady(true)
-  }, [])
+  }, [page])
 
   const goToPage = useCallback((nextPage: number) => {
     const target = clampQuranPage(nextPage)
-    setPage(target)
+    navigatedHere.current = true
+    setSaved((current) => ({ ...current, page: target }))
     setPageInput(String(target))
     setIsLoading(true)
     setHasError(false)
-  }, [])
+  }, [setSaved])
 
-  // حفظ آخر صفحة + تجهيز الصفحتين المجاورتين
+  // تجهيز الصفحتين المجاورتين بعد تحميل وضع القراءة من الحساب
   useEffect(() => {
     if (!isReady) return
-    try {
-      window.localStorage.setItem(QURAN_LAST_PAGE_KEY, String(page))
-      window.localStorage.setItem(NUMERALS_KEY, numerals)
-      window.localStorage.setItem(NIGHT_KEY, isNight ? '1' : '0')
-    } catch (error) {
-      // تجاهل
-    }
     ;[page + 1, page - 1].forEach((neighbour) => {
       if (neighbour >= 1 && neighbour <= QURAN_PAGES_TOTAL) {
         const img = new Image()
         img.src = quranPageUrl(neighbour)
       }
     })
-  }, [page, isReady, numerals, isNight])
+  }, [page, isReady])
 
   // لو الصفحة محفوظة في الكاش، onLoad مش بيتنادى
   useEffect(() => {
@@ -316,14 +286,7 @@ export default function QuranReaderPage() {
   }
 
   const toggleBookmark = () => {
-    const next = bookmark === page ? null : page
-    setBookmark(next)
-    try {
-      if (next) window.localStorage.setItem(BOOKMARK_KEY, String(next))
-      else window.localStorage.removeItem(BOOKMARK_KEY)
-    } catch (error) {
-      // تجاهل
-    }
+    setSaved((current) => ({ ...current, bookmark: current.bookmark === page ? null : page }))
   }
 
   const toggleFullscreen = async () => {
@@ -562,7 +525,7 @@ export default function QuranReaderPage() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setIsNight((value) => !value)}
+            onClick={() => setSaved((current) => ({ ...current, night: !current.night }))}
             aria-label={isNight ? 'الوضع النهاري' : 'الوضع الليلي'}
             className={cn(
               'p-2.5 rounded-xl border transition-colors',
@@ -576,7 +539,7 @@ export default function QuranReaderPage() {
 
           <button
             type="button"
-            onClick={() => setNumerals((value) => (value === 'ar' ? 'en' : 'ar'))}
+            onClick={() => setSaved((current) => ({ ...current, numerals: current.numerals === 'ar' ? 'en' : 'ar' }))}
             aria-label="تغيير نظام الأرقام"
             className="px-2.5 py-1.5 rounded-xl border border-white/10 bg-slate-900/60 text-xs font-bold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-300 transition-colors font-cairo"
           >
@@ -672,12 +635,7 @@ export default function QuranReaderPage() {
                 type="button"
                 aria-label="حذف الإشارة المرجعية"
                 onClick={() => {
-                  setBookmark(null)
-                  try {
-                    window.localStorage.removeItem(BOOKMARK_KEY)
-                  } catch (error) {
-                    // تجاهل
-                  }
+                  setSaved((current) => ({ ...current, bookmark: null }))
                 }}
                 className="text-amber-300/70 hover:text-amber-200"
               >
