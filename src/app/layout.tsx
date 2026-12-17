@@ -74,15 +74,15 @@ export default async function RootLayout({
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans relative">
         <CosmicBackground />
         <SiteBrandProvider brand={brand}>
-          <ThemeProvider>
-            <CurrencyProvider>
-              <AuthProvider>
-                <LanguageProvider initialLocale={locale}>
+          <CurrencyProvider>
+            <AuthProvider>
+              <LanguageProvider initialLocale={locale}>
+                <ThemeProvider>
                   {children}
-                </LanguageProvider>
-              </AuthProvider>
-            </CurrencyProvider>
-          </ThemeProvider>
+                </ThemeProvider>
+              </LanguageProvider>
+            </AuthProvider>
+          </CurrencyProvider>
         </SiteBrandProvider>
       </body>
     </html>

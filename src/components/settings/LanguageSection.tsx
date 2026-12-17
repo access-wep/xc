@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { localeOptions } from '@/locales'
 import { Card } from '@/components/ui'
 import { CheckCircle2, Globe, Laptop, UserRound } from 'lucide-react'
+import { AppearanceSection } from '@/components/settings/AppearanceSection'
 
 export function LanguageSection() {
   const { locale, setLocale, t, savedOnAccount } = useLanguage()
@@ -15,8 +16,8 @@ export function LanguageSection() {
   return (
     <Card className="p-6">
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center flex-shrink-0">
-          <Globe className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+        <div className="w-10 h-10 rounded-xl bg-[var(--brand-600)]/10 flex items-center justify-center flex-shrink-0">
+          <Globe className="w-5 h-5 text-[var(--brand-600)]" />
         </div>
         <div className="flex-1">
           <h3 className="text-base font-bold text-gray-900 dark:text-white">
@@ -39,7 +40,7 @@ export function LanguageSection() {
               aria-pressed={active}
               className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-start transition-colors ${
                 active
-                  ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40'
+                  ? 'border-[var(--brand-600)] bg-[var(--brand-600)]/10'
                   : 'border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700'
               }`}
             >
@@ -51,7 +52,7 @@ export function LanguageSection() {
                   {option.name} · {option.dir.toUpperCase()}
                 </span>
               </span>
-              {active && <CheckCircle2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />}
+              {active && <CheckCircle2 className="w-5 h-5 text-[var(--brand-600)] flex-shrink-0" />}
             </button>
           )
         })}
@@ -78,7 +79,6 @@ export function LanguageSection() {
 export function SettingsSections() {
   const { t } = useLanguage()
   const upcoming = [
-    { key: 'appearance', icon: '🎨' },
     { key: 'notifications', icon: '🔔' },
     { key: 'time', icon: '🕒' },
     { key: 'account', icon: '👤' },
@@ -87,6 +87,7 @@ export function SettingsSections() {
   return (
     <div className="space-y-4">
       <LanguageSection />
+      <AppearanceSection />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {upcoming.map(section => (
           <Card key={section.key} className="p-5 opacity-70">

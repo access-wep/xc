@@ -47,12 +47,12 @@ import {
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { getLocale } from '@/locales'
+import { getLocale, localeOptions } from '@/locales'
 import { brandText } from '@/lib/siteBrand'
 
 export default function FekrtoMasterLanding() {
   const brand = useSiteBrand()
-  const { t, locale, dir } = useLanguage()
+  const { t, locale, dir, setLocale } = useLanguage()
   const localeName = getLocale(locale).nativeName
   const brandName = locale === 'ar' ? brand.ar : brand.en
   const localize = (value: string) => brandText(value, brand)
@@ -1103,7 +1103,7 @@ export default function FekrtoMasterLanding() {
           <div className="flex items-center gap-3">
             <BrandIcon size={32} className="rounded-lg" />
             <div>
-              <span className="font-bold text-white text-base">{brand.ar} {brand.en}</span>
+              <span className="font-bold text-white text-base">{brandName}</span>
               <span className="text-[10px] text-gray-500 block">{t('landing.footer.tagline')}</span>
             </div>
           </div>
@@ -1121,9 +1121,24 @@ export default function FekrtoMasterLanding() {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">
-          <span>{t('landing.footer.rights', { year: new Date().getFullYear(), brandAr: brand.ar, brandEn: brand.en })}</span>
+          <span>{t('landing.footer.rights', { year: new Date().getFullYear(), brand: brandName })}</span>
           <div className="flex items-center gap-2">
-            <span>{t('landing.footer.language', { lang: localeName })}</span>
+            <span className="flex items-center gap-2">
+              <span>{t('landing.footer.languageLabel')}</span>
+              {localeOptions().map(option => (
+                <button
+                  key={option.code}
+                  type="button"
+                  onClick={() => setLocale(option.code)}
+                  aria-pressed={option.code === locale}
+                  className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                    option.code === locale ? 'text-emerald-400 font-bold' : 'text-gray-500 hover:text-emerald-400'
+                  }`}
+                >
+                  {option.nativeName}
+                </button>
+              ))}
+            </span>
           </div>
         </div>
       </footer>
