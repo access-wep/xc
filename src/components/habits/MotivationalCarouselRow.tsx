@@ -19,6 +19,7 @@ import {
   Columns,
 } from 'lucide-react'
 import type { MotivationalContent } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 interface MotivationalCarouselRowProps {
   items: MotivationalContent[]
@@ -45,6 +46,7 @@ export function MotivationalCarouselRow({
   onOpenSettingsModal,
   onOpenArchiveModal,
 }: MotivationalCarouselRowProps) {
+  const brand = useSiteBrand()
   return (
     <div className="space-y-4">
       {/* Controls Bar */}
@@ -179,7 +181,7 @@ export function MotivationalCarouselRow({
           </div>
 
           <div className="pt-1 border-t border-white/10 text-[9px] text-gray-500 text-center">
-            فكرتو 2.0
+            {brand.ar} 2.0
           </div>
         </div>
       </div>
