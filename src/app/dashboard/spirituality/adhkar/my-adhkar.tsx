@@ -20,7 +20,7 @@ function Meter({ value, total, title }: { value: number; total: number; title: s
 }
 
 export default function MyAdhkar() {
-  const { state, ready, upsert, remove, count, undo } = useMyAdhkar()
+  const { state, ready, synced, upsert, remove, count, undo } = useMyAdhkar()
   const [openId, setOpenId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const today = dateKey()
@@ -60,7 +60,7 @@ export default function MyAdhkar() {
       <header className="ak-minehead">
         <div className="ak-minetitle">
           <span className="ak-mineicon"><Sparkles size={17} aria-hidden="true" /></span>
-          <div><h2 id="ak-mine-title">أذكاري</h2><p>أذكارك الخاصة بيك</p></div>
+          <div><h2 id="ak-mine-title">أذكاري</h2><p>{synced ? 'أذكارك الخاصة · محفوظة في حسابك' : 'أذكارك الخاصة بيك'}</p></div>
         </div>
         <button type="button" className="ak-mineadd" onClick={() => openForm()}><Plus size={14} aria-hidden="true" />ذكر جديد</button>
       </header>
@@ -125,7 +125,7 @@ export default function MyAdhkar() {
           <button type="button" className="ak-sheetclose" onClick={() => setDraft(null)} aria-label="إغلاق"><X size={16} aria-hidden="true" /></button>
         </header>
         <label className="ak-field"><span>الذكر</span>
-          <textarea rows={3} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="اكتب الذكر هنا…" required autoFocus />
+          <textarea rows={3} maxLength={1000} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder="اكتب الذكر هنا…" required autoFocus />
         </label>
         <div className="ak-field"><span>عدد المرات</span>
           <div className="ak-chips">
