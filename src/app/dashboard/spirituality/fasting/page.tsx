@@ -1,12 +1,11 @@
 'use client'
 
-import React, { useMemo } from 'react'
-import { Check, Minus, Plus, Sun } from 'lucide-react'
+import React, { useEffect, useMemo } from 'react'
+import { Minus, Plus, Sun } from 'lucide-react'
 import {
   addDays,
   dateKey,
   formatDateLong,
-  formatNumber,
   hijriMonthName,
   hijriParts,
   useStoredState,
@@ -14,37 +13,72 @@ import {
 } from '@/lib/spiritualityStore'
 
 type FastMark = 'done' | 'planned'
-type SunanId = 'rawatib' | 'qiyam' | 'witr'
+
+const RAWATIB = [
+  { id: 'beforeDhuhr', label: '٤ قبل الظهر', rakaat: 4 },
+  { id: 'afterDhuhr', label: '٢ بعد الظهر', rakaat: 2 },
+  { id: 'afterMaghrib', label: '٢ بعد المغرب', rakaat: 2 },
+  { id: 'afterIsha', label: '٢ بعد العشاء', rakaat: 2 },
+  { id: 'beforeFajr', label: '٢ قبل الفجر', rakaat: 2 },
+] as const
+
+const RAWATIB_TOTAL = RAWATIB.reduce((sum, item) => sum + item.rakaat, 0)
+
+const EXTRA = [
+  { id: 'qiyam', label: 'قيام الليل', hint: 'ركعتين أو أكتر' },
+  { id: 'witr', label: 'الوتر', hint: 'ختام صلاة الليل' },
+] as const
 
 interface FastingState {
   fasts: Record<string, FastMark>
   qada: number
   qadaTarget: number
-  sunan: Record<string, Partial<Record<SunanId, boolean>>>
+  sunan: Record<string, Record<string, boolean>>
 }
 
 const EMPTY: FastingState = { fasts: {}, qada: 0, qadaTarget: 30, sunan: {} }
 
-const SUNAN: { id: SunanId; label: string; hint: string }[] = [
-  { id: 'rawatib', label: 'السنن الرواتب', hint: '١٢ ركعة في اليوم' },
-  { id: 'qiyam', label: 'قيام الليل', hint: 'ركعتين أو أكتر' },
-  { id: 'witr', label: 'الوتر', hint: 'ختام صلاة الليل' },
-]
+const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const n = (value: number) => digits.format(value)
 
 export default function FastingPage() {
-  const [state, setState] = useStoredState<FastingState>('fasting', EMPTY)
+  const [state, setState, ready] = useStoredState<FastingState>('fasting', EMPTY)
   const today = dateKey()
   const todaySunan = state.sunan[today] ?? {}
+  const todayMark = state.fasts[today]
+
+  // ترحيل قديم: «السنن الرواتب» كانت مفتاح واحد، بقت خمس شرائح (١٢ ركعة)
+  useEffect(() => {
+    if (!ready) return
+    setState((current) => {
+      let changed = false
+      const sunan = { ...current.sunan }
+      Object.keys(sunan).forEach((key) => {
+        const day = sunan[key]
+        if (!day || !day.rawatib) return
+        const next = { ...day }
+        delete next.rawatib
+        RAWATIB.forEach((item) => {
+          next[item.id] = true
+        })
+        sunan[key] = next
+        changed = true
+      })
+      return changed ? { ...current, sunan } : current
+    })
+  }, [ready, setState])
+
+  const rakaatDone = RAWATIB.filter((item) => todaySunan[item.id]).reduce((sum, item) => sum + item.rakaat, 0)
 
   const whiteDays = useMemo(() => {
     const now = new Date()
     const hijri = hijriParts(now)
-    const result: string[] = []
+    const result: { key: string; day: number }[] = []
     for (let offset = -20; offset <= 40; offset += 1) {
       const date = addDays(now, offset)
       const parts = hijriParts(date)
       if (parts.month === hijri.month && parts.year === hijri.year && parts.day >= 13 && parts.day <= 15) {
-        result.push(dateKey(date))
+        result.push({ key: dateKey(date), day: parts.day })
       }
     }
     return result
@@ -57,33 +91,46 @@ export default function FastingPage() {
     return Array.from({ length: 7 }, (_, index) => {
       const date = addDays(start, index)
       const key = dateKey(date)
-      const weekday = date.getDay()
-      const hijri = hijriParts(date)
+      const log = state.sunan[key] ?? {}
+      const groups =
+        (RAWATIB.every((item) => log[item.id]) ? 1 : 0) + (log.qiyam ? 1 : 0) + (log.witr ? 1 : 0)
       return {
         key,
-        label: WEEKDAYS_SHORT[weekday],
-        recommended: weekday === 1 || weekday === 4 || (hijri.day >= 13 && hijri.day <= 15),
-        isWhite: hijri.day >= 13 && hijri.day <= 15,
+        label: WEEKDAYS_SHORT[date.getDay()],
         mark: state.fasts[key],
+        sunan: groups,
         isToday: key === today,
       }
     })
-  }, [state.fasts, today])
+  }, [state.fasts, state.sunan, today])
 
-  const monthName = hijriMonthName(hijriParts().month)
-  const todayMark = state.fasts[today]
+  const hijri = hijriParts()
+  const monthName = hijriMonthName(hijri.month)
+  const fastsDone = Object.values(state.fasts).filter((mark) => mark === 'done').length
+  const weekDone = week.filter((day) => day.mark === 'done').length
+  const extraDone = EXTRA.filter((item) => todaySunan[item.id]).length
 
-  const cycleFast = (key: string) => {
+  const setFast = (key: string, mark?: FastMark) => {
     setState((current) => {
       const fasts = { ...current.fasts }
-      if (fasts[key] === 'done') delete fasts[key]
-      else if (fasts[key] === 'planned') fasts[key] = 'done'
-      else fasts[key] = 'planned'
+      if (!mark) delete fasts[key]
+      else fasts[key] = mark
       return { ...current, fasts }
     })
   }
 
-  const toggleSunan = (id: SunanId) => {
+  const cycleFast = (key: string) => {
+    setState((current) => {
+      const fasts = { ...current.fasts }
+      const mark = current.fasts[key]
+      if (!mark) fasts[key] = 'planned'
+      else if (mark === 'planned') fasts[key] = 'done'
+      else delete fasts[key]
+      return { ...current, fasts }
+    })
+  }
+
+  const toggleSunan = (id: string) => {
     setState((current) => {
       const day = { ...(current.sunan[today] ?? {}) }
       if (day[id]) delete day[id]
@@ -99,197 +146,255 @@ export default function FastingPage() {
     }))
   }
 
-  const sunanDone = SUNAN.filter((item) => todaySunan[item.id]).length
-  const qadaPercent = state.qadaTarget ? (state.qada / state.qadaTarget) * 100 : 0
-  const fastsThisMonth = Object.values(state.fasts).filter((mark) => mark === 'done').length
+  const fastLabel = (mark?: FastMark) => (mark === 'done' ? 'صمت' : mark === 'planned' ? 'ناوي' : 'لسه')
+  const daysLabel = (count: number) => (count === 1 ? 'يوم' : 'أيام')
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-black text-white flex items-center gap-2 font-cairo">
-          <Sun className="w-6 h-6 text-cyan-400" />
+    <div className="pf4 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+
+      <header className="pf4-head">
+        <span className="pf4-eyebrow">
+          {hijri.day} {monthName} {hijri.year} هـ
+        </span>
+        <h1 className="pf4-title">
+          <Sun className="w-5 h-5 text-cyan-400" />
           <span>الصيام والسنن</span>
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1 font-cairo">
-          صيام النوافل والأيام البيض والقضاء والسنن اليومية
-        </p>
-      </div>
+      </header>
 
-      {/* Today fast */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold text-slate-300 font-cairo">صيام النهارده</p>
-            <p className="text-[11px] text-slate-500 mt-0.5 font-cairo">
-              {hijriParts().day} {monthName} {hijriParts().year} هـ
-            </p>
-          </div>
+      <section className="pf4-today">
+        <div className="pf4-line">
+          <span className="pf4-cap">صيام النهارده</span>
+          <span className="pf4-tag">{fastLabel(todayMark)}</span>
+        </div>
+        <div className="pf4-seg">
           <button
             type="button"
-            onClick={() => cycleFast(today)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors font-cairo ${
-              todayMark === 'done'
-                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
-                : todayMark === 'planned'
-                  ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                  : 'border-white/10 bg-slate-950/60 text-slate-300 hover:border-cyan-400/40'
-            }`}
+            onClick={() => setFast(today, 'done')}
+            className={todayMark === 'done' ? 'on' : ''}
+            aria-pressed={todayMark === 'done'}
           >
-            {todayMark === 'done' ? <Check className="w-3.5 h-3.5" /> : null}
-            {todayMark === 'done' ? 'صمت' : todayMark === 'planned' ? 'ناوي أصوم' : 'علّم صيام'}
+            صمت
+          </button>
+          <button
+            type="button"
+            onClick={() => setFast(today, 'planned')}
+            className={todayMark === 'planned' ? 'on' : ''}
+            aria-pressed={todayMark === 'planned'}
+          >
+            ناوي أصوم
+          </button>
+          <button
+            type="button"
+            onClick={() => setFast(today, undefined)}
+            className={!todayMark ? 'on' : ''}
+            aria-pressed={!todayMark}
+          >
+            لسه
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-slate-500 font-cairo">
-          إجمالي أيام الصيام المسجلة: {formatNumber(fastsThisMonth)}
-        </p>
-      </div>
+      </section>
 
-      {/* Week */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <p className="text-xs font-bold text-slate-300 font-cairo">أسبوع الصيام</p>
-        <div className="mt-2 grid grid-cols-7 gap-1">
+      <section className="pf4-sunan">
+        <div className="pf4-line">
+          <span className="pf4-cap">السنن الرواتب</span>
+          <span className="pf4-val">
+            {n(rakaatDone)} من {n(RAWATIB_TOTAL)} ركعة
+          </span>
+        </div>
+        <div className="pf4-chips">
+          {RAWATIB.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => toggleSunan(item.id)}
+              className={todaySunan[item.id] ? 'on' : ''}
+              aria-pressed={Boolean(todaySunan[item.id])}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <details className="pf4-det">
+        <summary>
+          <span>أسبوع الصيام</span>
+          <b>
+            {n(weekDone)} {daysLabel(weekDone)}
+          </b>
+        </summary>
+        <div className="pf4-week">
           {week.map((day) => (
             <button
               key={day.key}
               type="button"
               onClick={() => cycleFast(day.key)}
-              className={`rounded-xl border px-1 py-1.5 text-center transition-colors ${
-                day.mark === 'done'
-                  ? 'border-emerald-400/50 bg-emerald-500/15'
-                  : day.mark === 'planned'
-                    ? 'border-cyan-400/50 bg-cyan-500/10'
-                    : 'border-white/10 bg-slate-950/50'
-              } ${day.isToday ? 'ring-1 ring-cyan-400/40' : ''}`}
+              className={`pf4-wd ${day.mark ?? 'none'} ${day.isToday ? 'today' : ''}`}
+              aria-label={`${day.label} — ${fastLabel(day.mark)}`}
             >
-              <span className="block text-[10px] text-slate-400 font-cairo">{day.label}</span>
-              <span
-                className={`block mt-0.5 text-[11px] font-bold font-cairo ${
-                  day.mark === 'done' ? 'text-emerald-300' : day.mark === 'planned' ? 'text-cyan-300' : 'text-slate-500'
-                }`}
-              >
-                {day.mark === 'done' ? 'صمت' : day.mark === 'planned' ? 'ناوي' : day.recommended ? 'سُنة' : '—'}
+              <span>{day.label}</span>
+              <i className="pf4-fast" />
+              <div className="pf4-dots">
+                {[0, 1, 2].map((index) => (
+                  <b key={index} className={index < day.sunan ? 'on' : ''} />
+                ))}
+              </div>
+            </button>
+          ))}
+        </div>
+        <p className="pf4-hint">
+          إجمالي أيام الصيام المسجلة {n(fastsDone)} {daysLabel(fastsDone)}
+        </p>
+      </details>
+
+      <details className="pf4-det">
+        <summary>
+          <span>قيام الليل والوتر</span>
+          <b>{extraDone === EXTRA.length ? 'خلصت' : `${n(extraDone)} من ${n(EXTRA.length)}`}</b>
+        </summary>
+        <div className="pf4-rows">
+          {EXTRA.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => toggleSunan(item.id)}
+              className={`pf4-srow ${todaySunan[item.id] ? 'on' : ''}`}
+              aria-pressed={Boolean(todaySunan[item.id])}
+            >
+              <span className="pf4-box" />
+              <span className="pf4-txt">
+                <strong>{item.label}</strong>
+                <em>{item.hint}</em>
               </span>
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-500 font-cairo">
-          الاثنين والخميس والأيام البيض (١٣ • ١٤ • ١٥ هـ) — دوس على اليوم تعلمه
-        </p>
-      </div>
+      </details>
 
-      {/* Qada */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-300 font-cairo">قضاء الصيام</p>
-          <p className="text-[11px] text-slate-400 font-cairo">
-            {formatNumber(state.qada)} من {formatNumber(state.qadaTarget)} يوم
-          </p>
-        </div>
-        <div className="mt-2 h-1.5 rounded-full bg-slate-950/70 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
-            style={{ width: `${Math.min(100, qadaPercent)}%` }}
-          />
-        </div>
-        <div className="mt-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setQada(-1)}
-            disabled={state.qada === 0}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-slate-950/60 text-slate-200 hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40 transition-colors"
-          >
-            <Minus className="w-4 h-4" />
-          </button>
-          <span className="flex-1 text-center text-sm font-black text-white font-cairo">
-            {formatNumber(state.qada)} يوم متبقي
+      <details className="pf4-det">
+        <summary>
+          <span>قضاء الصيام</span>
+          <b>
+            {n(state.qada)} من {n(state.qadaTarget)}
+          </b>
+        </summary>
+        <section className="pf4-qada">
+          <span className="pf4-bar">
+            <i style={{ width: `${Math.min(100, (state.qada / Math.max(1, state.qadaTarget)) * 100)}%` }} />
           </span>
-          <button
-            type="button"
-            onClick={() => setQada(1)}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-cyan-500/30 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="mt-2 flex items-center justify-between">
-          <p className="text-[11px] text-slate-500 font-cairo">كل ما تقضي يوم زوّد العداد</p>
-          <button
-            type="button"
-            onClick={() => setState((current) => ({ ...current, qada: 0 }))}
-            className="text-[11px] text-slate-500 hover:text-cyan-300 transition-colors font-cairo"
-          >
-            صفّر
-          </button>
-        </div>
-      </div>
+          <div className="pf4-qline">
+            <button type="button" className="pf4-rnd accent" onClick={() => setQada(1)} aria-label="زيد يوم قضاء">
+              <Plus className="w-4 h-4" />
+            </button>
+            <p>
+              فاضل {n(Math.max(0, state.qadaTarget - state.qada))}{' '}
+              {daysLabel(Math.max(0, state.qadaTarget - state.qada))}
+            </p>
+            <button type="button" className="pf4-rnd" onClick={() => setQada(-1)} aria-label="قلل يوم قضاء">
+              <Minus className="w-4 h-4" />
+            </button>
+          </div>
+          {state.qada > 0 ? (
+            <button
+              type="button"
+              className="pf4-reset"
+              onClick={() => setState((current) => ({ ...current, qada: 0 }))}
+            >
+              صفّر
+            </button>
+          ) : null}
+        </section>
+      </details>
 
-      {/* Sunan */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
-          <p className="text-xs font-bold text-slate-300 font-cairo">سنن النهارده</p>
-          <span className="text-[11px] font-bold text-cyan-300 font-cairo">
-            {formatNumber(sunanDone)} من ٣
-          </span>
-        </div>
-        <div className="divide-y divide-white/10">
-          {SUNAN.map((item) => {
-            const done = Boolean(todaySunan[item.id])
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => toggleSunan(item.id)}
-                className="w-full flex items-center gap-3 px-4 py-3 text-right hover:bg-white/5 transition-colors"
-              >
-                <span
-                  className={`w-5 h-5 flex-shrink-0 rounded-md border flex items-center justify-center ${
-                    done ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-300' : 'border-white/20 text-transparent'
-                  }`}
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-white font-cairo">{item.label}</span>
-                  <span className="block text-[11px] text-slate-500 font-cairo">{item.hint}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* White days */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
-        <p className="text-xs font-bold text-slate-300 font-cairo">الأيام البيض الشهر ده</p>
-        <div className="mt-2 space-y-1.5">
+      <details className="pf4-det">
+        <summary>
+          <span>الأيام البيض</span>
+          <b>{whiteDays.length ? whiteDays.map((item) => n(item.day)).join(' · ') : '—'}</b>
+        </summary>
+        <div className="pf4-whites">
           {whiteDays.length === 0 ? (
-            <p className="text-[11px] text-slate-500 font-cairo">مش ظاهرة دلوقتي</p>
+            <p className="pf4-hint">مش ظاهرة دلوقتي</p>
           ) : (
-            whiteDays.map((key) => {
-              const date = new Date(`${key}T00:00:00`)
-              const mark = state.fasts[key]
+            whiteDays.map((item) => {
+              const mark = state.fasts[item.key]
               return (
-                <div key={key} className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-300 font-cairo">{formatDateLong(date)}</span>
+                <div key={item.key} className="pf4-wrow">
+                  <span>{formatDateLong(new Date(`${item.key}T00:00:00`))}</span>
                   <button
                     type="button"
-                    onClick={() => cycleFast(key)}
-                    className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold font-cairo ${
-                      mark === 'done'
-                        ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
-                        : mark === 'planned'
-                          ? 'border-cyan-400/50 bg-cyan-500/10 text-cyan-300'
-                          : 'border-white/10 bg-slate-950/60 text-slate-500'
-                    }`}
+                    onClick={() => cycleFast(item.key)}
+                    className={`pf4-wbtn ${mark ?? ''}`}
                   >
-                    {mark === 'done' ? 'صمت' : mark === 'planned' ? 'ناوي' : 'علّم'}
+                    {fastLabel(mark)}
                   </button>
                 </div>
               )
             })
           )}
         </div>
-      </div>
+      </details>
     </div>
   )
 }
+
+const CSS = `
+.pf4{--line:#22344e;--soft:#a9bcd6;--cyan:#67e8f9;--jade:#a7f3d0;--ink:#f8fafc;
+ color:var(--ink);font-family:'Cairo',system-ui,-apple-system,sans-serif}
+.pf4 *{box-sizing:border-box}
+.pf4 button{font-family:inherit;color:inherit;cursor:pointer}
+.pf4-head{margin-bottom:10px}
+.pf4-eyebrow{display:block;color:#b0e9fc;font-weight:700;font-size:11.5px;margin-bottom:2px}
+.pf4-title{display:flex;align-items:center;gap:8px;margin:0;font-size:26px;font-weight:800;line-height:1.34}
+.pf4-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pf4-cap{font-size:11.5px;font-weight:700;color:var(--soft)}
+.pf4-val{font-size:12px;font-weight:800;color:var(--cyan);white-space:nowrap}
+.pf4-tag{font-size:13px;font-weight:800;color:var(--cyan);border:1px solid #274e68;background:#0e2a3c;border-radius:7px;padding:4px 10px}
+.pf4-today{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0 12px}
+.pf4-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.pf4-seg button{min-height:44px;border-radius:10px;border:1px solid #2a4565;background:#0d1a2d;color:#bfd2e8;font-size:12px;font-weight:800}
+.pf4-seg button.on{border-color:#3f7f9c;background:#0f2c40;color:var(--cyan)}
+.pf4-sunan{padding:12px 0 8px;border-bottom:1px solid var(--line)}
+.pf4-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pf4-chips button{font-size:10.5px;font-weight:800;padding:7px 9px;border-radius:8px;border:1px solid #2a4565;background:#0d1a2d;color:#c3d6ec}
+.pf4-chips button.on{border-color:#2c6b52;background:#0f2a24;color:var(--jade)}
+.pf4-det{margin-top:2px;border-top:1px solid var(--line);padding-top:4px}
+.pf4-det:first-of-type{border-top:0}
+.pf4-det summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;font-size:13.5px;font-weight:800;list-style:none;cursor:pointer}
+.pf4-det summary::-webkit-details-marker{display:none}
+.pf4-det summary b{font-size:11.5px;font-weight:800;color:var(--cyan)}
+.pf4-det summary:after{content:'›';color:#8fa3bf;font-size:18px;line-height:1;transform:rotate(0deg)}
+.pf4-det[open] summary:after{content:'⌄'}
+.pf4-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding-bottom:10px}
+.pf4-wd{display:grid;justify-items:center;gap:3px;padding:6px 2px;border:1px solid transparent;border-radius:9px;background:none;font-size:9.5px;font-weight:700;color:#93a7c2}
+.pf4-wd.today{border-color:#3f7f9c;background:#0b1f31}
+.pf4-fast{width:100%;height:4px;border-radius:4px;background:#22344f;display:block}
+.pf4-wd.done .pf4-fast{background:linear-gradient(90deg,#34d399,#6ee7b7)}
+.pf4-wd.planned .pf4-fast{background:#3f7f9c}
+.pf4-dots{display:flex;gap:3px;height:6px;align-items:center}
+.pf4-dots b{width:4px;height:4px;border-radius:50%;background:#24374f;display:block}
+.pf4-dots b.on{background:var(--jade)}
+.pf4-hint{margin:2px 0 8px;font-size:11px;color:var(--soft);font-weight:600}
+.pf4-rows{display:grid;gap:2px;padding-bottom:6px}
+.pf4-srow{display:flex;align-items:center;gap:10px;min-height:44px;background:none;border:0;border-bottom:1px solid #1d2b41;text-align:start;padding:6px 0;width:100%}
+.pf4-box{width:22px;height:22px;flex:none;border-radius:7px;border:1px solid #2f4767;background:#0b1728}
+.pf4-srow.on .pf4-box{border-color:#2c6b52;background:#0f2a24;box-shadow:inset 0 0 0 4px #0f2a24,inset 0 0 0 8px #34d399}
+.pf4-txt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:1;min-width:0}
+.pf4-txt strong{font-size:13px;font-weight:800}
+.pf4-txt em{font-style:normal;font-size:10px;color:#9fb2cb;white-space:nowrap}
+.pf4-qada{padding-bottom:10px}
+.pf4-bar{position:relative;display:block;height:6px;border-radius:8px;background:#22344f;overflow:hidden;margin-top:4px}
+.pf4-bar i{position:absolute;top:0;right:0;height:100%;border-radius:8px;background:linear-gradient(270deg,#67e8f9,#6366f1)}
+.pf4-qline{display:flex;align-items:center;gap:10px;margin-top:9px}
+.pf4-qline p{flex:1;text-align:center;margin:0;font-size:11px;color:var(--soft);font-weight:600}
+.pf4-rnd{width:42px;height:42px;flex:none;border-radius:12px;border:1px solid #2a4565;background:#0d1a2d;color:#c3d6ec;font-size:17px;font-weight:800;display:grid;place-items:center}
+.pf4-rnd.accent{border-color:#3f7f9c;background:#0f2c40;color:var(--cyan)}
+.pf4-reset{display:block;margin:2px 0 0 auto;background:none;border:0;font-size:10.5px;color:#7e93b0;font-weight:700;padding:4px 2px}
+.pf4-whites{padding-bottom:8px}
+.pf4-wrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;border-bottom:1px solid #1d2b41}
+.pf4-wrow span{font-size:11.5px;color:#c3d6ec;font-weight:600}
+.pf4-wbtn{font-size:10.5px;font-weight:800;padding:6px 10px;border-radius:8px;border:1px solid #2a4565;background:#0d1a2d;color:#c3d6ec;white-space:nowrap}
+.pf4-wbtn.planned{border-color:#3f7f9c;background:#0f2c40;color:var(--cyan)}
+.pf4-wbtn.done{border-color:#2c6b52;background:#0f2a24;color:var(--jade)}
+`
