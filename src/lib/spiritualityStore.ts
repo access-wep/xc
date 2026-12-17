@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useAccountSpirituality } from './spiritualitySync'
+import type { Collection } from './spiritualityRecords'
 
 const PREFIX = 'fekrto-spiritual-'
 
@@ -28,22 +29,8 @@ export function writeStore<T>(name: string, value: T) {
   }
 }
 
-export function useStoredState<T>(name: string, initial: T) {
-  const initialRef = useRef(initial)
-  const [value, setValue] = useState<T>(initial)
-  const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    setValue(readStore(name, initialRef.current))
-    setReady(true)
-  }, [name])
-
-  useEffect(() => {
-    if (!ready) return
-    writeStore(name, value)
-  }, [name, ready, value])
-
-  return [value, setValue, ready] as const
+export function useStoredState<T>(name: Collection, initial: T) {
+  return useAccountSpirituality(name, initial)
 }
 
 export function dateKey(date: Date = new Date()): string {
