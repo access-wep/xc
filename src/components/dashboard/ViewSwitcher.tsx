@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { Calendar, ChevronRight, ChevronLeft, CalendarDays, LayoutGrid, RotateCcw } from 'lucide-react'
 
 export type ViewMode = 'daily' | 'weekly' | 'monthly'
@@ -20,13 +21,9 @@ export function ViewSwitcher({
   onDateChange,
   onTodayClick,
 }: ViewSwitcherProps) {
+  const { fmtDate } = useDateFormat()
   // Format localized Arabic date
-  const formattedDate = new Intl.DateTimeFormat('ar-SA', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(currentDate)
+  const formattedDate = fmtDate(currentDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   const handlePrev = () => {
     const next = new Date(currentDate)

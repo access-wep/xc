@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Select, Badge, Modal } from '@/components/ui'
 import {
@@ -59,6 +60,7 @@ const DEFAULT_PRO_LIMITS: PlanFeatureLimits = {
 }
 
 export default function AdminSubscriptionsManagementPage() {
+  const { fmtDate } = useDateFormat()
   const brand = useSiteBrand()
   const supabase = createClient()
 
@@ -894,7 +896,7 @@ export default function AdminSubscriptionsManagementPage() {
                       {s.amount_paid} ر.س ({s.is_yearly ? 'سنوي' : 'شهري'})
                     </td>
                     <td className="py-3 px-3 text-gray-500">
-                      {new Date(s.end_date).toLocaleDateString('ar-SA')}
+                      {fmtDate(new Date(s.end_date))}
                     </td>
                     <td className="py-3 px-3">
                       <Badge variant={s.status === 'active' ? 'success' : 'outline'}>

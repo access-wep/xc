@@ -5,6 +5,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { SiteBrandProvider } from "@/contexts/SiteBrandContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { getSiteConfig } from "@/lib/siteBrand.server";
 import { resolveRequestLocale } from "@/lib/locale.server";
 import { getDirection, getLocale } from "@/locales";
@@ -78,7 +79,9 @@ export default async function RootLayout({
             <AuthProvider>
               <LanguageProvider initialLocale={locale}>
                 <ThemeProvider>
-                  {children}
+                  <DateFormatProvider>
+                    {children}
+                  </DateFormatProvider>
                 </ThemeProvider>
               </LanguageProvider>
             </AuthProvider>

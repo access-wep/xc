@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { CurrencySelector } from '@/components/CurrencySelector'
@@ -12,16 +13,12 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuClick, title }: HeaderProps) {
+  const { fmtDate } = useDateFormat()
   const { t } = useLanguage()
   const { profile, user } = useAuth()
 
   // Arabic formatted current date
-  const todayArabic = new Intl.DateTimeFormat('ar-SA', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date())
+  const todayArabic = fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <header className="h-16 bg-slate-950/60 backdrop-blur-2xl border-b border-white/10 sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between">

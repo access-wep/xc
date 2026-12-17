@@ -8,6 +8,8 @@ import { Card } from '@/components/ui'
 import { CheckCircle2, Globe, Laptop, UserRound } from 'lucide-react'
 import { AppearanceSection } from '@/components/settings/AppearanceSection'
 import { NotificationSection } from '@/components/settings/NotificationSection'
+import { TimeSection } from '@/components/settings/TimeSection'
+import { AccountSection } from '@/components/settings/AccountSection'
 
 export function LanguageSection() {
   const { locale, setLocale, t, savedOnAccount } = useLanguage()
@@ -79,33 +81,13 @@ export function LanguageSection() {
 /** The settings page layout: one card per section, with the sections still to come marked. */
 export function SettingsSections() {
   const { t } = useLanguage()
-  const upcoming = [
-    { key: 'time', icon: '🕒' },
-    { key: 'account', icon: '👤' },
-  ] as const
-
   return (
     <div className="space-y-4">
       <LanguageSection />
       <AppearanceSection />
       <NotificationSection />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {upcoming.map(section => (
-          <Card key={section.key} className="p-5 opacity-70">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                {t(`settings.${section.key}.title`)}
-              </h3>
-              <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 px-2 py-0.5">
-                {t('common.soon')}
-              </span>
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {t(`settings.${section.key}.desc`)}
-            </p>
-          </Card>
-        ))}
-      </div>
+      <TimeSection />
+      <AccountSection />
     </div>
   )
 }

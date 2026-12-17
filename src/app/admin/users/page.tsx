@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Badge, Modal } from '@/components/ui'
 import {
@@ -107,6 +108,7 @@ function PermissionSwitch({
 }
 
 export default function AdminUsersPage() {
+  const { fmtDate } = useDateFormat()
   const brand = useSiteBrand()
   const supabase = createClient()
 
@@ -558,7 +560,7 @@ export default function AdminUsersPage() {
               <div className="flex items-center justify-between py-2">
                 <span className="text-gray-500">تاريخ التسجيل</span>
                 <span className="font-bold text-gray-900 dark:text-white">
-                  {new Date(selectedUser.created_at).toLocaleDateString('ar-EG')}
+                  {fmtDate(new Date(selectedUser.created_at))}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2">

@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import type { StreakStats } from '@/lib/productivity'
 import { Flame, Check, Sparkles, Award, TrendingUp } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
@@ -11,8 +12,9 @@ interface StreakCalendarViewProps {
 }
 
 export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCalendarViewProps) {
+  const { fmtMonthYear } = useDateFormat()
   const brand = useSiteBrand()
-  const monthNameArabic = new Intl.DateTimeFormat('ar-SA', { month: 'long', year: 'numeric' }).format(currentDate)
+  const monthNameArabic = fmtMonthYear(currentDate)
 
   return (
     <div className="space-y-6">

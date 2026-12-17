@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Badge, Button } from '@/components/ui'
 import {
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 
 export default function AdminAnalyticsPage() {
+  const { fmtDate } = useDateFormat()
   const supabase = createClient()
   const [stats, setStats] = useState({
     totalUsers: 0,
@@ -205,7 +207,7 @@ export default function AdminAnalyticsPage() {
                 className="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs"
               >
                 <span className="text-[11px] text-gray-400">
-                  {new Date(habit.created_at).toLocaleDateString('ar-SA')}
+                  {fmtDate(new Date(habit.created_at))}
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-gray-800 dark:text-gray-200">
