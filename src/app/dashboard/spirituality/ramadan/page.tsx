@@ -2,12 +2,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Link2, Minus, Plus } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Link2, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { chapters } from '../adhkar/adhkar-data'
 import { dateKey, useStoredState } from '@/lib/spiritualityStore'
 import { useWirds } from '@/lib/wirdsStore'
 import { usePrayerPlace, usePrayerTimings } from '@/lib/prayerLocation'
-import { ramadanDays, ramadanHijriYear, ramadanStart, useRamadanLog } from '@/lib/ramadanStore'
+import { ramadanDays, ramadanHijriYear, ramadanStart, useRamadanLog, useRamadanTasks } from '@/lib/ramadanStore'
 
 type FastMark = 'done' | 'planned'
 
@@ -75,6 +75,7 @@ export default function RamadanPage() {
   const wirds = useWirds()
   const { entry: dayLog, patch: patchDay, ready: logReady } = useRamadanLog()
   const { place } = usePrayerPlace()
+  const { tasks: allTasks, tasksOn, addTask, updateTask, removeTask, ready: tasksReady } = useRamadanTasks()
 
   const start = useMemo(() => ramadanStart(), [])
   const days = useMemo(() => ramadanDays(start), [start])
@@ -92,11 +93,13 @@ export default function RamadanPage() {
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const [amountDraft, setAmountDraft] = useState('')
   const [addingAmount, setAddingAmount] = useState(false)
+  const [taskDraft, setTaskDraft] = useState<{ id: string | null; title: string; time: string } | null>(null)
 
   useEffect(() => {
     setNoteDraft(null)
     setAmountDraft('')
     setAddingAmount(false)
+    setTaskDraft(null)
   }, [key])
 
   const activeWird = useMemo(() => {
@@ -216,8 +219,20 @@ export default function RamadanPage() {
     sunan: sunanRakaat >= SUNAN_TOTAL,
   }
 
-  const doneCount = Object.values(flags).filter(Boolean).length
-  const ready = fastingReady && charityReady && countsReady && wirds.ready && logReady
+  const dayTasks = tasksOn(key)
+  const tasksDone = dayTasks.filter((task) => task.done).length
+  const dayTotal = ITEM_TOTAL + dayTasks.length
+  const doneCount = Object.values(flags).filter(Boolean).length + tasksDone
+
+  const minutesOf = (value?: string | null) => {
+    if (!value) return 0
+    const [hour, minute] = value.split(':')
+    const hours = Number(hour)
+    const mins = Number(minute)
+    if (!Number.isFinite(hours) || !Number.isFinite(mins)) return 0
+    return hours * 60 + mins
+  }
+  const ready = fastingReady && charityReady && countsReady && wirds.ready && logReady && tasksReady
 
   const dayDoneOn = (dayKey: string) => {
     const dayFast = fasting.fasts[dayKey] === 'done'
@@ -230,15 +245,17 @@ export default function RamadanPage() {
     return { fast: dayFast, tarawih: dayTarawih, adhkar: dayMorning && dayEvening, wird: dayWird, charity: dayCharity, sunan: daySunan }
   }
 
+  const monthTotal = MONTH_TOTAL + allTasks.length
   const monthDone = useMemo(() => {
     let total = 0
     days.forEach((day) => {
       const dayFlags = dayDoneOn(day.key)
       total += Object.values(dayFlags).filter(Boolean).length
+      total += allTasks.filter((task) => task.day === day.key && task.done).length
     })
     return total
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days, fasting, charity, counts, activeWird, dayLog])
+  }, [days, fasting, charity, counts, activeWird, dayLog, allTasks])
 
   const monthRowCount = (groupIndex: number) => {
     const group = GROUPS[groupIndex]
@@ -259,6 +276,7 @@ export default function RamadanPage() {
   const chipOff = 'border-white/10 bg-slate-950/60 text-slate-400 hover:border-white/25'
 
   const stepButton = 'flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-slate-950/60 text-cyan-200 hover:border-cyan-400/40'
+  const iconButton = 'flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-slate-950/60 text-slate-300 hover:border-cyan-400/40 hover:text-cyan-200'
 
   const items = [
     {
@@ -386,6 +404,50 @@ export default function RamadanPage() {
     },
   ]
 
+  const rows = [
+    ...items.map((item) => ({
+      id: item.id,
+      kind: 'spiritual' as const,
+      label: item.label,
+      detail: item.detail,
+      time: item.time,
+      minutes: minutesOf(item.time),
+      done: flags[item.id],
+      control: item.control,
+      onToggle: null as null | (() => void),
+    })),
+    ...dayTasks.map((task) => ({
+      id: `task-${task.id}`,
+      kind: 'task' as const,
+      label: task.title,
+      detail: task.time ? '' : 'من غير وقت',
+      time: task.time ?? undefined,
+      minutes: task.time ? minutesOf(task.time) : 24 * 60 + 1,
+      done: task.done,
+      control: (
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setTaskDraft({ id: task.id, title: task.title, time: task.time ?? '' })}
+            aria-label={`تعديل ${task.title}`}
+            className={iconButton}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => removeTask(task.id)}
+            aria-label={`حذف ${task.title}`}
+            className={iconButton}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ),
+      onToggle: () => updateTask(task.id, { done: !task.done }),
+    })),
+  ].sort((a, b) => a.minutes - b.minutes)
+
   return (
     <div className="mx-auto max-w-3xl space-y-3 pb-16 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3">
@@ -460,13 +522,13 @@ export default function RamadanPage() {
                 </button>
               </div>
               <p className="text-[12.5px] font-black text-cyan-300 font-cairo">
-                {n(doneCount)} من {n(ITEM_TOTAL)} · {n(percent(doneCount, ITEM_TOTAL))}%
+                {n(doneCount)} من {n(dayTotal)} · {n(percent(doneCount, dayTotal))}%
               </p>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-950/70">
               <div
                 className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
-                style={{ width: `${percent(doneCount, ITEM_TOTAL)}%` }}
+                style={{ width: `${percent(doneCount, dayTotal)}%` }}
               />
             </div>
           </section>
@@ -499,25 +561,97 @@ export default function RamadanPage() {
           </div>
 
           <section className={`${rowStyle} divide-y divide-white/5`}>
-            {items.map((item) => (
-              <div key={item.id} className="flex items-center gap-2.5 px-3 py-2.5">
+            {rows.map((row) => (
+              <div key={row.id} className="flex items-center gap-2.5 px-3 py-2.5">
                 <div className="w-9 shrink-0 text-center">
                   <p dir="ltr" className="text-[10px] font-bold text-cyan-300 font-cairo">
-                    {clock(item.time)}
+                    {clock(row.time)}
                   </p>
-                  <span
-                    className={`mx-auto mt-1 block h-2.5 w-2.5 rounded-full border ${
-                      flags[item.id] ? 'border-emerald-400 bg-emerald-400' : 'border-white/20 bg-slate-950'
-                    }`}
-                  />
+                  {row.onToggle ? (
+                    <button
+                      type="button"
+                      onClick={row.onToggle}
+                      aria-pressed={row.done}
+                      aria-label={`تعليم ${row.label}`}
+                      className={`mx-auto mt-1 block h-3 w-3 rounded-full border transition-colors ${
+                        row.done ? 'border-emerald-400 bg-emerald-400' : 'border-white/25 bg-slate-950 hover:border-emerald-400/60'
+                      }`}
+                    />
+                  ) : (
+                    <span
+                      className={`mx-auto mt-1 block h-2.5 w-2.5 rounded-full border ${
+                        row.done ? 'border-emerald-400 bg-emerald-400' : 'border-white/20 bg-slate-950'
+                      }`}
+                    />
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-bold text-white font-cairo">{item.label}</p>
-                  <p className="mt-0.5 text-[10.5px] font-cairo text-slate-400">{item.detail}</p>
+                  <p className="text-[13px] font-bold text-white font-cairo">
+                    {row.label}
+                    {row.kind === 'task' && (
+                      <span className="ms-1.5 inline-flex items-center rounded-md border border-violet-400/40 bg-violet-500/10 px-1.5 py-[1px] align-middle text-[9px] font-extrabold text-violet-200 font-cairo">
+                        مهمة
+                      </span>
+                    )}
+                  </p>
+                  {row.detail ? (
+                    <p className="mt-0.5 text-[10.5px] font-cairo text-slate-400">{row.detail}</p>
+                  ) : null}
                 </div>
-                <div className="shrink-0">{item.control}</div>
+                <div className="shrink-0">{row.control}</div>
               </div>
             ))}
+            {taskDraft ? (
+              <div className="flex items-center gap-1.5 px-3 py-2.5">
+                <input
+                  value={taskDraft.title}
+                  onChange={(event) => setTaskDraft((current) => (current ? { ...current, title: event.target.value } : current))}
+                  placeholder="اسم المهمة"
+                  aria-label="اسم المهمة"
+                  className="h-8 min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950/70 px-2.5 text-[11.5px] font-cairo text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none"
+                />
+                <input
+                  value={taskDraft.time}
+                  onChange={(event) => setTaskDraft((current) => (current ? { ...current, time: event.target.value } : current))}
+                  type="time"
+                  aria-label="وقت المهمة (اختياري)"
+                  className="h-8 w-[92px] shrink-0 rounded-lg border border-white/15 bg-slate-950/70 px-1.5 text-[11px] font-cairo text-cyan-200 focus:border-cyan-400/50 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!taskDraft.title.trim()) return
+                    if (taskDraft.id) {
+                      updateTask(taskDraft.id, { title: taskDraft.title.trim(), time: taskDraft.time || null })
+                    } else {
+                      addTask(key, taskDraft.title, taskDraft.time || null)
+                    }
+                    setTaskDraft(null)
+                  }}
+                  className="h-8 shrink-0 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 text-[11px] font-extrabold text-emerald-200 font-cairo"
+                >
+                  حفظ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskDraft(null)}
+                  aria-label="إلغاء"
+                  className="h-8 shrink-0 rounded-lg border border-white/10 bg-slate-950/60 px-2 text-[11px] font-bold text-slate-400 font-cairo"
+                >
+                  إلغاء
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => setTaskDraft({ id: null, title: '', time: '' })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-dashed border-cyan-400/30 bg-cyan-500/5 px-3 py-1.5 text-[11px] font-extrabold text-cyan-200 font-cairo hover:border-cyan-400/60"
+                >
+                  <Plus className="h-3.5 w-3.5" /> مهمة
+                </button>
+              </div>
+            )}
           </section>
 
           <section className={`${rowStyle} p-3`}>
@@ -546,13 +680,13 @@ export default function RamadanPage() {
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-bold text-slate-400 font-cairo">الشهر</p>
               <p className="text-[12.5px] font-black text-cyan-300 font-cairo">
-                {n(monthDone)} من {n(MONTH_TOTAL)} · {n(percent(monthDone, MONTH_TOTAL))}%
+                {n(monthDone)} من {n(monthTotal)} · {n(percent(monthDone, monthTotal))}%
               </p>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-950/70">
               <div
                 className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
-                style={{ width: `${percent(monthDone, MONTH_TOTAL)}%` }}
+                style={{ width: `${percent(monthDone, monthTotal)}%` }}
               />
             </div>
           </section>
