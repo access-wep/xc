@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { adminPermissionForPath } from '@/lib/adminPermissions'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -66,6 +67,30 @@ export async function updateSession(request: NextRequest) {
           const redirectRes = NextResponse.redirect(dashUrl)
           supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c.name, c.value, c))
           return redirectRes
+        }
+
+        // المشرف العادي: كل قسم في اللوحة ليه صلاحية، والمتحقق هنا في السيرفر
+        if (profile?.role === 'admin') {
+          const requiredPermission = adminPermissionForPath(pathname)
+          if (requiredPermission) {
+            const { data: permissionsRow } = await supabase
+              .from('admin_permissions')
+              .select('permissions')
+              .eq('user_id', user.id)
+              .maybeSingle()
+
+            const granted = Array.isArray(permissionsRow?.permissions)
+              ? (permissionsRow?.permissions as string[])
+              : []
+
+            if (!granted.includes(requiredPermission)) {
+              const deniedUrl = new URL('/admin', request.url)
+              deniedUrl.searchParams.set('denied', requiredPermission)
+              const redirectRes = NextResponse.redirect(deniedUrl)
+              supabaseResponse.cookies.getAll().forEach((c) => redirectRes.cookies.set(c.name, c.value, c))
+              return redirectRes
+            }
+          }
         }
       }
 
