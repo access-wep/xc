@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { QURAN_PAGES_TOTAL } from './quran'
 import {
   WEEKDAYS_SHORT,
@@ -13,26 +13,10 @@ import {
   writeStore,
 } from './spiritualityStore'
 
-export interface Wird {
-  id: string
-  name: string
-  fromPage: number
-  toPage: number
-  pagesPerDay: number
-  reminderOn: boolean
-  reminderTime: string
-  days: boolean[]
-  startDate: string
-  log: Record<string, number>
-}
+import { useAccountSpirituality } from './spiritualitySync'
+import type { Wird, WirdsState } from './spiritualityRecords'
+export type { Wird, WirdsState } from './spiritualityRecords'
 
-export interface WirdsState {
-  items: Wird[]
-  activeId: string | null
-}
-
-const STORAGE = 'wirds'
-const LEGACY_STORAGE = 'wird'
 const REMINDER_STORAGE = 'wird-reminders'
 const EMPTY: WirdsState = { items: [], activeId: null }
 
@@ -119,39 +103,8 @@ export function wirdTimeLabel(wird: Wird) {
   return formatTime(wird.reminderTime)
 }
 
-function migrateLegacy(state: WirdsState): WirdsState {
-  if (state.items.length > 0) return state
-  const legacy = readStore<{
-    planDays?: number
-    startDate?: string
-    log?: Record<string, number>
-  } | null>(LEGACY_STORAGE, null)
-  if (!legacy || !legacy.log) return state
-  const planDays = Number(legacy.planDays) || 30
-  const item = makeWird({
-    name: 'ورد الفجر',
-    fromPage: 1,
-    toPage: QURAN_PAGES_TOTAL,
-    pagesPerDay: Math.ceil(QURAN_PAGES_TOTAL / planDays),
-    startDate: legacy.startDate || dateKey(),
-    log: legacy.log,
-  })
-  return { items: [item], activeId: item.id }
-}
-
 export function useWirds() {
-  const [state, setState] = useState<WirdsState>(EMPTY)
-  const [ready, setReady] = useState(false)
-
-  useEffect(() => {
-    setState(migrateLegacy(readStore<WirdsState>(STORAGE, EMPTY)))
-    setReady(true)
-  }, [])
-
-  useEffect(() => {
-    if (!ready) return
-    writeStore(STORAGE, state)
-  }, [state, ready])
+  const [state, setState, ready] = useAccountSpirituality('wirds', EMPTY)
 
   const upsert = useCallback((wird: Wird) => {
     setState((current) => {
@@ -161,14 +114,14 @@ export function useWirds() {
         : [...current.items, wird]
       return { items, activeId: wird.id }
     })
-  }, [])
+  }, [setState])
 
   const remove = useCallback((id: string) => {
     setState((current) => {
       const items = current.items.filter((item) => item.id !== id)
       return { items, activeId: items[0]?.id ?? null }
     })
-  }, [])
+  }, [setState])
 
   const logPages = useCallback((id: string, pages: number) => {
     const key = dateKey()
@@ -183,7 +136,7 @@ export function useWirds() {
         return { ...item, log }
       }),
     }))
-  }, [])
+  }, [setState])
 
   return { state, ready, upsert, remove, logPages }
 }
