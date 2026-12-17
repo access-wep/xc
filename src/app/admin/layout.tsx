@@ -27,12 +27,14 @@ import {
   Image as ImageIcon,
   BarChart3,
 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const brand = useSiteBrand()
   const pathname = usePathname()
   const router = useRouter()
   const { user, profile, isAdmin, isLoading, signOut } = useAuth()
@@ -132,7 +134,7 @@ export default function AdminLayout({
               <Shield className="w-5 h-5 font-bold" />
             </div>
             <div>
-              <span className="font-bold text-base text-white">إدارة فكرتو</span>
+              <span className="font-bold text-base text-white">إدارة {brand.ar}</span>
               <span className="block text-[10px] text-amber-400 font-medium">لوحة التحكم المركزية</span>
             </div>
           </div>
