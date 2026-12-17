@@ -1,7 +1,9 @@
+import { getSiteBrand } from '@/lib/siteBrand.server'
 import { LegalPageViewer } from '@/components/legal/LegalPageViewer'
 
-export const metadata = {
-  title: 'سياسة الخصوصية | فكرتو',
+export async function generateMetadata() {
+  const brand = await getSiteBrand()
+  return { title: `سياسة الخصوصية | ${brand.ar}` }
 }
 
 export default function PrivacyPage() {
