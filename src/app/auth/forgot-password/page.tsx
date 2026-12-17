@@ -2,6 +2,7 @@
 
 import { BrandIcon } from '@/components/BrandIcon'
 
+import { useLanguage } from '@/contexts/LanguageContext'
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -10,6 +11,7 @@ import { Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function ForgotPasswordPage() {
+  const { t } = useLanguage()
   const brand = useSiteBrand()
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -31,7 +33,7 @@ export default function ForgotPasswordPage() {
       if (resetError) throw resetError
       setIsSent(true)
     } catch (err: any) {
-      setError(err.message || 'حدث خطأ أثناء إرسال رابط الاستعادة.')
+      setError(err.message || t('auth.forgot.error'))
     } finally {
       setIsLoading(false)
     }
@@ -46,12 +48,8 @@ export default function ForgotPasswordPage() {
             {brand.ar}
           </span>
         </Link>
-        <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          استعادة كلمة المرور
-        </h2>
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          أدخل بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور
-        </p>
+        <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">{t('auth.forgot.title')}</h2>
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('auth.forgot.subtitle')}</p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
@@ -61,18 +59,12 @@ export default function ForgotPasswordPage() {
               <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-                تم إرسال رابط الاستعادة!
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-                يرجى تفقد بريدك الإلكتروني والنقر على الرابط المرسل لإعادة تعيين كلمة المرور الخاصة بك.
-              </p>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('auth.forgot.sentTitle')}</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">{t('auth.forgot.sentDesc')}</p>
               <Link
                 href="/auth/login"
                 className="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors"
-              >
-                العودة لتسجيل الدخول
-              </Link>
+              >{t('auth.forgot.back')}</Link>
             </div>
           ) : (
             <form onSubmit={handleReset} className="space-y-4">
@@ -84,7 +76,7 @@ export default function ForgotPasswordPage() {
               )}
 
               <Input
-                label="البريد الإلكتروني"
+                label={t("auth.email")}
                 type="email"
                 required
                 value={email}
@@ -99,17 +91,13 @@ export default function ForgotPasswordPage() {
                 fullWidth
                 size="lg"
                 isLoading={isLoading}
-              >
-                إرسال رابط الاستعادة
-              </Button>
+              >{t('auth.forgot.submit')}</Button>
 
               <div className="text-center pt-2">
                 <Link
                   href="/auth/login"
                   className="text-sm text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
-                >
-                  تذكرت كلمة المرور؟ تسجيل الدخول
-                </Link>
+                >{t('auth.forgot.remember')}</Link>
               </div>
             </form>
           )}
@@ -121,7 +109,7 @@ export default function ForgotPasswordPage() {
             className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>العودة إلى الصفحة الرئيسية</span>
+            <span>{t('auth.backHome')}</span>
           </Link>
         </div>
       </div>

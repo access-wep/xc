@@ -2,6 +2,7 @@
 
 import { BrandIcon } from '@/components/BrandIcon'
 
+import { useLanguage } from '@/contexts/LanguageContext'
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -11,6 +12,7 @@ import { Mail, Lock, User, Phone, Calendar, AlertCircle, CheckCircle, ArrowRight
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function RegisterPage() {
+  const { t, dir } = useLanguage()
   const brand = useSiteBrand()
   const router = useRouter()
   const [fullName, setFullName] = useState('')
@@ -33,27 +35,27 @@ export default function RegisterPage() {
 
     // Age validation: strictly 18 and older
     if (!age || Number(age) < 18) {
-      setError(`عذرًا، يجب أن يكون عمرك 18 عامًا على الأقل للتسجيل في منصة ${brand.ar}.`)
+      setError(t('auth.register.ageError', { brand: brand.ar }))
       return
     }
 
     if (Number(age) > 120) {
-      setError('يرجى إدخال عمر صحيح.')
+      setError(t('auth.register.ageInvalid'))
       return
     }
 
     if (password.length < 8) {
-      setError('يجب أن تتكون كلمة المرور من 8 أحرف أو أرقام على الأقل.')
+      setError(t('auth.register.passwordShort'))
       return
     }
 
     if (password !== confirmPassword) {
-      setError('كلمة المرور وتأكيد كلمة المرور غير متطابقين.')
+      setError(t('auth.register.passwordMismatch'))
       return
     }
 
     if (!agreeTerms) {
-      setError('يجب الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.')
+      setError(t('auth.register.termsRequired'))
       return
     }
 
@@ -75,7 +77,7 @@ export default function RegisterPage() {
 
       if (signUpError) {
         if (signUpError.message.includes('User already registered')) {
-          throw new Error('هذا البريد الإلكتروني مسجل بالفعل. يرجى تسجيل الدخول.')
+          throw new Error(t('auth.register.emailTaken'))
         }
         throw new Error(signUpError.message)
       }
@@ -90,7 +92,7 @@ export default function RegisterPage() {
         }
       }
     } catch (err: any) {
-      setError(err.message || 'حدث خطأ أثناء إنشاء الحساب.')
+      setError(err.message || t('auth.register.error'))
     } finally {
       setIsLoading(false)
     }
@@ -108,13 +110,13 @@ export default function RegisterPage() {
       })
       if (oauthError) throw oauthError
     } catch (err: any) {
-      setError(err.message || 'تعذر التسجيل بواسطة Google')
+      setError(err.message || t('auth.register.googleError'))
       setIsGoogleLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#020617] text-white relative overflow-hidden font-cairo rtl selection:bg-emerald-500 selection:text-slate-950">
+    <div className={`min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#020617] text-white relative overflow-hidden font-cairo ${dir === 'rtl' ? 'rtl' : 'ltr'} selection:bg-emerald-500 selection:text-slate-950`}>
       {/* Background Cosmic Deep Space Glow */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-1/4 -right-20 w-96 h-96 bg-emerald-600/15 rounded-full blur-[130px] animate-pulse" />
@@ -129,15 +131,13 @@ export default function RegisterPage() {
             <BrandIcon size={40} className="rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform" />
             <span className="text-2xl font-black text-white">{brand.ar} {brand.en}</span>
           </Link>
-          <h2 className="text-2xl font-black text-white">إنشاء حساب جديد</h2>
+          <h2 className="text-2xl font-black text-white">{t('auth.register.title')}</h2>
           <p className="text-xs text-gray-400">
-            لديك حساب بالفعل؟{' '}
+            {t('auth.register.haveAccount')}{' '}
             <Link
               href="/auth/login"
               className="font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
-            >
-              تسجيل الدخول هنا
-            </Link>
+            >{t('auth.register.loginLink')}</Link>
           </p>
         </div>
 
@@ -146,17 +146,15 @@ export default function RegisterPage() {
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto shadow-[0_0_20px_rgba(16,185,129,0.4)]">
               <CheckCircle className="w-8 h-8 stroke-[2.5]" />
             </div>
-            <h3 className="text-xl font-black text-white">تم إنشاء الحساب بنجاح!</h3>
+            <h3 className="text-xl font-black text-white">{t('auth.register.successTitle')}</h3>
             <p className="text-xs text-gray-300 max-w-sm mx-auto leading-relaxed">
-              أهلاً بك في {brand.ar}. إذا تطلب تفعيل الحساب بريداً إلكترونياً، يرجى فحص صندوق الوارد لتأكيد حسابك.
+              {t('auth.register.successDesc', { brand: brand.ar })}
             </p>
             <div className="pt-2">
               <Link
                 href="/auth/login"
                 className="inline-flex items-center justify-center px-8 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-xs shadow-lg"
-              >
-                المتابعة إلى تسجيل الدخول
-              </Link>
+              >{t('auth.register.successCta')}</Link>
             </div>
           </div>
         ) : (
@@ -193,7 +191,7 @@ export default function RegisterPage() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              <span>{isGoogleLoading ? 'جاري التحويل...' : 'التسجيل السريع بواسطة Google'}</span>
+              <span>{isGoogleLoading ? t('auth.googleLoading') : t('auth.register.google')}</span>
             </button>
 
             <div className="relative my-4">
@@ -201,25 +199,25 @@ export default function RegisterPage() {
                 <div className="w-full border-t border-white/10" />
               </div>
               <div className="relative flex justify-center text-[10px] uppercase">
-                <span className="bg-slate-900 px-3 text-gray-500">أو عبر ملء البيانات</span>
+                <span className="bg-slate-900 px-3 text-gray-500">{t('auth.register.orForm')}</span>
               </div>
             </div>
 
             <form onSubmit={handleRegister} className="space-y-3.5 text-right">
               <div>
-                <label className="block text-xs font-bold text-gray-300 mb-1">الاسم الكامل</label>
+                <label className="block text-xs font-bold text-gray-300 mb-1">{t('profile.fullName')}</label>
                 <Input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="محمد أحمد"
+                  placeholder={t("auth.register.namePlaceholder")}
                   icon={<User className="w-4 h-4 text-emerald-400" />}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-300 mb-1">البريد الإلكتروني</label>
+                <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.email')}</label>
                 <Input
                   type="email"
                   required
@@ -232,7 +230,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 mb-1">العمر (18 سنة فأكثر)</label>
+                  <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.register.age')}</label>
                   <Input
                     type="number"
                     min={18}
@@ -246,7 +244,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 mb-1">رقم الهاتف (اختياري)</label>
+                  <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.register.phoneOptional')}</label>
                   <Input
                     type="tel"
                     value={phone}
@@ -259,7 +257,7 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 mb-1">كلمة المرور</label>
+                  <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.password')}</label>
                   <Input
                     type="password"
                     required
@@ -271,7 +269,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 mb-1">تأكيد كلمة المرور</label>
+                  <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.confirmPassword')}</label>
                   <Input
                     type="password"
                     required
@@ -293,15 +291,11 @@ export default function RegisterPage() {
                   className="mt-1 w-4 h-4 rounded border-gray-700 bg-slate-950 text-emerald-500 focus:ring-emerald-400 cursor-pointer"
                 />
                 <label htmlFor="agreeTerms" className="text-xs text-gray-300 cursor-pointer select-none leading-relaxed">
-                  أوافق على{' '}
-                  <Link href="/terms" className="text-emerald-400 hover:underline">
-                    شروط الاستخدام
-                  </Link>{' '}
-                  و{' '}
-                  <Link href="/privacy" className="text-emerald-400 hover:underline">
-                    سياسة الخصوصية
-                  </Link>{' '}
-                  الخاصة بمنصة {brand.ar}.
+                  {t('auth.register.agree')}{' '}
+                  <Link href="/terms" className="text-emerald-400 hover:underline">{t('auth.register.terms')}</Link>{' '}
+                  {t('auth.register.and')}{' '}
+                  <Link href="/privacy" className="text-emerald-400 hover:underline">{t('nav.privacy')}</Link>{' '}
+                  {t('auth.register.termsTail', { brand: brand.ar })}
                 </label>
               </div>
 
@@ -312,9 +306,7 @@ export default function RegisterPage() {
                 size="lg"
                 isLoading={isLoading}
                 className="mt-4 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_30px_rgba(16,185,129,0.6)]"
-              >
-                إنشاء الحساب
-              </Button>
+              >{t('auth.register.submit')}</Button>
             </form>
           </>
         )}

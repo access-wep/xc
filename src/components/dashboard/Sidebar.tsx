@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLanguage } from '@/contexts/LanguageContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/lib/utils'
 import {
@@ -47,6 +48,7 @@ interface NavItem {
 }
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
+  const { t } = useLanguage()
   const brand = useSiteBrand()
   const pathname = usePathname()
   const [planOpen, setPlanOpen] = React.useState(true)
@@ -54,40 +56,40 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const { theme, toggleTheme } = useTheme()
 
   const planChildren: NavChild[] = [
-    { title: 'الجدول اليومي', href: '/dashboard/today', icon: CalendarCheck2 },
-    { title: 'متابعة العادات الشهرية', href: '/dashboard/monthly-habits', icon: CalendarDays },
-    { title: 'إدارة الجداول', href: '/dashboard/schedules', icon: CalendarDays },
-    { title: 'القوالب الجاهزة', href: '/dashboard/templates', icon: PlusCircle },
+    { title: t('dash.daily'), href: '/dashboard/today', icon: CalendarCheck2 },
+    { title: t('dash.monthlyHabits'), href: '/dashboard/monthly-habits', icon: CalendarDays },
+    { title: t('dash.schedules'), href: '/dashboard/schedules', icon: CalendarDays },
+    { title: t('dash.templates'), href: '/dashboard/templates', icon: PlusCircle },
   ]
 
   const navItems: NavItem[] = [
     {
-      title: 'الرئيسية (المركز الفضائي)',
+      title: t('dash.home'),
       href: '/dashboard',
       icon: LayoutDashboard,
     },
     {
-      title: 'خطتي',
+      title: t('dash.myPlan'),
       icon: Route,
       children: planChildren,
     },
     {
-      title: 'الروحانيات',
+      title: t('dash.spirituality'),
       href: '/dashboard/spirituality',
       icon: BookOpen,
     },
     {
-      title: 'التحليلات ومعدل الطاقة',
+      title: t('dash.analytics'),
       href: '/dashboard/stats',
       icon: BarChart3,
     },
     {
-      title: 'الاشتراك والباقات',
+      title: t('dash.subscription'),
       href: '/dashboard/subscription',
       icon: CreditCard,
     },
     {
-      title: 'الملف الشخصي',
+      title: t('dash.profile'),
       href: '/dashboard/profile',
       icon: User,
     },
@@ -107,7 +109,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       <aside
         className={cn(
           'fixed top-0 bottom-0 start-0 z-50 w-80 bg-slate-950/95 backdrop-blur-2xl border-s border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.85)] flex flex-col transition-transform duration-300 ease-in-out text-white max-lg:[@media(max-height:500px)]:overflow-y-auto',
-          isOpen ? 'translate-x-0' : 'translate-x-full rtl:translate-x-full'
+          isOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
         )}
       >
         {/* Brand / Logo + Close Button */}
@@ -122,9 +124,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               <span className="font-black text-lg text-white leading-tight font-cairo">
                 {brand.ar}
               </span>
-              <span className="text-[10px] text-cyan-300 font-bold tracking-wider">
-                إدارة المهام المكانية
-              </span>
+              <span className="text-[10px] text-cyan-300 font-bold tracking-wider">{t('dash.tagline')}</span>
             </div>
           </Link>
 
@@ -132,7 +132,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title="إغلاق القائمة"
+            title={t("dash.closeMenu")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -146,12 +146,12 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white truncate font-cairo">
-                {profile?.full_name || user?.email?.split('@')[0] || 'المستخدم'}
+                {profile?.full_name || user?.email?.split('@')[0] || t('profile.user')}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-xs text-cyan-300 font-medium truncate font-cairo">
-                  {isAdmin ? 'مدير النظام' : 'عضو مفعل'}
+                  {isAdmin ? t('dash.admin') : t('dash.member')}
                 </span>
               </div>
             </div>
@@ -267,7 +267,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 transition-all font-cairo mt-3"
             >
               <Shield className="w-4 h-4 text-amber-400" />
-              <span>لوحة الإدارة المركزية</span>
+              <span>{t('dash.adminHub')}</span>
             </Link>
           )}
         </div>
@@ -280,7 +280,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10 text-xs font-bold transition-all shadow-[0_0_15px_rgba(34,211,238,0.15)] font-cairo"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>إنشاء جدول جديد</span>
+            <span>{t('dash.newSchedule')}</span>
           </Link>
         </div>
 
@@ -294,7 +294,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             className="flex items-center gap-1.5 text-rose-400 hover:text-rose-300 transition-colors font-bold font-cairo"
           >
             <LogOut className="w-4 h-4" />
-            <span>تسجيل الخروج</span>
+            <span>{t('dash.signOut')}</span>
           </button>
           <span className="text-[11px] text-slate-500 font-mono">{brand.en} v2.0</span>
         </div>
