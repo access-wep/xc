@@ -174,3 +174,170 @@ export function useRamadanLog() {
 
   return { log, entry, patch, ready }
 }
+
+export interface RamadanTask {
+  id: string
+  day: string
+  title: string
+  time: string | null
+  done: boolean
+}
+
+const LOCAL_TASKS = 'ramadan-tasks'
+
+interface RemoteTaskRow {
+  id: string
+  day: string
+  title: string
+  time: string | null
+  done: boolean | null
+}
+
+type Client = ReturnType<typeof createClient>
+
+async function pushTask(client: Client, task: RamadanTask) {
+  try {
+    const {
+      data: { user },
+    } = await client.auth.getUser()
+    if (!user) return
+    await client.from('user_ramadan_tasks').upsert(
+      {
+        id: task.id,
+        user_id: user.id,
+        day: task.day,
+        title: task.title,
+        time: task.time,
+        done: task.done,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    )
+  } catch {
+    // الشبكة وقعت — المحلي اتكتب خلاص
+  }
+}
+
+/**
+ * مهام المستخدم في رمضان: حرة، مش مربوطة بأي صفحة تانية،
+ * وبتتخزن في user_ramadan_tasks (Supabase) أو محليًا لو مش متظبط.
+ */
+export function useRamadanTasks() {
+  const client = useMemo(() => (HAS_SUPABASE ? createClient() : null), [])
+  const [tasks, setTasks] = useState<RamadanTask[]>([])
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      const local = readStore<RamadanTask[]>(LOCAL_TASKS, [])
+      if (!client) {
+        if (!alive) return
+        setTasks(local)
+        setReady(true)
+        return
+      }
+      try {
+        const {
+          data: { user },
+        } = await client.auth.getUser()
+        if (!alive) return
+        if (!user) {
+          setTasks(local)
+          setReady(true)
+          return
+        }
+        const { data, error } = await client
+          .from('user_ramadan_tasks')
+          .select('id, day, title, time, done')
+          .eq('user_id', user.id)
+        if (error) throw error
+        const rows = (data ?? []) as RemoteTaskRow[]
+        const remote: RamadanTask[] = rows.map((row) => ({
+          id: row.id,
+          day: String(row.day),
+          title: row.title,
+          time: row.time ? String(row.time).slice(0, 5) : null,
+          done: Boolean(row.done),
+        }))
+        if (!alive) return
+        setTasks(remote)
+        setReady(true)
+        if (rows.length === 0 && local.length > 0) {
+          await Promise.all(local.map((task) => pushTask(client, task)))
+        }
+      } catch {
+        if (alive) {
+          setTasks(local)
+          setReady(true)
+        }
+      }
+    }
+    load()
+    return () => {
+      alive = false
+    }
+  }, [client])
+
+  const addTask = useCallback(
+    (day: string, title: string, time: string | null) => {
+      const trimmed = title.trim()
+      if (!trimmed) return
+      const id =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+      const task: RamadanTask = { id, day, title: trimmed, time: time || null, done: false }
+      setTasks((current) => {
+        const next = [...current, task]
+        writeStore(LOCAL_TASKS, next)
+        return next
+      })
+      if (client) void pushTask(client, task)
+    },
+    [client]
+  )
+
+  const updateTask = useCallback(
+    (id: string, changes: Partial<Pick<RamadanTask, 'title' | 'time' | 'done'>>) => {
+      setTasks((current) => {
+        const next = current.map((task) => (task.id === id ? { ...task, ...changes } : task))
+        writeStore(LOCAL_TASKS, next)
+        if (client) {
+          const updated = next.find((task) => task.id === id)
+          if (updated) void pushTask(client, updated)
+        }
+        return next
+      })
+    },
+    [client]
+  )
+
+  const removeTask = useCallback(
+    (id: string) => {
+      setTasks((current) => {
+        const next = current.filter((task) => task.id !== id)
+        writeStore(LOCAL_TASKS, next)
+        if (client) {
+          void (async () => {
+            try {
+              const {
+                data: { user },
+              } = await client.auth.getUser()
+              if (!user) return
+              await client.from('user_ramadan_tasks').delete().eq('user_id', user.id).eq('id', id)
+            } catch {
+              // مفيش حاجة نقدر نعملها دلوقتي
+            }
+          })()
+        }
+        return next
+      })
+    },
+    [client]
+  )
+
+  const tasksOn = useCallback((day: string) => tasks.filter((task) => task.day === day), [tasks])
+
+  return { tasks, tasksOn, addTask, updateTask, removeTask, ready }
+}
