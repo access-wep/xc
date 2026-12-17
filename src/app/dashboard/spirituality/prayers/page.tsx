@@ -1,24 +1,21 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
-import { Check, Clock, X } from 'lucide-react'
-import {
-  addDays,
-  dateKey,
-  formatNumber,
-  useStoredState,
-  WEEKDAYS_SHORT,
-} from '@/lib/spiritualityStore'
+import { Check, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
+import { addDays, dateKey, useStoredState, WEEKDAYS_SHORT } from '@/lib/spiritualityStore'
 
 type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
 type PrayerStatus = 'jamaa' | 'ontime' | 'missed'
 
-const PRAYERS: { id: PrayerId; label: string; timeKey: string }[] = [
-  { id: 'fajr', label: 'الفجر', timeKey: 'Fajr' },
-  { id: 'dhuhr', label: 'الظهر', timeKey: 'Dhuhr' },
-  { id: 'asr', label: 'العصر', timeKey: 'Asr' },
-  { id: 'maghrib', label: 'المغرب', timeKey: 'Maghrib' },
-  { id: 'isha', label: 'العشاء', timeKey: 'Isha' },
+const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const number = (n: number) => digits.format(n)
+
+const PRAYERS: { id: PrayerId; label: string; timeKey: string; Icon: typeof Sun }[] = [
+  { id: 'fajr', label: 'الفجر', timeKey: 'Fajr', Icon: Sunrise },
+  { id: 'dhuhr', label: 'الظهر', timeKey: 'Dhuhr', Icon: Sun },
+  { id: 'asr', label: 'العصر', timeKey: 'Asr', Icon: Sun },
+  { id: 'maghrib', label: 'المغرب', timeKey: 'Maghrib', Icon: Sunset },
+  { id: 'isha', label: 'العشاء', timeKey: 'Isha', Icon: Moon },
 ]
 
 const STATUS_OPTIONS: { id: PrayerStatus; label: string }[] = [
@@ -27,11 +24,26 @@ const STATUS_OPTIONS: { id: PrayerStatus; label: string }[] = [
   { id: 'missed', label: 'فايتة' },
 ]
 
+const TAG: Record<string, { text: string; className: string }> = {
+  jamaa: { text: 'جماعة', className: 'border-cyan-400/40 bg-cyan-500/10 text-cyan-200' },
+  ontime: { text: 'في وقتها', className: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' },
+  missed: { text: 'فايتة', className: 'border-rose-500/40 bg-rose-500/10 text-rose-300' },
+  none: { text: 'سجّل', className: 'border-white/10 bg-white/5 text-slate-400' },
+}
+
+const DOT: Record<string, string> = {
+  jamaa: 'border-cyan-400/60 bg-cyan-500/10 text-cyan-200',
+  ontime: 'border-emerald-400/50 bg-emerald-500/10 text-emerald-200',
+  missed: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
+  none: 'border-white/15 bg-slate-950/60 text-slate-400',
+}
+
 type Days = Record<string, Partial<Record<PrayerId, PrayerStatus>>>
 
 export default function PrayersPage() {
   const [days, setDays] = useStoredState<Days>('prayers', {})
   const [times, setTimes] = useState<Record<string, string> | null>(null)
+  const [open, setOpen] = useState<PrayerId | null>(null)
   const today = dateKey()
   const todayLog = days[today] ?? {}
 
@@ -63,6 +75,7 @@ export default function PrayersPage() {
       else day[id] = status
       return { ...all, [today]: day }
     })
+    setOpen(null)
   }
 
   const doneToday = PRAYERS.filter((prayer) => {
@@ -77,141 +90,145 @@ export default function PrayersPage() {
         const key = dateKey(date)
         const log = days[key] ?? {}
         const done = PRAYERS.filter((prayer) => log[prayer.id] === 'jamaa' || log[prayer.id] === 'ontime').length
-        const missed = PRAYERS.filter((prayer) => log[prayer.id] === 'missed').length
-        return { key, label: WEEKDAYS_SHORT[date.getDay()], done, missed }
+        return { key, label: WEEKDAYS_SHORT[date.getDay()], done }
       }),
     [days]
   )
 
   const weekDone = week.reduce((sum, day) => sum + day.done, 0)
-  const weekPercent = (weekDone / 35) * 100
+  const weekPercent = Math.round((weekDone / 35) * 100)
   const fullDays = week.filter((day) => day.done === 5).length
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-black text-white flex items-center gap-2 font-cairo">
-          <Clock className="w-6 h-6 text-cyan-400" />
-          <span>الصلوات</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-1 font-cairo">
-          متابعة الفروض الخمسة والالتزام الأسبوعي
-        </p>
-      </div>
-
-      {/* Today summary */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-300 font-cairo">النهارده</p>
-          <span className={`text-xs font-black font-cairo ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>
-            {formatNumber(doneToday)} من ٥
-          </span>
+    <div className="animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto font-cairo">
+      <header className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-white">الصلوات</h1>
+          <p className="mt-0.5 text-[11px] text-slate-400">من الفجر لحد العشاء</p>
         </div>
-        <div className="mt-2 flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 pb-1 text-[10px] font-bold text-slate-400">
+          <MapPin className="h-3 w-3 text-cyan-300" aria-hidden="true" />
+          مواقيت القاهرة
+        </span>
+      </header>
+
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <p className="text-[12px] text-slate-300">
+          <b className={`font-black ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>{number(doneToday)}</b> من ٥
+          اتسجلوا جماعة أو في وقتها
+        </p>
+        <div className="flex flex-none gap-1" aria-hidden="true">
           {PRAYERS.map((prayer) => {
             const status = todayLog[prayer.id]
             const tone =
               status === 'jamaa'
-                ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200'
+                ? 'bg-cyan-400'
                 : status === 'ontime'
-                  ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                  ? 'bg-emerald-400'
                   : status === 'missed'
-                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                    : 'border-white/10 bg-slate-950/60 text-slate-500'
-            return (
-              <span
-                key={prayer.id}
-                className={`flex-1 rounded-lg border px-1 py-1.5 text-center text-[10px] font-bold font-cairo ${tone}`}
-              >
-                {prayer.label}
-              </span>
-            )
+                    ? 'bg-rose-400'
+                    : 'bg-white/15'
+            return <span key={prayer.id} className={`h-[3px] w-6 rounded-full ${tone}`} />
           })}
         </div>
       </div>
 
-      {/* Prayers list */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl overflow-hidden divide-y divide-white/10">
-        {PRAYERS.map((prayer) => {
+      <ol className="mt-6">
+        {PRAYERS.map((prayer, index) => {
           const status = todayLog[prayer.id]
-          const time = times?.[prayer.timeKey]
+          const tag = TAG[status ?? 'none']
+          const isOpen = open === prayer.id
+          const { Icon } = prayer
           return (
-            <div key={prayer.id} className="px-4 py-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-bold text-white font-cairo">{prayer.label}</p>
-                <span className="text-[11px] text-slate-400 font-mono">{time ?? '—'}</span>
+            <li key={prayer.id} className="grid grid-cols-[62px_34px_minmax(0,1fr)] items-stretch gap-3">
+              <time
+                dir="ltr"
+                className={`pt-2 text-center text-[12px] font-bold ${status === 'missed' ? 'text-rose-300/80' : 'text-slate-300'}`}
+              >
+                {times?.[prayer.timeKey] ?? '—'}
+              </time>
+              <div className="relative flex justify-center pt-0.5">
+                <span className={`grid h-[34px] w-[34px] place-items-center rounded-full border ${DOT[status ?? 'none']}`}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                {index < PRAYERS.length - 1 ? (
+                  <span className="absolute bottom-0 top-[38px] w-px bg-gradient-to-b from-cyan-400/40 via-indigo-400/20 to-slate-700/20" aria-hidden="true" />
+                ) : null}
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5">
-                {STATUS_OPTIONS.map((option) => {
-                  const active = status === option.id
-                  const tone =
-                    option.id === 'jamaa'
-                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                      : option.id === 'ontime'
-                        ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
-                        : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setStatus(prayer.id, option.id)}
-                      className={`rounded-xl border px-2 py-1.5 text-[11px] font-bold transition-colors font-cairo ${
-                        active ? tone : 'border-white/10 bg-slate-950/50 text-slate-400 hover:border-white/20'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1">
-                        {active ? (
-                          option.id === 'missed' ? (
-                            <X className="w-3 h-3" />
-                          ) : (
-                            <Check className="w-3 h-3" />
-                          )
-                        ) : null}
-                        {option.label}
-                      </span>
-                    </button>
-                  )
-                })}
+              <div className="min-w-0 border-b border-white/[0.07] pb-2.5 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : prayer.id)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-2 text-start"
+                >
+                  <span className="text-[15px] font-bold text-white">{prayer.label}</span>
+                  <span className={`inline-flex min-w-[72px] items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold ${tag.className}`}>
+                    {status === 'jamaa' || status === 'ontime' ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
+                    {status === 'missed' ? <X className="h-3 w-3" aria-hidden="true" /> : null}
+                    {tag.text}
+                  </span>
+                </button>
+                {isOpen ? (
+                  <div className="mt-2 grid grid-cols-3 gap-1.5 sm:max-w-[320px]">
+                    {STATUS_OPTIONS.map((option) => {
+                      const active = status === option.id
+                      const tone =
+                        option.id === 'jamaa'
+                          ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-100'
+                          : option.id === 'ontime'
+                            ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100'
+                            : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => setStatus(prayer.id, option.id)}
+                          className={`rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
+                            active ? tone : 'border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/25'
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : null}
               </div>
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ol>
 
-      {/* Weekly */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/40 backdrop-blur-xl p-4">
+      <section className="mt-7 border-t border-white/10 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-300 font-cairo">التزام آخر ٧ أيام</p>
-          <p className="text-sm font-black text-cyan-300 font-cairo">{formatNumber(weekPercent)}%</p>
+          <h2 className="text-[13px] font-bold text-slate-200">آخر ٧ أيام</h2>
+          <span className="text-[12px] font-black text-cyan-300">{number(weekPercent)}٪</span>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-slate-950/70 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-l from-cyan-400 to-indigo-500 transition-all"
-            style={{ width: `${Math.min(100, weekPercent)}%` }}
-          />
-        </div>
-        <p className="mt-2 text-[11px] text-slate-500 font-cairo">
-          {formatNumber(weekDone)} من ٣٥ فرض • {formatNumber(fullDays)} يوم كامل
-        </p>
-        <div className="mt-3 grid grid-cols-7 gap-1">
-          {week.map((day) => (
+        <div className="mt-3 grid max-w-[440px] grid-cols-7 gap-2">
+          {week.map((day, index) => (
             <div key={day.key} className="text-center">
-              <p className="text-[10px] text-slate-500 font-cairo">{day.label}</p>
-              <p
-                className={`mt-1 rounded-lg border py-1 text-[11px] font-bold font-cairo ${
-                  day.done === 5
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : day.done > 0
-                      ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                      : 'border-white/10 bg-slate-950/60 text-slate-500'
-                }`}
-              >
-                {formatNumber(day.done)}
+              <p className={`text-[10px] font-bold leading-none ${index === week.length - 1 ? 'text-cyan-300' : 'text-slate-400'}`}>
+                {number(day.done)}
               </p>
+              <div className="mx-auto mt-1.5 flex h-16 w-full max-w-[26px] items-end overflow-hidden rounded-[4px] bg-white/[0.05]">
+                <span
+                  className={`block w-full rounded-[3px] ${
+                    index === week.length - 1
+                      ? 'bg-gradient-to-t from-cyan-500 to-cyan-300'
+                      : 'bg-gradient-to-t from-indigo-500 to-cyan-400/80'
+                  }`}
+                  style={{ height: `${day.done * 20}%` }}
+                />
+              </div>
+              <p className={`mt-1.5 text-[10px] ${index === week.length - 1 ? 'text-cyan-300' : 'text-slate-400'}`}>{day.label}</p>
             </div>
           ))}
         </div>
-      </div>
+        <p className="mt-2 text-[11px] text-slate-500">
+          {number(weekDone)} من ٣٥ فرض · {number(fullDays)} يوم كامل
+        </p>
+      </section>
     </div>
   )
 }
