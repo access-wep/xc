@@ -1,14 +1,18 @@
 'use client'
 
+import { BrandIcon } from '@/components/BrandIcon'
+
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Button, Input } from '@/components/ui'
-import { Sparkles, Mail, Lock, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { Mail, Lock, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function LoginPage() {
+  const brand = useSiteBrand()
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -123,10 +127,8 @@ export default function LoginPage() {
           <div className="space-y-4">
             {/* Logo */}
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-black shadow-[0_0_15px_rgba(16,185,129,0.4)]">
-                ف
-              </div>
-              <span className="font-black text-xl text-white">فكرتو FEKRTO</span>
+              <BrandIcon size={36} className="rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.4)]" />
+              <span className="font-black text-xl text-white">{brand.ar} {brand.en}</span>
             </Link>
 
             <div className="pt-8 space-y-2">
@@ -156,10 +158,8 @@ export default function LoginPage() {
         <div className="md:col-span-7 p-6 sm:p-9 rounded-3xl bg-slate-900/70 border border-emerald-500/30 backdrop-blur-2xl shadow-[0_12px_48px_rgba(0,0,0,0.8)] space-y-6">
           <div className="text-right space-y-2">
             <div className="md:hidden flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-black">
-                ف
-              </div>
-              <span className="font-black text-lg text-white">فكرتو</span>
+              <BrandIcon size={32} className="rounded-lg" />
+              <span className="font-black text-lg text-white">{brand.ar}</span>
             </div>
             <h2 className="text-2xl font-black text-white">مرحباً بك مجدداً</h2>
             <p className="text-xs sm:text-sm text-gray-400">
