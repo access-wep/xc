@@ -11,8 +11,10 @@ import { calculateAnalytics, calculateStreakStats, type AnalyticsSummary, type S
 import type { Task, ScheduleDay, TaskCategory } from '@/types/database'
 import { BarChart3, Flame, TrendingUp, Sparkles, RefreshCw } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 export default function StatisticsPage() {
+  const tr = useTr()
   const brand = useSiteBrand()
   const { user } = useAuth()
   const { canAccessAnalytics, canAccessStreaks, isLoading: isPlanLoading } = usePlanFeatures()
@@ -100,7 +102,7 @@ export default function StatisticsPage() {
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>تحليل الأداء والإحصائيات</span>
+            <span>{tr('تحليل الأداء والإحصائيات')}</span>
           </button>
 
           <button
@@ -113,7 +115,7 @@ export default function StatisticsPage() {
             }`}
           >
             <Flame className="w-4 h-4 fill-current" />
-            <span>سلسلة الالتزام (Streaks)</span>
+            <span>{tr('سلسلة الالتزام (Streaks)')}</span>
           </button>
         </div>
 
@@ -124,7 +126,7 @@ export default function StatisticsPage() {
           className="self-end sm:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-850 hover:bg-slate-800 border border-slate-700/60 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>تحديث البيانات</span>
+          <span>{tr('تحديث البيانات')}</span>
         </button>
       </div>
 
@@ -132,18 +134,18 @@ export default function StatisticsPage() {
       {isLoading || isPlanLoading ? (
         <div className="py-20 text-center text-slate-400">
           <div className="w-10 h-10 border-4 border-teal-500/20 border-t-teal-500 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs font-medium">جاري احتساب مؤشرات الأداء الحقيقية...</p>
+          <p className="text-xs font-medium">{tr('جاري احتساب مؤشرات الأداء الحقيقية...')}</p>
         </div>
       ) : activeTab === 'analytics' ? (
         !canAccessAnalytics ? (
           <PaywallLockedCard
-            title="تحليلات الأداء والإحصائيات المتقدمة"
-            description={`الرسوم البيانية وتوزيع المهام على مدار الأسبوع ومعدلات الإنجاز وأوقات التركيز الذكية متاحة لمشتركي ${brand.ar} برو.`}
+            title={tr('تحليلات الأداء والإحصائيات المتقدمة')}
+            description={tr('الرسوم البيانية وتوزيع المهام على مدار الأسبوع ومعدلات الإنجاز وأوقات التركيز الذكية متاحة لمشتركي {brand} برو.').replace('{brand}', brand.en)}
             features={[
-              'مخطط الإنجاز الأسبوعي وتحليل ساعات الذروة',
-              'توزيع المهام حسب التصنيفات والأولويات',
-              'معدل النجاح ونسب إتمام الأهداف بدقة',
-              'توصيات ذكية لتحسين الإنتاجية اليومية',
+              tr('مخطط الإنجاز الأسبوعي وتحليل ساعات الذروة'),
+              tr('توزيع المهام حسب التصنيفات والأولويات'),
+              tr('معدل النجاح ونسب إتمام الأهداف بدقة'),
+              tr('توصيات ذكية لتحسين الإنتاجية اليومية'),
             ]}
           />
         ) : analytics ? (
@@ -152,13 +154,13 @@ export default function StatisticsPage() {
       ) : activeTab === 'streaks' ? (
         !canAccessStreaks ? (
           <PaywallLockedCard
-            title="سلسلة الالتزام وعداد الاستمرارية (Streaks)"
-            description={`تتبع أيام إنجازك المتتالية وشعلة الالتزام والتحفيز الذاتي للحفاظ على عاداتك اليومية متاح لمشتركي ${brand.ar} برو.`}
+            title={tr('سلسلة الالتزام وعداد الاستمرارية (Streaks)')}
+            description={tr('تتبع أيام إنجازك المتتالية وشعلة الالتزام والتحفيز الذاتي للحفاظ على عاداتك اليومية متاح لمشتركي {brand} برو.').replace('{brand}', brand.en)}
             features={[
-              'عداد الأيام المتتالية وسلسلة الإنجاز (Streaks)',
-              'تقويم الالتزام الشهري والسنوي التفاعلي',
-              'أوسمة التقدير والإنجازات الشخصية',
-              'تنبيهات الحفاظ على استمرارية العادات',
+              tr('عداد الأيام المتتالية وسلسلة الإنجاز (Streaks)'),
+              tr('تقويم الالتزام الشهري والسنوي التفاعلي'),
+              tr('أوسمة التقدير والإنجازات الشخصية'),
+              tr('تنبيهات الحفاظ على استمرارية العادات'),
             ]}
           />
         ) : streakStats ? (

@@ -9,8 +9,10 @@ import { createClient } from '@/lib/supabase/client'
 import { TemplatesGallery } from '@/components/dashboard/TemplatesGallery'
 import { Layers, CheckCircle2, ArrowRight } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 export default function TemplatesPage() {
+  const tr = useTr()
   const brand = useSiteBrand()
   const { user } = useAuth()
   const { canAccessTemplates, isLoading: isPlanLoading } = usePlanFeatures()
@@ -155,15 +157,15 @@ export default function TemplatesPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Layers className="w-6 h-6 text-indigo-500" />
-            <span>معرض القوالب الجاهزة</span>
+            <span>{tr('معرض القوالب الجاهزة')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            اختر قالباً جاهزاً ومدروساً لبدء أسبوعك بإنتاجية عالية دون إضاعة الوقت في التخطيط اليدوي
-          </p>
+{tr('اختر قالباً جاهزاً ومدروساً لبدء أسبوعك بإنتاجية عالية دون إضاعة الوقت في التخطيط اليدوي')}
+</p>
         </div>
 
         <PaywallLockedCard
-          title="معرض القوالب الإنتاجية الجاهزة"
+          title={tr('معرض القوالب الإنتاجية الجاهزة')}
           description={`مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي ${brand.ar} برو.`}
           features={[
             'قالب العمل والإنتاجية العالية',
@@ -184,7 +186,7 @@ export default function TemplatesPage() {
             <CheckCircle2 className="w-5 h-5 text-teal-400" />
             <span>{successMessage}</span>
           </div>
-          <span className="text-xs text-teal-400 font-normal">جاري نقلك للجدول...</span>
+          <span className="text-xs text-teal-400 font-normal">{tr('جاري نقلك للجدول...')}</span>
         </div>
       )}
 
