@@ -10,6 +10,7 @@ import {
   CalendarDays,
   ChevronLeft,
 } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 
 const SPIRITUALITY_ENTRIES = [
   {
@@ -57,17 +58,18 @@ const SPIRITUALITY_ENTRIES = [
 ]
 
 export default function SpiritualityPage() {
+  const tr = useTr()
   return (
     <div className="space-y-6 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
       {/* Page Header */}
       <div>
         <h1 className="text-2xl font-black text-white flex items-center gap-2 font-cairo">
           <BookOpen className="w-6 h-6 text-cyan-400" />
-          <span>الروحانيات</span>
+          <span>{tr('الروحانيات')}</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-1 font-cairo">
-          وردك وعباداتك اليومية في مكان واحد
-        </p>
+{tr('وردك وعباداتك اليومية في مكان واحد')}
+</p>
       </div>
 
       {/* Entries: simple rows, no cards, no numbers */}
@@ -85,10 +87,10 @@ export default function SpiritualityPage() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm sm:text-base font-bold text-white font-cairo">
-                  {entry.title}
+                  {tr(entry.title)}
                 </span>
                 <span className="block text-[11px] sm:text-xs text-slate-400 mt-0.5 font-cairo">
-                  {entry.description}
+                  {tr(entry.description)}
                 </span>
               </span>
               <ChevronLeft className="w-4 h-4 flex-shrink-0 text-slate-500 group-hover:text-cyan-300 transition-colors" />
