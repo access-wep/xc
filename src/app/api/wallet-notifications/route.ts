@@ -8,6 +8,7 @@ export const runtime = 'edge'
  * POST /api/wallet-notifications
  *   header: x-wallet-secret: <the secret stored in app_settings>
  *   body:   { "text": "<notification text>", "received_at": "<ISO time>" }
+ *           or just the raw notification text (no JSON needed)
  *
  * The secret check, duplicate check, per-minute limit, insert and matching all
  * happen inside the database function ingest_wallet_notification, so this route
@@ -32,11 +33,18 @@ export async function POST(request: Request) {
   const secret = request.headers.get('x-wallet-secret') || ''
   if (!secret) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
 
+  // The phone automation can send either JSON or the raw notification text.
+  const rawBody = (await request.text()).trim()
   let payload: { text?: string; received_at?: string } = {}
   try {
-    payload = await request.json()
+    const parsed = JSON.parse(rawBody)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      payload = parsed as { text?: string; received_at?: string }
+    } else {
+      payload = { text: rawBody }
+    }
   } catch {
-    return NextResponse.json({ error: 'invalid json' }, { status: 400 })
+    payload = { text: rawBody }
   }
 
   const text = (payload.text || '').trim()
