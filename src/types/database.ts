@@ -40,6 +40,7 @@ export interface SubscriptionPlan {
   description: string | null
   price_monthly: number
   price_yearly: number
+  price_original_yearly?: number | null
   features: Json
   is_active: boolean
   created_at: string

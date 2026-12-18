@@ -39,7 +39,7 @@ import type {
 export default function SubscriptionPage() {
   const { fmtDate } = useDateFormat()
   const { user } = useAuth()
-  const { currentCountry, formatPrice } = useCurrency()
+  const { currentCountry, formatPrice, convertFromBaseUSD } = useCurrency()
   const supabase = createClient()
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
@@ -432,7 +432,11 @@ export default function SubscriptionPage() {
               </span>
               <span className="text-sm font-bold text-gray-600">/ سنوياً</span>
               <span className="text-xs text-gray-400 line-through ms-2">
-                {formatPrice(countryMonthly * 12)}
+                {formatPrice(
+                  selectedPlan?.price_original_yearly != null
+                    ? convertFromBaseUSD(Number(selectedPlan.price_original_yearly))
+                    : countryMonthly * 12
+                )}
               </span>
             </div>
 

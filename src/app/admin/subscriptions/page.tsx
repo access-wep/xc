@@ -73,6 +73,7 @@ export default function AdminSubscriptionsManagementPage() {
   // Plan Price Edit State
   const [monthlyPrice, setMonthlyPrice] = useState<number>(29)
   const [yearlyPrice, setYearlyPrice] = useState<number>(199)
+  const [originalYearlyPrice, setOriginalYearlyPrice] = useState<number | ''>('')
   const [isUpdatingPlan, setIsUpdatingPlan] = useState(false)
   const [pricingSaveSuccess, setPricingSaveSuccess] = useState(false)
 
@@ -99,6 +100,11 @@ export default function AdminSubscriptionsManagementPage() {
       if (plansData && plansData.length > 0) {
         setMonthlyPrice(Number(plansData[0].price_monthly))
         setYearlyPrice(Number(plansData[0].price_yearly))
+        setOriginalYearlyPrice(
+          plansData[0].price_original_yearly === null || plansData[0].price_original_yearly === undefined
+            ? ''
+            : Number(plansData[0].price_original_yearly)
+        )
       }
 
       // 2. Fetch plan features from site_settings
@@ -172,6 +178,7 @@ export default function AdminSubscriptionsManagementPage() {
             .update({
               price_monthly: mPrice,
               price_yearly: yPrice,
+              price_original_yearly: originalYearlyPrice === '' ? null : Number(originalYearlyPrice),
               updated_at: new Date().toISOString(),
             })
             .eq('id', plan.id)
@@ -412,6 +419,15 @@ export default function AdminSubscriptionsManagementPage() {
               required
               value={yearlyPrice}
               onChange={(e) => setYearlyPrice(Number(e.target.value))}
+            />
+
+            <Input
+              label="السعر السنوي قبل الخصم (يظهر مشطوبًا)"
+              type="number"
+              min="0"
+              step="1"
+              value={originalYearlyPrice}
+              onChange={(e) => setOriginalYearlyPrice(e.target.value === '' ? '' : Number(e.target.value))}
             />
           </div>
 
