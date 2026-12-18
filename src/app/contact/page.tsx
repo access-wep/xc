@@ -2,12 +2,16 @@
 
 import { BrandIcon } from '@/components/BrandIcon'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Card, Button, Input, Textarea } from '@/components/ui'
 import { useTheme } from '@/contexts/ThemeContext'
-import { Mail, Phone, MapPin, Send, CheckCircle2, ArrowRight, Sun, Moon } from 'lucide-react'
+import { Mail, Phone, Send, CheckCircle2, ArrowRight, Sun, Moon } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { createClient } from '@/lib/supabase/client'
+import { brandText } from '@/lib/siteBrand'
+
+const DEFAULT_SUPPORT_MESSAGE = 'مرحباً، أود الاستفسار بخصوص منصة فكرتو'
 
 export default function ContactPage() {
   const brand = useSiteBrand()
@@ -16,16 +20,78 @@ export default function ContactPage() {
   const [email, setEmail] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
+
+  const [contactEmail, setContactEmail] = useState('')
+  const [whatsappNumber, setWhatsappNumber] = useState('')
+  const [whatsappMessage, setWhatsappMessage] = useState(DEFAULT_SUPPORT_MESSAGE)
+  const [whatsappEnabled, setWhatsappEnabled] = useState(true)
+
+  useEffect(() => {
+    let current = true
+    async function loadSiteInfo() {
+      const { data } = await createClient()
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'site_info')
+        .maybeSingle()
+      if (!current) return
+      const value = (data?.value || {}) as Record<string, any>
+      setContactEmail(String(value.contact_email || ''))
+      setWhatsappNumber(
+        String(value.whatsapp_number || value.contact_phone || '').replace(/[^0-9]/g, '')
+      )
+      setWhatsappMessage(brandText(String(value.whatsapp_message || DEFAULT_SUPPORT_MESSAGE), brand))
+      setWhatsappEnabled(value.whatsapp_enabled !== false)
+    }
+    void loadSiteInfo().catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [brand])
+
+  const canUseWhatsApp = whatsappEnabled && !!whatsappNumber
+  const whatsappHref = canUseWhatsApp
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`
+    : ''
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSubmitting(true)
-    setTimeout(() => {
-      setIsSubmitting(false)
+
+    if (canUseWhatsApp) {
+      const lines = [
+        whatsappMessage,
+        '',
+        `الاسم: ${name}`,
+        `البريد الإلكتروني: ${email}`,
+        `الموضوع: ${subject}`,
+        '',
+        message,
+      ]
+      window.open(
+        `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`,
+        '_blank',
+        'noopener,noreferrer'
+      )
       setIsSuccess(true)
-    }, 1000)
+      return
+    }
+
+    if (contactEmail) {
+      const body = [`الاسم: ${name}`, `البريد الإلكتروني: ${email}`, '', message].join('\n')
+      window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(
+        subject
+      )}&body=${encodeURIComponent(body)}`
+      setIsSuccess(true)
+    }
+  }
+
+  const resetForm = () => {
+    setName('')
+    setEmail('')
+    setSubject('')
+    setMessage('')
+    setIsSuccess(false)
   }
 
   return (
@@ -61,7 +127,7 @@ export default function ContactPage() {
             تواصل مع فريق {brand.ar}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 max-w-md mx-auto">
-            نحن هنا للإجابة على جميع استفساراتك وتقديم الدعم الفني لك على مدار الساعة
+            نحن هنا للإجابة على جميع استفساراتك وتقديم الدعم الفني لك
           </p>
         </div>
 
@@ -71,35 +137,43 @@ export default function ContactPage() {
             <Card className="p-6 bg-gradient-to-br from-indigo-600 to-purple-700 text-white shadow-xl shadow-indigo-500/20">
               <h3 className="text-lg font-bold mb-4">معلومات الاتصال</h3>
               <div className="space-y-4 text-xs sm:text-sm text-indigo-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                    <Mail className="w-4 h-4 text-white" />
+                {contactEmail && (
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                      <Mail className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-indigo-200">البريد الإلكتروني</span>
+                      <a
+                        href={`mailto:${contactEmail}`}
+                        className="font-semibold text-white hover:underline"
+                        dir="ltr"
+                      >
+                        {contactEmail}
+                      </a>
+                    </div>
                   </div>
-                  <div>
-                    <span className="block text-[11px] text-indigo-200">البريد الإلكتروني</span>
-                    <span className="font-semibold text-white">support@fekrto.com</span>
-                  </div>
-                </div>
+                )}
 
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                    <Phone className="w-4 h-4 text-white" />
+                {canUseWhatsApp && (
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                      <Phone className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-indigo-200">خدمة العملاء واتساب</span>
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-white hover:underline"
+                        dir="ltr"
+                      >
+                        +{whatsappNumber}
+                      </a>
+                    </div>
                   </div>
-                  <div>
-                    <span className="block text-[11px] text-indigo-200">خدمة العملاء واتساب</span>
-                    <span className="font-semibold text-white">+966 50 000 0000</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                    <MapPin className="w-4 h-4 text-white" />
-                  </div>
-                  <div>
-                    <span className="block text-[11px] text-indigo-200">المقر</span>
-                    <span className="font-semibold text-white">المملكة العربية السعودية / الرياض</span>
-                  </div>
-                </div>
+                )}
               </div>
             </Card>
           </div>
@@ -113,12 +187,14 @@ export default function ContactPage() {
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-                    تم إرسال رسالتك بنجاح!
+                    {canUseWhatsApp ? 'رسالتك جاهزة في واتساب' : 'رسالتك جاهزة في برنامج البريد'}
                   </h3>
                   <p className="text-xs text-gray-500 max-w-xs mx-auto mb-6">
-                    شكراً لتواصلك معنا. سنقوم بالرد عليك عبر بريدك الإلكتروني في أقرب وقت.
+                    {canUseWhatsApp
+                      ? 'فتحنا واتساب ورسالتك مكتوبة جاهزة. دوس إرسال جوه واتساب ورسالتك توصلنا على طول.'
+                      : 'فتحنا برنامج البريد ورسالتك مكتوبة جاهزة. دوس إرسال من هناك ورسالتك توصلنا على طول.'}
                   </p>
-                  <Button variant="outline" size="sm" onClick={() => setIsSuccess(false)}>
+                  <Button variant="outline" size="sm" onClick={resetForm}>
                     إرسال رسالة أخرى
                   </Button>
                 </div>
@@ -158,16 +234,9 @@ export default function ContactPage() {
                     placeholder="اكتب رسالتك بالتفصيل هنا..."
                   />
 
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    fullWidth
-                    size="lg"
-                    isLoading={isSubmitting}
-                    className="gap-2"
-                  >
+                  <Button type="submit" variant="primary" fullWidth size="lg" className="gap-2">
                     <Send className="w-4 h-4" />
-                    <span>إرسال الرسالة</span>
+                    <span>{canUseWhatsApp ? 'إرسال عبر واتساب' : 'إرسال الرسالة'}</span>
                   </Button>
                 </form>
               )}
