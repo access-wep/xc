@@ -16,6 +16,7 @@ import {
   Lightbulb,
 } from 'lucide-react'
 import type { Habit } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface HabitAIAdvisorModalProps {
   isOpen: boolean
@@ -32,6 +33,7 @@ export function HabitAIAdvisorModal({
   habitLogs,
   currentDate,
 }: HabitAIAdvisorModalProps) {
+  const tr = useTr()
   const brand = useSiteBrand()
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth()
@@ -115,32 +117,32 @@ export function HabitAIAdvisorModal({
           </div>
           <div>
             <h4 className="text-sm font-black text-white">
-              تحليل ذكي فوري مبني على إنجازاتك الحقيقية
-            </h4>
+{tr('تحليل ذكي فوري مبني على إنجازاتك الحقيقية')}
+</h4>
             <p className="text-[11px] text-gray-400 mt-0.5">
-              يقوم المساعد بقراءة سجلات الشهر واكتشاف أنماط تقدمك دون أي تدخل أو تعديل في بياناتك.
-            </p>
+{tr('يقوم المساعد بقراءة سجلات الشهر واكتشاف أنماط تقدمك دون أي تدخل أو تعديل في بياناتك.')}
+</p>
           </div>
         </div>
 
         {/* Overall Health Score Card */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-white/10 text-right space-y-1">
-            <span className="text-[11px] text-gray-400">معدل الانضباط العام</span>
+            <span className="text-[11px] text-gray-400">{tr('معدل الانضباط العام')}</span>
             <div className="text-xl font-black text-cyan-300 font-mono">
               {insights.overallRate}%
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-emerald-500/30 text-right space-y-1">
-            <span className="text-[11px] text-gray-400">العادة الأكثر ثباتاً</span>
+            <span className="text-[11px] text-gray-400">{tr('العادة الأكثر ثباتاً')}</span>
             <div className="text-sm font-bold text-emerald-400 truncate">
               {insights.topHabit ? insights.topHabit.habit.name : '—'}
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-amber-500/30 text-right space-y-1">
-            <span className="text-[11px] text-gray-400">تحتاج لدعم وتركيز</span>
+            <span className="text-[11px] text-gray-400">{tr('تحتاج لدعم وتركيز')}</span>
             <div className="text-sm font-bold text-amber-400 truncate">
               {insights.slippingHabit ? insights.slippingHabit.habit.name : '—'}
             </div>
@@ -151,7 +153,7 @@ export function HabitAIAdvisorModal({
         <div className="space-y-2.5 p-4 rounded-2xl bg-slate-900/60 border border-white/5">
           <h5 className="text-xs font-bold text-white flex items-center gap-2">
             <Lightbulb className="w-4 h-4 text-amber-400" />
-            <span>توصيات الذكاء الاصطناعي لرفع إنتاجيتك هذا الشهر:</span>
+            <span>{tr('توصيات الذكاء الاصطناعي لرفع إنتاجيتك هذا الشهر:')}</span>
           </h5>
 
           <ul className="space-y-2 text-xs text-gray-300">
@@ -172,8 +174,8 @@ export function HabitAIAdvisorModal({
         {/* Footer */}
         <div className="flex justify-end pt-3 border-t border-white/10">
           <Button variant="outline" onClick={onClose}>
-            إغلاق
-          </Button>
+{tr('إغلاق')}
+</Button>
         </div>
       </div>
     </Modal>

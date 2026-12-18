@@ -5,6 +5,7 @@ import { useDateFormat } from '@/contexts/DateFormatContext'
 import type { StreakStats } from '@/lib/productivity'
 import { Flame, Check, Sparkles, Award, TrendingUp } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface StreakCalendarViewProps {
   stats: StreakStats
@@ -12,6 +13,7 @@ interface StreakCalendarViewProps {
 }
 
 export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCalendarViewProps) {
+  const tr = useTr()
   const { fmtMonthYear } = useDateFormat()
   const brand = useSiteBrand()
   const monthNameArabic = fmtMonthYear(currentDate)
@@ -21,14 +23,14 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
       {/* 1. Header */}
       <div>
         <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-          <span>سلسلة الالتزام</span>
+          <span>{tr('سلسلة الالتزام')}</span>
           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
             Streaks
           </span>
         </h2>
         <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-          تابع الأيام المتتالية التي حققت فيها أهدافك بقاعدة إغلاق اليوم بنسبة 100%
-        </p>
+{tr('تابع الأيام المتتالية التي حققت فيها أهدافك بقاعدة إغلاق اليوم بنسبة 100%')}
+</p>
       </div>
 
       {/* 2. Top Row: Big Streak Flame Card + Calendar Grid */}
@@ -65,8 +67,8 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
               <span>سلسلة الالتزام – {monthNameArabic}</span>
             </h3>
             <span className="text-[11px] text-teal-400 font-medium">
-              قاعدة الـ 100%: فقط الأيام المنجزة بالكامل
-            </span>
+{tr('قاعدة الـ 100%: فقط الأيام المنجزة بالكامل')}
+</span>
           </div>
 
           {/* 7-column Calendar dots matrix */}
@@ -109,15 +111,15 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
           <div className="mt-6 pt-3 border-t border-slate-800/80 flex items-center justify-center gap-6 text-[11px] text-slate-400">
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-              <span>مكتمل 100%</span>
+              <span>{tr('مكتمل 100%')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full border border-teal-400 bg-teal-950/30 inline-block" />
-              <span>اليوم الحالي</span>
+              <span>{tr('اليوم الحالي')}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full border border-slate-700 inline-block" />
-              <span>لم يكتمل / قادم</span>
+              <span>{tr('لم يكتمل / قادم')}</span>
             </div>
           </div>
         </div>
@@ -129,33 +131,33 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
         <div className="lg:col-span-5 rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-xl text-white">
           <h4 className="text-sm font-bold text-slate-300 mb-4 flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-400" />
-            <span>إحصائيات السلسلة</span>
+            <span>{tr('إحصائيات السلسلة')}</span>
           </h4>
 
           <div className="divide-y divide-slate-800 text-xs sm:text-sm">
             <div className="py-3 flex items-center justify-between">
-              <span className="text-slate-400 font-medium">أطول سلسلة</span>
+              <span className="text-slate-400 font-medium">{tr('أطول سلسلة')}</span>
               <span className="font-bold text-amber-400 font-mono text-base">
                 {stats.longestStreak} يوم
               </span>
             </div>
 
             <div className="py-3 flex items-center justify-between">
-              <span className="text-slate-400 font-medium">أيام هذا الشهر</span>
+              <span className="text-slate-400 font-medium">{tr('أيام هذا الشهر')}</span>
               <span className="font-bold text-teal-400 font-mono text-base">
                 {stats.daysThisMonth} يوم
               </span>
             </div>
 
             <div className="py-3 flex items-center justify-between">
-              <span className="text-slate-400 font-medium">المتوسط الشهري</span>
+              <span className="text-slate-400 font-medium">{tr('المتوسط الشهري')}</span>
               <span className="font-bold text-sky-400 font-mono text-base">
                 {stats.monthlyAverage} أيام
               </span>
             </div>
 
             <div className="py-3 flex items-center justify-between">
-              <span className="text-slate-400 font-medium">إجمالي الأيام الناجحة</span>
+              <span className="text-slate-400 font-medium">{tr('إجمالي الأيام الناجحة')}</span>
               <span className="font-bold text-emerald-400 font-mono text-base">
                 {stats.totalSuccessfulDays} يوم
               </span>
@@ -171,13 +173,13 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
             </div>
 
             <p className="text-base sm:text-lg font-bold text-slate-100 leading-relaxed max-w-md">
-              "الالتزام ليس عملاً واحداً، بل هو سلسلة من القرارات الصغيرة اليومية التي تصنع فرقاً كبيراً في مستقبلك."
-            </p>
+{tr('"الالتزام ليس عملاً واحداً، بل هو سلسلة من القرارات الصغيرة اليومية التي تصنع فرقاً كبيراً في مستقبلك."')}
+</p>
           </div>
 
           <div className="relative z-10 pt-6 mt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
             <span className="text-teal-400 font-semibold">{brand.ar} • {brand.en}</span>
-            <span>كل يوم خطوة نحو أهدافك الكبرى</span>
+            <span>{tr('كل يوم خطوة نحو أهدافك الكبرى')}</span>
           </div>
         </div>
       </div>

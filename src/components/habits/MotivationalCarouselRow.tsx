@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import type { MotivationalContent } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface MotivationalCarouselRowProps {
   items: MotivationalContent[]
@@ -46,6 +47,7 @@ export function MotivationalCarouselRow({
   onOpenSettingsModal,
   onOpenArchiveModal,
 }: MotivationalCarouselRowProps) {
+  const tr = useTr()
   const brand = useSiteBrand()
   return (
     <div className="space-y-4">
@@ -58,11 +60,11 @@ export function MotivationalCarouselRow({
           </div>
           <div>
             <h4 className="text-sm font-black text-white font-cairo">
-              صور تحفيزية متغيرة
-            </h4>
+{tr('صور تحفيزية متغيرة')}
+</h4>
             <span className="text-[10px] text-gray-400">
-              انقر على أي بطاقة لاختيار المشهد التحفيزي لبطاقة الترحيب
-            </span>
+{tr('انقر على أي بطاقة لاختيار المشهد التحفيزي لبطاقة الترحيب')}
+</span>
           </div>
         </div>
 
@@ -132,8 +134,8 @@ export function MotivationalCarouselRow({
               {/* Selection Dot */}
               {isSelected && (
                 <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-cyan-500 text-slate-950 font-black text-[9px] shadow-md font-cairo">
-                  مُفعل
-                </div>
+{tr('مُفعل')}
+</div>
               )}
 
               {/* Quote Caption */}
@@ -153,7 +155,7 @@ export function MotivationalCarouselRow({
         <div className="rounded-2xl p-3 bg-slate-950/80 border border-white/10 flex flex-col justify-between text-right space-y-2 h-40">
           <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="text-xs font-bold text-white font-cairo">إعدادات عامة</span>
+            <span className="text-xs font-bold text-white font-cairo">{tr('إعدادات عامة')}</span>
           </div>
 
           <div className="space-y-1 text-[11px] text-gray-300 font-cairo">
@@ -162,21 +164,21 @@ export function MotivationalCarouselRow({
               className="w-full flex items-center justify-between hover:text-cyan-300 py-0.5 transition-colors"
             >
               <Palette className="w-3 h-3 text-cyan-400" />
-              <span>تخصيص الألوان</span>
+              <span>{tr('تخصيص الألوان')}</span>
             </button>
             <button
               onClick={onOpenSettingsModal}
               className="w-full flex items-center justify-between hover:text-cyan-300 py-0.5 transition-colors"
             >
               <Columns className="w-3 h-3 text-indigo-400" />
-              <span>تخصيص الأعمدة</span>
+              <span>{tr('تخصيص الأعمدة')}</span>
             </button>
             <button
               onClick={onOpenArchiveModal}
               className="w-full flex items-center justify-between hover:text-cyan-300 py-0.5 transition-colors"
             >
               <FolderArchive className="w-3 h-3 text-amber-400" />
-              <span>المجموعة والأرشيف</span>
+              <span>{tr('المجموعة والأرشيف')}</span>
             </button>
           </div>
 

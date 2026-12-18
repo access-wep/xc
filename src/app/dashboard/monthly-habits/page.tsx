@@ -600,7 +600,7 @@ export default function MonthlyHabitsPage() {
     } else {
       // Insert new habit
       if (policy.monthly.max_habits > 0 && !isAdmin && habits.length >= policy.monthly.max_habits) {
-        alert(`وصلت للحد الأقصى من العادات (${policy.monthly.max_habits}). أرشف عادة قديمة عشان تضيف جديدة.`)
+        alert(tr('وصلت للحد الأقصى من العادات ({n}). أرشف عادة قديمة عشان تضيف جديدة.').replace('{n}', String(policy.monthly.max_habits)))
         return
       }
       const nextOrder = habits.length + 1
@@ -823,7 +823,7 @@ export default function MonthlyHabitsPage() {
 
                 <div className="text-right space-y-0.5">
                   <div className="text-sm font-bold text-white font-cairo">
-                    {hubAdminConfig.daily_commitment.title || 'الإلتزام اليومي'}
+                    {hubAdminConfig.daily_commitment.title || tr('الإلتزام اليومي')}
                   </div>
                   <div className="text-xl sm:text-2xl font-black text-cyan-300 font-cairo drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]">
                     {todayStats.rate}%
@@ -832,10 +832,10 @@ export default function MonthlyHabitsPage() {
                     {hubAdminConfig.daily_commitment.custom_helper_text
                       ? hubAdminConfig.daily_commitment.custom_helper_text
                       : todayStats.total === 0
-                      ? 'أضف عاداتك للوصول للهدف اليومي'
+                      ? tr('أضف عاداتك للوصول للهدف اليومي')
                       : todayStats.total - todayStats.completedCount === 0
-                      ? 'تم إنجاز كافة العادات المقررة لهذا اليوم بنجاح!'
-                      : `باقي ${todayStats.total - todayStats.completedCount} عادة للوصول للهدف اليومي`}
+                      ? tr('تم إنجاز كافة العادات المقررة لهذا اليوم بنجاح!')
+                      : tr('باقي {n} عادة للوصول للهدف اليومي').replace('{n}', String(todayStats.total - todayStats.completedCount))}
                   </div>
                 </div>
               </div>
@@ -843,7 +843,7 @@ export default function MonthlyHabitsPage() {
               {/* Left Side in RTL: Total Habits */}
               <div className="text-left flex-shrink-0">
                 <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
-                  من {todayStats.total} عادة
+                  {tr('من')} {todayStats.total} {tr('عادة')}
                 </span>
               </div>
             </div>
@@ -863,7 +863,7 @@ export default function MonthlyHabitsPage() {
 
                 <div className="text-right space-y-0.5">
                   <div className="text-sm font-bold text-white font-cairo">
-                    {hubAdminConfig.monthly_commitment.title || 'الإلتزام الشهري'}
+                    {hubAdminConfig.monthly_commitment.title || tr('الإلتزام الشهري')}
                   </div>
                   <div className="text-xl sm:text-2xl font-black text-purple-300 font-cairo drop-shadow-[0_0_12px_rgba(168,85,247,0.4)]">
                     {overallMonthlyStats.overallRate}%
@@ -872,10 +872,10 @@ export default function MonthlyHabitsPage() {
                     {hubAdminConfig.monthly_commitment.custom_helper_text
                       ? hubAdminConfig.monthly_commitment.custom_helper_text
                       : habits.length === 0
-                      ? 'أضف عاداتك للوصول للهدف الشهري'
+                      ? tr('أضف عاداتك للوصول للهدف الشهري')
                       : remainingMonthlyHabits === 0
-                      ? 'تهانينا! حققت كافة أهدافك الشهرية بنجاح'
-                      : `باقي ${remainingMonthlyHabits} عادة للوصول للهدف الشهري`}
+                      ? tr('تهانينا! حققت كافة أهدافك الشهرية بنجاح')
+                      : tr('باقي {n} عادة للوصول للهدف الشهري').replace('{n}', String(remainingMonthlyHabits))}
                   </div>
                 </div>
               </div>
@@ -883,7 +883,7 @@ export default function MonthlyHabitsPage() {
               {/* Left Side in RTL: Total Habits */}
               <div className="text-left flex-shrink-0">
                 <span className="text-xs sm:text-sm text-gray-400 font-medium font-cairo">
-                  من {habits.length} عادة
+                  {tr('من')} {habits.length} {tr('عادة')}
                 </span>
               </div>
             </div>
@@ -906,7 +906,7 @@ export default function MonthlyHabitsPage() {
           }}
           onOpenDeleteConfirm={(h) => {
             if (!policy.monthly.allow_habit_delete && !isAdmin) {
-              alert('حذف العادات متوقف من الإدارة. تقدر تأرشف العادة بدل ما تحذفها.')
+              alert(tr('حذف العادات متوقف من الإدارة. تقدر تأرشف العادة بدل ما تحذفها.'))
               return
             }
             setHabitToDelete(h)
@@ -934,7 +934,7 @@ export default function MonthlyHabitsPage() {
           }}
           onOpenDeleteConfirm={(h) => {
             if (!policy.monthly.allow_habit_delete && !isAdmin) {
-              alert('حذف العادات متوقف من الإدارة. تقدر تأرشف العادة بدل ما تحذفها.')
+              alert(tr('حذف العادات متوقف من الإدارة. تقدر تأرشف العادة بدل ما تحذفها.'))
               return
             }
             setHabitToDelete(h)
@@ -1053,7 +1053,7 @@ export default function MonthlyHabitsPage() {
           <div className="flex items-center gap-3 p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
             <p className="text-xs leading-relaxed">
-              هل أنت متأكد من حذف عادة «{habitToDelete?.name}»؟ سيتم حذف جميع سجلات الإنجاز المرتبطة بها في هذا الشهر.
+              {tr('هل أنت متأكد من حذف عادة «{name}»؟ سيتم حذف جميع سجلات الإنجاز المرتبطة بها في هذا الشهر.').replace('{name}', habitToDelete?.name || '')}
             </p>
           </div>
 
@@ -1072,7 +1072,7 @@ export default function MonthlyHabitsPage() {
               disabled={isDeleting}
               className="bg-red-600 hover:bg-red-500 text-white font-bold"
             >
-              {isDeleting ? 'جاري الحذف...' : 'نعم، حذف العادة'}
+              {isDeleting ? tr('جاري الحذف...') : tr('نعم، حذف العادة')}
             </Button>
           </div>
         </div>
