@@ -13,6 +13,7 @@ import {
   Sparkles,
   Gift,
   Crown,
+  XCircle,
   Check,
   Lock,
   Plus,
@@ -128,6 +129,13 @@ export default function AdminUsersPage() {
   const [isTogglingStatus, setIsTogglingStatus] = useState(false)
   const [isTogglingRole, setIsTogglingRole] = useState(false)
   const [isGifting, setIsGifting] = useState(false)
+  const [selectedSub, setSelectedSub] = useState<{
+    id: string
+    is_yearly: boolean
+    end_date: string
+  } | null>(null)
+  const [isLoadingSub, setIsLoadingSub] = useState(false)
+  const [isCancellingSub, setIsCancellingSub] = useState(false)
 
   const [isAssignOpen, setIsAssignOpen] = useState(false)
   const [assignSearch, setAssignSearch] = useState('')
@@ -205,6 +213,8 @@ export default function AdminUsersPage() {
   const openUser = (user: Profile) => {
     setSelectedUser(user)
     setActionErrorMessage(null)
+    setSelectedSub(null)
+    loadSelectedSubscription(user.id)
     if (isAdminRole(user.role) && user.role !== 'super_admin') {
       loadPermissions(user.id)
     } else {
@@ -318,6 +328,54 @@ export default function AdminUsersPage() {
     }
   }
 
+  const loadSelectedSubscription = async (userId: string) => {
+    setIsLoadingSub(true)
+    try {
+      const { data, error } = await supabase
+        .from('subscriptions')
+        .select('id, is_yearly, end_date')
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .gt('end_date', new Date().toISOString())
+        .order('end_date', { ascending: false })
+        .limit(1)
+
+      if (error) throw error
+      setSelectedSub(data && data.length > 0 ? data[0] : null)
+    } catch (err) {
+      console.error('Failed to load user subscription:', err)
+      setSelectedSub(null)
+    } finally {
+      setIsLoadingSub(false)
+    }
+  }
+
+  const handleCancelSubscription = async (targetUser: Profile) => {
+    const confirmPrompt = `هل تريد إلغاء اشتراك ${targetUser.full_name} فوراً؟ المستخدم هيرجع للباقة المجانية على طول.`
+    if (!confirm(confirmPrompt)) return
+
+    setIsCancellingSub(true)
+    try {
+      const { error } = await supabase
+        .from('subscriptions')
+        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+        .eq('user_id', targetUser.id)
+        .eq('status', 'active')
+        .gt('end_date', new Date().toISOString())
+
+      if (error) throw error
+
+      setSelectedSub(null)
+      setActionSuccessMessage(`تم إلغاء اشتراك المستخدم ${targetUser.full_name}، ورجع للباقة المجانية.`)
+      setTimeout(() => setActionSuccessMessage(null), 4000)
+    } catch (err: any) {
+      console.error('Failed to cancel subscription:', err)
+      setActionErrorMessage(err?.message || 'حدث خطأ أثناء إلغاء الاشتراك.')
+    } finally {
+      setIsCancellingSub(false)
+    }
+  }
+
   const handleGiftSubscription = async (targetUser: Profile, durationMonths: number) => {
     const isYearly = durationMonths >= 12
     const confirmPrompt = `هل تريد إهداء ${targetUser.full_name} اشتراك ${brand.ar} برو (${isYearly ? 'سنة كاملة' : 'شهر واحد'}) مجاناً وتفعيله فوراً؟`
@@ -346,6 +404,7 @@ export default function AdminUsersPage() {
 
       if (error) throw error
 
+      loadSelectedSubscription(targetUser.id)
       setActionSuccessMessage(
         `تم تفعيل اشتراك برو بنجاح للمستخدم ${targetUser.full_name} لمدة ${isYearly ? 'سنة كاملة' : 'شهر واحد'}!`
       )
@@ -569,6 +628,21 @@ export default function AdminUsersPage() {
                   {selectedUser.is_active ? 'نشط' : 'موقوف'}
                 </span>
               </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-gray-500">الاشتراك</span>
+                {isLoadingSub ? (
+                  <span className="text-[11px] text-gray-400">جاري التحميل…</span>
+                ) : selectedSub ? (
+                  <span className="font-bold text-emerald-600 text-end">
+                    {selectedSub.is_yearly ? 'برو سنوي' : 'برو شهري'}
+                    <span className="block text-[10px] font-normal text-gray-500">
+                      ينتهي في {fmtDate(new Date(selectedSub.end_date))}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="font-bold text-gray-500">مفيش اشتراك</span>
+                )}
+              </div>
             </div>
 
             {selectedIsSuperAdmin ? (
@@ -678,6 +752,19 @@ export default function AdminUsersPage() {
                     <span>سنة برو</span>
                   </Button>
                 </div>
+
+                {selectedSub && (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    isLoading={isCancellingSub}
+                    onClick={() => handleCancelSubscription(selectedUser)}
+                    className="w-full text-[11px] gap-1"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>إلغاء الاشتراك</span>
+                  </Button>
+                )}
 
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-[11px] text-gray-500">
