@@ -562,6 +562,11 @@ const en: Locale = {
     'src:كافة القوالب الجاهزة المخصصة للعمل والدراسة': 'All ready-made templates for work and study',
     'src:أولوية الدعم الفني المباشر عبر واتساب': 'Priority direct WhatsApp support',
     'src:ميزة حصرية لمشتركي {brand} برو': 'An exclusive feature for {brand} Pro subscribers',
+    'src:الجدول الأسبوعي السريع': 'Weekly quick schedule',
+    'src:عرض التفاصيل': 'View details',
+    'src:لمحة سريعة عن أهم مهام كل يوم في أسبوعك': 'A quick look at the key tasks for each day of your week',
+    'src:الأسبوع التالي': 'Next week',
+    'src:الأسبوع السابق': 'Previous week',
   },
 }
 
