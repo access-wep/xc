@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Eye, EyeOff, Heart, Lock, Plus, Trash2 } from 'lucide-react'
 import { dateKey, formatDateLong, hijriMonthName, hijriParts, useStoredState } from '@/lib/spiritualityStore'
 import { createClient } from '@/lib/supabase/client'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface CharityEntry {
   id: string
@@ -127,6 +128,7 @@ function PasswordField({
 }
 
 export default function CharityPage() {
+  const tr = useTr()
   const [state, setState, ready] = useStoredState<CharityState>('charity', { entries: [] })
   const supabase = useMemo(() => (HAS_SUPABASE ? createClient() : null), [])
 
@@ -293,13 +295,13 @@ export default function CharityPage() {
   const passwordFields = (submitLabel: string, onCancel?: () => void) => (
     <form className="ch4-form ch4-plain" onSubmit={submitPassword}>
       <label className="ch4-flabel" htmlFor="charity-password">
-        كلمة المرور
-      </label>
+{tr('كلمة المرور')}
+</label>
       <PasswordField
         id="charity-password"
         value={password}
         onChange={setPassword}
-        placeholder="٤ حروف على الأقل"
+        placeholder={tr('٤ حروف على الأقل')}
         autoComplete="new-password"
         visible={revealPassword}
         onToggle={() => setRevealPassword((value) => !value)}
@@ -308,7 +310,7 @@ export default function CharityPage() {
       <PasswordField
         value={confirm}
         onChange={setConfirm}
-        placeholder="تأكيد كلمة المرور"
+        placeholder={tr('تأكيد كلمة المرور')}
         autoComplete="new-password"
         visible={revealConfirm}
         onToggle={() => setRevealConfirm((value) => !value)}
@@ -320,8 +322,8 @@ export default function CharityPage() {
         type="text"
         value={hintDraft}
         onChange={(event) => setHintDraft(event.target.value)}
-        placeholder="تلميح يساعدك تفتكرها (اختياري)"
-        aria-label="التلميح"
+        placeholder={tr('تلميح يساعدك تفتكرها (اختياري)')}
+        aria-label={tr('التلميح')}
       />
       {error ? <p className="ch4-err">{error}</p> : null}
       <button type="submit" className="ch4-btn ch4-full" disabled={busy || !password || !confirm}>
@@ -329,8 +331,8 @@ export default function CharityPage() {
       </button>
       {onCancel ? (
         <button type="button" className="ch4-cancel" onClick={onCancel}>
-          إلغاء
-        </button>
+{tr('إلغاء')}
+</button>
       ) : null}
     </form>
   )
@@ -341,23 +343,23 @@ export default function CharityPage() {
 
       <header className="ch4-head">
         <span className="ch4-eyebrow">
-          {hijri.day} {monthName} {hijri.year} هـ
+          {hijri.day} {monthName} {hijri.year} {tr('هـ')}
         </span>
         <h1 className="ch4-title">
           <Heart className="w-5 h-5 text-cyan-400" />
-          <span>الصدقة</span>
+          <span>{tr('الصدقة')}</span>
         </h1>
       </header>
 
-      {phase === 'loading' ? <p className="ch4-empty">لحظة…</p> : null}
+      {phase === 'loading' ? <p className="ch4-empty">{tr('لحظة…')}</p> : null}
 
       {phase === 'setup' ? (
         <section className="ch4-lockbox">
           <span className="ch4-lockicon">
             <Lock className="w-5 h-5" />
           </span>
-          <p className="ch4-locktitle">حدد كلمة مرور للصدقات</p>
-          {passwordFields('احفظ وافتح')}
+          <p className="ch4-locktitle">{tr('حدد كلمة مرور للصدقات')}</p>
+          {passwordFields(tr('احفظ وافتح'))}
         </section>
       ) : null}
 
@@ -366,12 +368,12 @@ export default function CharityPage() {
           <span className="ch4-lockicon">
             <Lock className="w-5 h-5" />
           </span>
-          <p className="ch4-locktitle">الصدقة مقفولة</p>
+          <p className="ch4-locktitle">{tr('الصدقة مقفولة')}</p>
           <form className="ch4-form ch4-plain" onSubmit={unlock}>
             <PasswordField
               value={password}
               onChange={setPassword}
-              placeholder="كلمة المرور"
+              placeholder={tr('كلمة المرور')}
               autoComplete="current-password"
               visible={revealUnlock}
               onToggle={() => setRevealUnlock((value) => !value)}
@@ -379,12 +381,12 @@ export default function CharityPage() {
             />
             {error ? <p className="ch4-err">{error}</p> : null}
             <button type="submit" className="ch4-btn ch4-full" disabled={busy || !password}>
-              افتح
-            </button>
+{tr('افتح')}
+</button>
           </form>
           <button type="button" className="ch4-forgot" onClick={() => setShowHint((value) => !value)}>
-            نسيت كلمة المرور؟
-          </button>
+{tr('نسيت كلمة المرور؟')}
+</button>
           {showHint ? (
             <p className="ch4-hint">{lock?.hint ? `التلميح: ${lock.hint}` : 'مفيش تلميح محفوظ'}</p>
           ) : null}
@@ -396,7 +398,7 @@ export default function CharityPage() {
           <span className="ch4-lockicon">
             <Lock className="w-5 h-5" />
           </span>
-          <p className="ch4-locktitle">غيّر كلمة المرور والتلميح</p>
+          <p className="ch4-locktitle">{tr('غيّر كلمة المرور والتلميح')}</p>
           {passwordFields('احفظ', () => {
             setPassword('')
             setConfirm('')
@@ -412,8 +414,8 @@ export default function CharityPage() {
           {showForm ? (
             <form className="ch4-form" onSubmit={addEntry}>
               <label className="ch4-flabel" htmlFor="charity-amount">
-                المبلغ (ج.م)
-              </label>
+{tr('المبلغ (ج.م)')}
+</label>
               <input
                 id="charity-amount"
                 className="ch4-field ch4-amount"
@@ -423,7 +425,7 @@ export default function CharityPage() {
                 inputMode="decimal"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                placeholder="٠"
+                placeholder={tr('٠')}
                 autoComplete="off"
               />
               <div className="ch4-two">
@@ -432,41 +434,41 @@ export default function CharityPage() {
                   type="date"
                   value={date}
                   onChange={(event) => setDate(event.target.value)}
-                  aria-label="التاريخ"
+                  aria-label={tr('التاريخ')}
                 />
                 <input
                   className="ch4-field ch4-small"
                   type="text"
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="ملاحظة (اختياري)"
-                  aria-label="ملاحظة"
+                  placeholder={tr('ملاحظة (اختياري)')}
+                  aria-label={tr('ملاحظة')}
                 />
               </div>
               <button type="submit" className="ch4-btn ch4-full" disabled={!Number(amount)}>
                 <Plus className="w-4 h-4" />
-                سجّل الصدقة
-              </button>
+{tr('سجّل الصدقة')}
+</button>
               {entries.length > 0 ? (
                 <button type="button" className="ch4-cancel" onClick={() => setFormOpen(false)}>
-                  إلغاء
-                </button>
+{tr('إلغاء')}
+</button>
               ) : null}
             </form>
           ) : (
             <button type="button" className="ch4-btn ch4-full ch4-hero" onClick={() => setFormOpen(true)}>
               <Plus className="w-4 h-4" />
-              سجل صدقة
-            </button>
+{tr('سجل صدقة')}
+</button>
           )}
 
           <div className="ch4-stitle">
-            <h2>آخر الصدقات</h2>
+            <h2>{tr('آخر الصدقات')}</h2>
             {entries.length > 0 ? <span>{n(entries.length)} صدقة</span> : null}
           </div>
 
           {sorted.length === 0 ? (
-            <p className="ch4-empty">لسه مفيش صدقات مسجلة — أول صدقة تبدأ من فوق</p>
+            <p className="ch4-empty">{tr('لسه مفيش صدقات مسجلة — أول صدقة تبدأ من فوق')}</p>
           ) : (
             <div className="ch4-rows">
               {sorted.map((entry) => (
@@ -482,7 +484,7 @@ export default function CharityPage() {
                     type="button"
                     className="ch4-del"
                     onClick={() => removeEntry(entry.id)}
-                    aria-label="حذف الصدقة"
+                    aria-label={tr('حذف الصدقة')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -492,8 +494,8 @@ export default function CharityPage() {
           )}
 
           <button type="button" className="ch4-change" onClick={() => setPhase('change')}>
-            غيّر كلمة المرور والتلميح
-          </button>
+{tr('غيّر كلمة المرور والتلميح')}
+</button>
         </>
       ) : null}
     </div>

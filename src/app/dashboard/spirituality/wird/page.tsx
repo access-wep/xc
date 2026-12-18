@@ -29,10 +29,12 @@ import {
   wirdTotal,
   type Wird,
 } from '@/lib/wirdsStore'
+import { useTr } from '@/contexts/LanguageContext'
 
 const ROW_ICONS = [Sunrise, Moon, Sun]
 
 export default function MyWirdsPage() {
+  const tr = useTr()
   const { state, ready, upsert, logPages, remove } = useWirds()
   useWirdReminders(state.items)
 
@@ -70,39 +72,39 @@ export default function MyWirdsPage() {
           className="inline-flex items-center gap-1 text-[11px] font-cairo text-slate-400 hover:text-cyan-300 transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
-          الروحانيات
-        </Link>
+{tr('الروحانيات')}
+</Link>
         <Link
           href="/dashboard/spirituality/wird/edit"
           className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-bold text-cyan-200 font-cairo hover:bg-cyan-500/20 transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
-          ورد جديد
-        </Link>
+{tr('ورد جديد')}
+</Link>
       </div>
 
       <div>
-        <h1 className="text-2xl font-black text-white font-cairo">وردي</h1>
+        <h1 className="text-2xl font-black text-white font-cairo">{tr('وردي')}</h1>
         <p className="text-[11px] sm:text-xs text-slate-400 mt-1 font-cairo">
-          كل التحكم جوه الصفحة، من غير ما تنقل
-        </p>
+{tr('كل التحكم جوه الصفحة، من غير ما تنقل')}
+</p>
       </div>
 
       {!ready ? (
         <div className="h-24 rounded-2xl border border-white/10 bg-slate-900/30 animate-pulse" />
       ) : state.items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 px-5 py-10 text-center">
-          <p className="text-sm font-bold text-white font-cairo">لسه مفيش ورد</p>
+          <p className="text-sm font-bold text-white font-cairo">{tr('لسه مفيش ورد')}</p>
           <p className="mt-1 text-[11px] text-slate-400 font-cairo">
-            اعمل وردك الأول وحدد الصفحات والهدف
-          </p>
+{tr('اعمل وردك الأول وحدد الصفحات والهدف')}
+</p>
           <Link
             href="/dashboard/spirituality/wird/edit"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-[11px] font-bold text-cyan-200 font-cairo hover:bg-cyan-500/20 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            ورد جديد
-          </Link>
+{tr('ورد جديد')}
+</Link>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -217,7 +219,7 @@ export default function MyWirdsPage() {
                     <button
                       type="button"
                       onClick={() => patch(wird, { pagesPerDay: wird.pagesPerDay + 1 })}
-                      aria-label="زيادة صفحة"
+                      aria-label={tr('زيادة صفحة')}
                       className="w-11 h-11 rounded-xl border border-cyan-400/35 bg-cyan-500/10 text-cyan-200 flex items-center justify-center hover:bg-cyan-500/20 transition-colors"
                     >
                       <Plus className="w-4 h-4" />
@@ -227,13 +229,13 @@ export default function MyWirdsPage() {
                         {formatNumber(wird.pagesPerDay)}
                       </span>
                       <span className="block mt-1 text-[9px] text-slate-400 font-cairo">
-                        صفحة في اليوم
-                      </span>
+{tr('صفحة في اليوم')}
+</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => patch(wird, { pagesPerDay: wird.pagesPerDay - 1 })}
-                      aria-label="تقليل صفحة"
+                      aria-label={tr('تقليل صفحة')}
                       className="w-11 h-11 rounded-xl border border-white/10 bg-white/5 text-slate-300 flex items-center justify-center hover:bg-white/10 transition-colors"
                     >
                       <Minus className="w-4 h-4" />
@@ -242,8 +244,8 @@ export default function MyWirdsPage() {
 
                   <div>
                     <p className="text-[10px] font-bold tracking-wider text-slate-400 font-cairo mb-1.5">
-                      الهدف
-                    </p>
+{tr('الهدف')}
+</p>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -257,8 +259,8 @@ export default function MyWirdsPage() {
                             : 'border-white/10 bg-slate-950/50 text-slate-300 hover:border-cyan-400/30'
                         }`}
                       >
-                        ختمة كاملة
-                      </button>
+{tr('ختمة كاملة')}
+</button>
                       <button
                         type="button"
                         onClick={() => setMode(wird.id, 'custom')}
@@ -268,14 +270,14 @@ export default function MyWirdsPage() {
                             : 'border-white/10 bg-slate-950/50 text-slate-300 hover:border-cyan-400/30'
                         }`}
                       >
-                        نطاق مخصص
-                      </button>
+{tr('نطاق مخصص')}
+</button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="rounded-xl border border-white/10 bg-slate-950/45 px-3 py-2">
-                      <label className="block text-[9px] text-slate-400 font-cairo">من صفحة</label>
+                      <label className="block text-[9px] text-slate-400 font-cairo">{tr('من صفحة')}</label>
                       <input
                         type="number"
                         min={1}
@@ -289,7 +291,7 @@ export default function MyWirdsPage() {
                       />
                     </div>
                     <div className="rounded-xl border border-white/10 bg-slate-950/45 px-3 py-2">
-                      <label className="block text-[9px] text-slate-400 font-cairo">لصفحة</label>
+                      <label className="block text-[9px] text-slate-400 font-cairo">{tr('لصفحة')}</label>
                       <input
                         type="number"
                         min={1}
@@ -320,8 +322,8 @@ export default function MyWirdsPage() {
                       onClick={() => logPages(wird.id, 1)}
                       className="rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-2.5 py-1.5 text-[10px] font-bold text-cyan-200 font-cairo hover:bg-cyan-500/25 transition-colors whitespace-nowrap"
                     >
-                      + صفحة
-                    </button>
+{tr('+ صفحة')}
+</button>
                     <button
                       type="button"
                       onClick={() => logPages(wird.id, wird.pagesPerDay - done)}
@@ -334,8 +336,8 @@ export default function MyWirdsPage() {
                     >
                       <span className="inline-flex items-center gap-1">
                         <Check className="w-3 h-3" />
-                        خلّصت
-                      </span>
+{tr('خلّصت')}
+</span>
                     </button>
                   </div>
                   <span className="sr-only">
@@ -352,8 +354,8 @@ export default function MyWirdsPage() {
             className="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/15 text-[11px] font-bold text-slate-400 font-cairo hover:text-cyan-200 hover:border-cyan-400/30 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            ضيف ورد تاني
-          </Link>
+{tr('ضيف ورد تاني')}
+</Link>
         </div>
       )}
 
@@ -370,8 +372,8 @@ export default function MyWirdsPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="delete-wird-title" className="text-base font-bold text-white font-cairo">
-              متأكد؟
-            </h2>
+{tr('متأكد؟')}
+</h2>
             <p className="mt-2 text-sm text-slate-400 font-cairo">
               هيتحذف «{pendingDelete.name}» وسجل تقدمه.
             </p>
@@ -381,8 +383,8 @@ export default function MyWirdsPage() {
                 onClick={() => setPendingDelete(null)}
                 className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm font-bold text-slate-300 font-cairo hover:bg-white/10 transition-colors"
               >
-                إلغاء
-              </button>
+{tr('إلغاء')}
+</button>
               <button
                 type="button"
                 onClick={() => {
@@ -392,8 +394,8 @@ export default function MyWirdsPage() {
                 }}
                 className="flex-1 rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-2.5 text-sm font-bold text-cyan-200 font-cairo hover:bg-cyan-500/25 transition-colors"
               >
-                حذف الورد
-              </button>
+{tr('حذف الورد')}
+</button>
             </div>
           </div>
         </div>
@@ -407,10 +409,10 @@ export default function MyWirdsPage() {
           <Sparkles className="w-4 h-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-bold text-white font-cairo">قوالب جاهزة</span>
+          <span className="block text-[13px] font-bold text-white font-cairo">{tr('قوالب جاهزة')}</span>
           <span className="block text-[10px] text-slate-400 font-cairo mt-0.5">
-            ختمة 30 يوم · 60 يوم · جزء كل أسبوع
-          </span>
+{tr('ختمة 30 يوم · 60 يوم · جزء كل أسبوع')}
+</span>
         </span>
         <span className="w-8 h-8 flex-shrink-0 rounded-lg border border-white/10 bg-white/5 text-slate-300 flex items-center justify-center">
           <ChevronLeft className="w-3.5 h-3.5" />
