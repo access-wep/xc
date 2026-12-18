@@ -131,17 +131,17 @@ export default function ActivateSubscriptionPage() {
         </Link>
       </div>
 
-      <Card className="p-5 border-2 border-[var(--brand-600)]/40 bg-[var(--brand-600)]/5">
-        <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">حوّل على</p>
+      <Card className="p-5 border-2 border-[var(--brand-600)] bg-white">
+        <p className="text-xs font-bold text-gray-700 mb-1">حوّل على</p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-2xl font-black text-gray-900 dark:text-white tracking-wide" dir="ltr">
+          <span className="text-2xl font-black text-gray-900 tracking-wide" dir="ltr">
             {payTo?.number || '01108584054'}
           </span>
-          <span className="rounded-lg bg-[var(--brand-600)]/15 px-2 py-1 text-[11px] font-bold text-[var(--brand-700)] dark:text-[var(--brand-300)]">
+          <span className="rounded-lg bg-[var(--brand-600)]/10 px-2 py-1 text-[11px] font-bold text-[var(--brand-700)]">
             {payTo?.label || 'اتصالات كاش'}
           </span>
         </div>
-        <ul className="mt-2 space-y-1 text-xs text-gray-700 dark:text-gray-200">
+        <ul className="mt-2 space-y-1 text-xs text-gray-700">
           <li>• حوّل المبلغ بالظبط زي ما هو مكتوب تحت (نفس الجنيه، من غير زيادة أو نقص).</li>
           <li>• بعد التحويل اكتب رقمك والمبلغ هنا، والتفعيل بيتم تلقائيًا خلال دقايق.</li>
         </ul>
