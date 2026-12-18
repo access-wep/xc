@@ -135,7 +135,7 @@ export function HabitsAnalyticsRow({
       <div className="p-5 rounded-3xl bg-slate-950/80 border border-cyan-500/20 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.6)] flex flex-col justify-between space-y-4 text-right">
         <div className="flex items-center justify-between pb-2 border-b border-white/10">
           <PieChart className="w-4 h-4 text-cyan-400" />
-          <h4 className="text-sm font-bold text-white font-cairo">توزيع الإنجازات</h4>
+          <h4 className="text-sm font-bold text-white font-cairo">{tr('توزيع الإنجازات')}</h4>
         </div>
 
         <div className="flex items-center justify-between gap-4 py-2">
@@ -164,7 +164,7 @@ export function HabitsAnalyticsRow({
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-[10px] text-gray-400">إجمالي</span>
+              <span className="text-[10px] text-gray-400">{tr('إجمالي')}</span>
               <span className="text-xs font-black text-white font-cairo">
                 {distribution.totalHabits} عادات
               </span>
@@ -178,7 +178,7 @@ export function HabitsAnalyticsRow({
                 {distribution.completedPct}%
               </span>
               <div className="flex items-center gap-1.5">
-                <span className="text-gray-300 text-[11px]">تم الإنجاز</span>
+                <span className="text-gray-300 text-[11px]">{tr('تم الإنجاز')}</span>
                 <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_6px_#22d3ee]" />
               </div>
             </div>
@@ -188,7 +188,7 @@ export function HabitsAnalyticsRow({
                 {distribution.inProgressPct}%
               </span>
               <div className="flex items-center gap-1.5">
-                <span className="text-gray-300 text-[11px]">قيد التقدم</span>
+                <span className="text-gray-300 text-[11px]">{tr('قيد التقدم')}</span>
                 <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-[0_0_6px_#0284c7]" />
               </div>
             </div>
@@ -198,7 +198,7 @@ export function HabitsAnalyticsRow({
                 {distribution.notDonePct}%
               </span>
               <div className="flex items-center gap-1.5">
-                <span className="text-gray-300 text-[11px]">لم يتم</span>
+                <span className="text-gray-300 text-[11px]">{tr('لم يتم')}</span>
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]" />
               </div>
             </div>
@@ -211,8 +211,8 @@ export function HabitsAnalyticsRow({
         <div className="flex items-center justify-between pb-2 border-b border-white/10">
           <TrendingUp className="w-4 h-4 text-teal-400" />
           <h4 className="text-sm font-bold text-white font-cairo">
-            تطور الالتزام الشهري
-          </h4>
+{tr('تطور الالتزام الشهري')}
+</h4>
         </div>
 
         {/* SVG Sparkline Graph */}
@@ -284,8 +284,8 @@ export function HabitsAnalyticsRow({
         <div className="flex items-center justify-between pb-2 border-b border-white/10">
           <Calendar className="w-4 h-4 text-emerald-400" />
           <h4 className="text-sm font-bold text-white font-cairo">
-            خريطة النشاط الشهرية
-          </h4>
+{tr('خريطة النشاط الشهرية')}
+</h4>
         </div>
 
         {/* Heatmap Matrix Grid */}
@@ -318,15 +318,15 @@ export function HabitsAnalyticsRow({
         <div className="flex items-center justify-between text-[10px] text-gray-400 pt-1 border-t border-white/5">
           <div className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-sm bg-cyan-400" />
-            <span>نشط</span>
+            <span>{tr('نشط')}</span>
           </div>
           <div className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-sm bg-amber-400" />
-            <span>متوسط</span>
+            <span>{tr('متوسط')}</span>
           </div>
           <div className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-sm bg-rose-500" />
-            <span>ضعيف</span>
+            <span>{tr('ضعيف')}</span>
           </div>
         </div>
       </div>
@@ -345,17 +345,17 @@ export function HabitsAnalyticsRow({
         <div className="relative z-10 flex items-center justify-between pb-2 border-b border-white/10">
           <Crown className="w-4 h-4 text-amber-300 fill-amber-300" />
           <span className="text-[11px] font-bold text-amber-300 font-cairo">
-            تذكر دائماً...
-          </span>
+{tr('تذكر دائماً...')}
+</span>
         </div>
 
         <div className="relative z-10 space-y-1.5 my-auto py-2">
           <h5 className="text-sm font-black text-white font-cairo leading-snug drop-shadow">
-            الانضباط اليوم هو الحرية غداً
-          </h5>
+{tr('الانضباط اليوم هو الحرية غداً')}
+</h5>
           <p className="text-[11px] text-gray-300 leading-relaxed font-cairo">
-            كل التزام صغير تقدمه لنفسك اليوم، يبني لك مستقبلاً لا قيود فيه.
-          </p>
+{tr('كل التزام صغير تقدمه لنفسك اليوم، يبني لك مستقبلاً لا قيود فيه.')}
+</p>
         </div>
 
         <div className="relative z-10 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-amber-200/80">
