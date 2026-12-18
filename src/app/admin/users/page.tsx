@@ -376,6 +376,14 @@ export default function AdminUsersPage() {
     }
   }
 
+  const addMonths = (from: Date, months: number) => {
+    const d = new Date(from)
+    const day = d.getDate()
+    d.setMonth(d.getMonth() + months)
+    if (d.getDate() < day) d.setDate(0)
+    return d
+  }
+
   const handleGiftSubscription = async (targetUser: Profile, durationMonths: number) => {
     const isYearly = durationMonths >= 12
     const confirmPrompt = `هل تريد إهداء ${targetUser.full_name} اشتراك ${brand.ar} برو (${isYearly ? 'سنة كاملة' : 'شهر واحد'}) مجاناً وتفعيله فوراً؟`
@@ -384,25 +392,71 @@ export default function AdminUsersPage() {
     setIsGifting(true)
     try {
       const now = new Date()
-      const end = new Date(now)
-      end.setMonth(end.getMonth() + durationMonths)
 
-      await supabase
+      // نفس منطق منح الاشتراك المستخدم في باقي الموقع: الباقة من آخر اشتراك للمستخدم، وإلا أرخص باقة
+      const { data: lastSubs } = await supabase
         .from('subscriptions')
-        .update({ status: 'cancelled' })
+        .select('id, plan_id, start_date, end_date')
         .eq('user_id', targetUser.id)
-        .eq('status', 'active')
+        .order('end_date', { ascending: false, nullsFirst: false })
+        .limit(1)
 
-      const { error } = await supabase.from('subscriptions').insert({
-        user_id: targetUser.id,
-        status: 'active',
-        is_yearly: isYearly,
-        amount_paid: 0,
-        start_date: now.toISOString(),
-        end_date: end.toISOString(),
-      })
+      const lastSub = lastSubs && lastSubs.length > 0 ? lastSubs[0] : null
 
-      if (error) throw error
+      let planId: string | null = lastSub?.plan_id ?? null
+      if (!planId) {
+        const { data: plans } = await supabase
+          .from('subscription_plans')
+          .select('id')
+          .order('price_monthly', { ascending: true })
+          .limit(1)
+        planId = plans && plans.length > 0 ? plans[0].id : null
+      }
+      if (!planId) throw new Error('مفيش باقة متاحة في النظام لإهدائها.')
+
+      const currentEnd = lastSub?.end_date ? new Date(lastSub.end_date) : null
+
+      if (lastSub && currentEnd && currentEnd.getTime() >= now.getTime()) {
+        // عنده اشتراك ساري: نمدّه بنفس الباقة الحالية
+        const { error } = await supabase
+          .from('subscriptions')
+          .update({
+            end_date: addMonths(currentEnd, durationMonths).toISOString(),
+            status: 'active',
+            updated_at: now.toISOString(),
+          })
+          .eq('id', lastSub.id)
+
+        if (error) throw error
+      } else if (lastSub) {
+        // عنده اشتراك قديم منتهي: نعيد تفعيله بفترة جديدة
+        const { error } = await supabase
+          .from('subscriptions')
+          .update({
+            plan_id: planId,
+            status: 'active',
+            start_date: now.toISOString(),
+            end_date: addMonths(now, durationMonths).toISOString(),
+            is_yearly: isYearly,
+            amount_paid: 0,
+            updated_at: now.toISOString(),
+          })
+          .eq('id', lastSub.id)
+
+        if (error) throw error
+      } else {
+        const { error } = await supabase.from('subscriptions').insert({
+          user_id: targetUser.id,
+          plan_id: planId,
+          status: 'active',
+          is_yearly: isYearly,
+          amount_paid: 0,
+          start_date: now.toISOString(),
+          end_date: addMonths(now, durationMonths).toISOString(),
+        })
+
+        if (error) throw error
+      }
 
       loadSelectedSubscription(targetUser.id)
       setActionSuccessMessage(
