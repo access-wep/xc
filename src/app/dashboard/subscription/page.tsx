@@ -35,8 +35,10 @@ import type {
   Subscription,
   Coupon,
 } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 export default function SubscriptionPage() {
+  const tr = useTr()
   const { fmtDate } = useDateFormat()
   const { user } = useAuth()
   const { currentCountry, formatPrice, convertFromBaseUSD } = useCurrency()
@@ -153,19 +155,19 @@ export default function SubscriptionPage() {
         .single()
 
       if (error || !coupon) {
-        setCouponError('رمز الكوبون غير صحيح أو منتهي الصلاحية.')
+        setCouponError(tr('رمز الكوبون غير صحيح أو منتهي الصلاحية.'))
         return
       }
 
       // Check max uses
       if (coupon.max_uses && coupon.used_count >= coupon.max_uses) {
-        setCouponError('عذرًا، لقد تم استنفاد الحد الأقصى لاستخدام هذا الكوبون.')
+        setCouponError(tr('عذرًا، لقد تم استنفاد الحد الأقصى لاستخدام هذا الكوبون.'))
         return
       }
 
       setAppliedCoupon(coupon)
     } catch (err) {
-      setCouponError('تعذر التحقق من الكوبون.')
+      setCouponError(tr('تعذر التحقق من الكوبون.'))
     }
   }
 
@@ -221,18 +223,18 @@ export default function SubscriptionPage() {
     if (!user || !selectedPlan || !selectedMethod) return
 
     if (!proofFile) {
-      setPaymentError('يرجى إرفاق صورة إيصال التحويل أو لقطة الشاشة لإتمام الطلب.')
+      setPaymentError(tr('يرجى إرفاق صورة إيصال التحويل أو لقطة الشاشة لإتمام الطلب.'))
       return
     }
 
     const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
     if (!ALLOWED_TYPES.includes(proofFile.type)) {
-      setPaymentError('صيغة الملف غير مدعومة. يرجى رفع صورة بصيغة JPG أو PNG أو WEBP فقط.')
+      setPaymentError(tr('صيغة الملف غير مدعومة. يرجى رفع صورة بصيغة JPG أو PNG أو WEBP فقط.'))
       return
     }
 
     if (proofFile.size > 5 * 1024 * 1024) {
-      setPaymentError('حجم الملف كبير جداً. الحد الأقصى المسموح به هو 5 ميجابايت.')
+      setPaymentError(tr('حجم الملف كبير جداً. الحد الأقصى المسموح به هو 5 ميجابايت.'))
       return
     }
 
@@ -293,7 +295,7 @@ export default function SubscriptionPage() {
       }
       await loadSubscriptionData()
     } catch (err: any) {
-      setPaymentError(err.message || 'حدث خطأ أثناء إرسال طلب الدفع.')
+      setPaymentError(err.message || tr('حدث خطأ أثناء إرسال طلب الدفع.'))
     } finally {
       setIsSubmittingPayment(false)
     }
@@ -306,14 +308,14 @@ export default function SubscriptionPage() {
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug flex items-start gap-2">
             <CreditCard className="w-6 h-6 text-emerald-400 flex-shrink-0 mt-0.5" />
-            <span className="min-w-0">الاشتراكات وخطط الأسعار للوطن العربي</span>
+            <span className="min-w-0">{tr('الاشتراكات وخطط الأسعار للوطن العربي')}</span>
           </h1>
           <p className="text-sm text-gray-300 mt-1.5">
-            اختر الباقة المناسبة وقم بالدفع بالعملة والوسيلة المحلية في دولتك
-          </p>
+{tr('اختر الباقة المناسبة وقم بالدفع بالعملة والوسيلة المحلية في دولتك')}
+</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-xs text-gray-500 hidden sm:inline">دولة الدفع:</span>
+          <span className="text-xs text-gray-500 hidden sm:inline">{tr('دولة الدفع:')}</span>
           <CurrencySelector />
         </div>
       </div>
@@ -325,8 +327,8 @@ export default function SubscriptionPage() {
         <div className="flex items-center gap-2">
           <span className="text-xl">{currentCountry.flag}</span>
           <span>
-            <strong>الأسعار معروضة بـ {currentCountry.currencyName} ({currentCountry.currencySymbol}):</strong>{' '}
-            طرق الدفع المتاحة في {currentCountry.name}: {currentCountry.paymentMethods.join(' • ')}
+            <strong>{tr('الأسعار معروضة بـ')} {tr(currentCountry.currencyName)} ({tr(currentCountry.currencySymbol)}):</strong>{' '}
+            {tr('طرق الدفع المتاحة في')} {tr(currentCountry.name)}: {currentCountry.paymentMethods.map((m) => tr(m)).join(' • ')}
           </span>
         </div>
       </div>
@@ -338,10 +340,10 @@ export default function SubscriptionPage() {
             <div>
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-6 h-6 text-emerald-200" />
-                <h3 className="text-xl font-bold">اشتراكك مفعل حاليًا!</h3>
+                <h3 className="text-xl font-bold">{tr('اشتراكك مفعل حاليًا!')}</h3>
               </div>
               <p className="text-sm text-emerald-100 mt-1">
-                ينتهي اشتراكك في: {fmtDate(new Date(activeSubscription.end_date))}
+                {tr('ينتهي اشتراكك في:')} {fmtDate(new Date(activeSubscription.end_date))}
               </p>
             </div>
             <Badge variant="outline" className="bg-white/20 text-white border-white/40 self-start sm:self-auto">
@@ -353,8 +355,8 @@ export default function SubscriptionPage() {
         <Card className="p-5 bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 flex items-center gap-3 text-amber-800 dark:text-amber-300">
           <Clock className="w-5 h-5 flex-shrink-0" />
           <p className="text-xs sm:text-sm">
-            أنت تستخدم حاليًا الباقة التجريبية المجانية. قم بالترقية الآن للاستمتاع بكافة الميزات غير المحدودة!
-          </p>
+{tr('أنت تستخدم حاليًا الباقة التجريبية المجانية. قم بالترقية الآن للاستمتاع بكافة الميزات غير المحدودة!')}
+</p>
         </Card>
       )}
 
@@ -365,28 +367,28 @@ export default function SubscriptionPage() {
           <div>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-gray-900 dark:text-white">
-                الاشتراك الشهري
-              </h3>
-              <Badge variant="info">مرونة شهرية</Badge>
+{tr('الاشتراك الشهري')}
+</h3>
+              <Badge variant="info">{tr('مرونة شهرية')}</Badge>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-              خطة مرنة تناسب المتابعة المستمرة بدون التزام طويل الأجل
-            </p>
+{tr('خطة مرنة تناسب المتابعة المستمرة بدون التزام طويل الأجل')}
+</p>
 
             <div className="flex items-baseline gap-1 mb-6">
               <span className="text-4xl font-black text-gray-900 dark:text-white">
                 {formatPrice(countryMonthly)}
               </span>
-              <span className="text-sm text-gray-500">/ شهرياً</span>
+              <span className="text-sm text-gray-500">{tr('/ شهرياً')}</span>
             </div>
 
             <ul className="space-y-3 text-xs text-gray-700 dark:text-gray-200 mb-8">
               {[
-                'إنشاء جداول غير محدودة',
-                'مهام تفصيلية غير محدودة لكل يوم',
-                'نظام احتساب إنجاز متطور ودقيق',
-                'تقويم تفاعلي كامل',
-                'إحصائيات الأداء ومعدل الاستمرارية',
+                tr('إنشاء جداول غير محدودة'),
+                tr('مهام تفصيلية غير محدودة لكل يوم'),
+                tr('نظام احتساب إنجاز متطور ودقيق'),
+                tr('تقويم تفاعلي كامل'),
+                tr('إحصائيات الأداء ومعدل الاستمرارية'),
               ].map((feature, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
@@ -405,32 +407,32 @@ export default function SubscriptionPage() {
               setIsCheckoutOpen(true)
             }}
           >
-            اختيار الاشتراك الشهري
-          </Button>
+{tr('اختيار الاشتراك الشهري')}
+</Button>
         </Card>
 
         {/* Yearly Plan Option */}
         <Card className="p-8 flex flex-col justify-between border-2 border-indigo-600 bg-white relative shadow-xl">
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-l from-indigo-600 to-purple-600 text-white text-[11px] font-bold shadow-md">
-            الأكثر توفيرًا (وفّر 42%)
-          </div>
+{tr('الأكثر توفيرًا (وفّر 42%)')}
+</div>
 
           <div>
             <div className="flex justify-between items-center mb-4 mt-1">
               <h3 className="text-xl font-bold text-gray-900">
-                الاشتراك السنوي
-              </h3>
-              <Badge variant="success">أفضل قيمة</Badge>
+{tr('الاشتراك السنوي')}
+</h3>
+              <Badge variant="success">{tr('أفضل قيمة')}</Badge>
             </div>
             <p className="text-xs text-gray-600 mb-6">
-              سنة كاملة من التنظيم والإنتاجية مع أولوية الدعم الفني
-            </p>
+{tr('سنة كاملة من التنظيم والإنتاجية مع أولوية الدعم الفني')}
+</p>
 
             <div className="flex items-baseline gap-1 mb-6">
               <span className="text-4xl font-black text-gray-900">
                 {formatPrice(countryYearly)}
               </span>
-              <span className="text-sm font-bold text-gray-600">/ سنوياً</span>
+              <span className="text-sm font-bold text-gray-600">{tr('/ سنوياً')}</span>
               <span className="text-xs text-gray-400 line-through ms-2">
                 {formatPrice(
                   selectedPlan?.price_original_yearly != null
@@ -442,11 +444,11 @@ export default function SubscriptionPage() {
 
             <ul className="space-y-3 text-xs text-gray-700 mb-8">
               {[
-                'كل مميزات الاشتراك الشهري بالكامل',
-                'خصم استثنائي يعادل 5 أشهر مجانية',
-                'أولوية مطلقة في الدعم الفني',
-                'تقارير تحليلية ومؤشرات متقدمة',
-                'تحديثات وميزات حصرية مبكرة',
+                tr('كل مميزات الاشتراك الشهري بالكامل'),
+                tr('خصم استثنائي يعادل 5 أشهر مجانية'),
+                tr('أولوية مطلقة في الدعم الفني'),
+                tr('تقارير تحليلية ومؤشرات متقدمة'),
+                tr('تحديثات وميزات حصرية مبكرة'),
               ].map((feature, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-indigo-600 flex-shrink-0" />
@@ -465,21 +467,21 @@ export default function SubscriptionPage() {
               setIsCheckoutOpen(true)
             }}
           >
-            اختيار الاشتراك السنوي
-          </Button>
+{tr('اختيار الاشتراك السنوي')}
+</Button>
         </Card>
       </div>
 
       {/* Payment Requests History */}
       <Card className="p-6">
         <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">
-          سجل طلبات الدفع والتحويل
-        </h3>
+{tr('سجل طلبات الدفع والتحويل')}
+</h3>
 
         {paymentRequests.length === 0 ? (
           <p className="text-xs text-gray-500 text-center py-6">
-            لا توجد طلبات دفع مسجلة مسبقًا.
-          </p>
+{tr('لا توجد طلبات دفع مسجلة مسبقًا.')}
+</p>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-800">
             {paymentRequests.map((req) => (
@@ -487,7 +489,7 @@ export default function SubscriptionPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm text-gray-900 dark:text-white">
-                      طلب اشتراك {req.is_yearly ? 'سنوي' : 'شهري'}
+                      {tr('طلب اشتراك')} {req.is_yearly ? tr('سنوي') : tr('شهري')}
                     </span>
                     <Badge
                       variant={
@@ -506,20 +508,20 @@ export default function SubscriptionPage() {
                     </Badge>
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    المبلغ: {req.amount} {req.currency || 'ر.س'} | التاريخ:{' '}
+                    {tr('المبلغ:')} {req.amount} {req.currency || 'SAR'} | {tr('التاريخ:')}{' '}
                     {fmtDate(new Date(req.created_at))}
                   </p>
                   {req.rejection_reason && (
                     <p className="text-xs text-red-500 mt-1">
-                      سبب الرفض: {req.rejection_reason}
+                      {tr('سبب الرفض:')} {req.rejection_reason}
                     </p>
                   )}
                 </div>
 
                 {req.proof_url && (
                   <span className="text-xs text-indigo-600 dark:text-indigo-400">
-                    تم إرفاق الإيصال بنجاح
-                  </span>
+{tr('تم إرفاق الإيصال بنجاح')}
+</span>
                 )}
               </div>
             ))}
@@ -531,7 +533,7 @@ export default function SubscriptionPage() {
       <Modal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
-        title="تأكيد الاشتراك والدفع اليدوي"
+        title={tr('تأكيد الاشتراك والدفع اليدوي')}
         size="lg"
       >
         {submissionSuccess ? (
@@ -540,14 +542,14 @@ export default function SubscriptionPage() {
               <FileCheck className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-              تم استلام إيصال التحويل بنجاح!
-            </h3>
+{tr('تم استلام إيصال التحويل بنجاح!')}
+</h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
-              طلبك الآن قيد المراجعة لدى فريق الإدارة. سيتم مطابقة الإيصال وتفعيل اشتراكك تلقائيًا خلال وقت وجيز.
-            </p>
+{tr('طلبك الآن قيد المراجعة لدى فريق الإدارة. سيتم مطابقة الإيصال وتفعيل اشتراكك تلقائيًا خلال وقت وجيز.')}
+</p>
             <Button variant="primary" onClick={() => setIsCheckoutOpen(false)}>
-              تم، العودة إلى لوحة التحكم
-            </Button>
+{tr('تم، العودة إلى لوحة التحكم')}
+</Button>
           </div>
         ) : (
           <form onSubmit={handleSubmitPayment} className="space-y-5">
@@ -561,25 +563,25 @@ export default function SubscriptionPage() {
             {/* Plan Summary */}
             <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
               <div className="flex justify-between items-center text-sm mb-2">
-                <span className="text-gray-600 dark:text-gray-400">الباقة المختارة:</span>
+                <span className="text-gray-600 dark:text-gray-400">{tr('الباقة المختارة:')}</span>
                 <span className="font-bold text-gray-900 dark:text-white">
-                  {isYearly ? 'الاشتراك السنوي الاحترافي' : 'الاشتراك الشهري الاحترافي'}
+                  {isYearly ? tr('الاشتراك السنوي الاحترافي') : tr('الاشتراك الشهري الاحترافي')}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm mb-2">
-                <span className="text-gray-600 dark:text-gray-400">السعر الأساسي:</span>
+                <span className="text-gray-600 dark:text-gray-400">{tr('السعر الأساسي:')}</span>
                 <span className="font-semibold text-gray-900 dark:text-white">
                   {formatPrice(rawPrice)}
                 </span>
               </div>
               {appliedCoupon && (
                 <div className="flex justify-between items-center text-sm mb-2 text-emerald-600">
-                  <span>الخصم المطبق ({appliedCoupon.code}):</span>
+                  <span>{tr('الخصم المطبق')} ({appliedCoupon.code}):</span>
                   <span>- {formatPrice(discountAmount)}</span>
                 </div>
               )}
               <div className="flex justify-between items-center text-base font-bold pt-2 border-t border-gray-200 dark:border-gray-700 text-indigo-600 dark:text-indigo-400">
-                <span>المبلغ المطلوب تحويله:</span>
+                <span>{tr('المبلغ المطلوب تحويله:')}</span>
                 <span className="text-xl font-extrabold">{formatPrice(finalPrice)}</span>
               </div>
             </div>
@@ -587,13 +589,13 @@ export default function SubscriptionPage() {
             {/* Coupon Code Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                هل لديك كود خصم أو كوبون؟
-              </label>
+{tr('هل لديك كود خصم أو كوبون؟')}
+</label>
               <div className="flex gap-2">
                 <Input
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  placeholder="أدخل رمز الكوبون..."
+                  placeholder={tr('أدخل رمز الكوبون...')}
                   className="uppercase text-xs"
                 />
                 <Button
@@ -602,22 +604,22 @@ export default function SubscriptionPage() {
                   onClick={handleApplyCoupon}
                   className="flex-shrink-0"
                 >
-                  تطبيق
-                </Button>
+{tr('تطبيق')}
+</Button>
               </div>
               {couponError && <p className="text-xs text-red-500">{couponError}</p>}
               {appliedCoupon && (
                 <p className="text-xs text-emerald-600 font-semibold">
-                  تم تطبيق الخصم بنجاح!
-                </p>
+{tr('تم تطبيق الخصم بنجاح!')}
+</p>
               )}
             </div>
 
             {/* Payment Method Selector */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                اختر طريقة التحويل المناسبة لك *
-              </label>
+{tr('اختر طريقة التحويل المناسبة لك *')}
+</label>
               <div className="space-y-2">
                 {paymentMethods.map((method) => (
                   <label
@@ -664,8 +666,8 @@ export default function SubscriptionPage() {
             {/* Receipt Upload Input */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                رفع صورة إيصال التحويل البنكي أو لقطة الشاشة *
-              </label>
+{tr('رفع صورة إيصال التحويل البنكي أو لقطة الشاشة *')}
+</label>
               <div className="border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-2xl p-6 text-center hover:border-indigo-400 transition-colors">
                 <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
                 <input
@@ -677,14 +679,14 @@ export default function SubscriptionPage() {
                     if (f) {
                       const ALLOWED = ['image/jpeg', 'image/png', 'image/webp']
                       if (!ALLOWED.includes(f.type)) {
-                        setPaymentError('يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP فقط.')
+                        setPaymentError(tr('يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP فقط.'))
                         e.target.value = ''
                         setProofFile(null)
                         setProofPreviewUrl(null)
                         return
                       }
                       if (f.size > 5 * 1024 * 1024) {
-                        setPaymentError('حجم الصورة كبير جداً، الحد الأقصى هو 5 ميجابايت.')
+                        setPaymentError(tr('حجم الصورة كبير جداً، الحد الأقصى هو 5 ميجابايت.'))
                         e.target.value = ''
                         setProofFile(null)
                         setProofPreviewUrl(null)
@@ -704,13 +706,13 @@ export default function SubscriptionPage() {
                 {proofFile && (
                   <div className="mt-3 space-y-2">
                     <p className="text-xs font-semibold text-emerald-600">
-                      ✓ تم اختيار الملف: {proofFile.name} ({(proofFile.size / 1024).toFixed(0)} ك.ب)
+                      ✓ {tr('تم اختيار الملف:')} {proofFile.name} ({(proofFile.size / 1024).toFixed(0)} {tr('ك.ب')})
                     </p>
                     {proofPreviewUrl && (
                       <div className="inline-block p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden shadow-sm">
                         <img
                           src={proofPreviewUrl}
-                          alt="معاينة إيصال التحويل"
+                          alt={tr('معاينة إيصال التحويل')}
                           className="h-28 max-w-xs object-contain rounded-lg mx-auto"
                         />
                       </div>
@@ -726,15 +728,15 @@ export default function SubscriptionPage() {
                 variant="outline"
                 onClick={() => setIsCheckoutOpen(false)}
               >
-                إلغاء
-              </Button>
+{tr('إلغاء')}
+</Button>
               <Button
                 type="submit"
                 variant="primary"
                 isLoading={isSubmittingPayment}
               >
-                تأكيد وإرسال طلب الدفع
-              </Button>
+{tr('تأكيد وإرسال طلب الدفع')}
+</Button>
             </div>
           </form>
         )}

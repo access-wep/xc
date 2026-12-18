@@ -1,6 +1,8 @@
 'use client'
 
 import { createClient } from '@/lib/supabase/client'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { translate } from '@/locales'
 
 import React, { createContext, useContext, useEffect, useState } from 'react'
 
@@ -302,6 +304,7 @@ const TIMEZONE_TO_COUNTRY: Record<string, string> = {
 const STORAGE_KEY = 'fekrto_user_country'
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+  const { locale: siteLocale } = useLanguage()
   const [countryCode, setCountryCodeState] = useState<string>('SA')
   const [mounted, setMounted] = useState(false)
 
@@ -421,9 +424,11 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   }
 
   const formatPrice = (amount: number, overrideSymbol?: string) => {
-    const symbol = overrideSymbol || currentCountry.currencySymbol
-    // Format number nicely with comma separators if needed
-    const formattedNum = new Intl.NumberFormat('ar-EG', {
+    const isEnglish =
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+    const rawSymbol = overrideSymbol || currentCountry.currencySymbol
+    const symbol = isEnglish ? translate('en', `src:${rawSymbol}`) : rawSymbol
+    const formattedNum = new Intl.NumberFormat(isEnglish ? 'en-US' : 'ar-EG', {
       maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
     }).format(amount)
     return `${formattedNum} ${symbol}`
