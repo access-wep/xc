@@ -1003,6 +1003,13 @@ const en: Locale = {
     'src:السورة السابقة': 'Previous surah',
     'src:السورة التالية:': 'Next surah:',
     'src:السورة التالية': 'Next surah',
+    'src:صمت': 'Fasted',
+    'src:ناوي': 'Planned',
+    'src:لسه': 'Not yet',
+    'src:ركعة': 'rak\'ah',
+    'src:إجمالي أيام الصيام المسجلة': 'Total fasting days recorded',
+    'src:خلصت': 'Done',
+    'src:فاضل': 'Left',
   },
 }
 
