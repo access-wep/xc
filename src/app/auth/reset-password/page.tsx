@@ -2,6 +2,7 @@
 
 import { BrandIcon } from '@/components/BrandIcon'
 
+import { useLanguage } from '@/contexts/LanguageContext'
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -11,6 +12,7 @@ import { Lock, AlertCircle, CheckCircle } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function ResetPasswordPage() {
+  const { t } = useLanguage()
   const brand = useSiteBrand()
   const router = useRouter()
   const [password, setPassword] = useState('')
@@ -26,12 +28,12 @@ export default function ResetPasswordPage() {
     setError(null)
 
     if (password.length < 8) {
-      setError('يجب ألا تقل كلمة المرور عن 8 أحرف.')
+      setError(t('auth.reset.short'))
       return
     }
 
     if (password !== confirmPassword) {
-      setError('كلمة المرور وتأكيدها غير متطابقين.')
+      setError(t('auth.reset.mismatch'))
       return
     }
 
@@ -49,7 +51,7 @@ export default function ResetPasswordPage() {
         router.push('/dashboard')
       }, 2000)
     } catch (err: any) {
-      setError(err.message || 'حدث خطأ أثناء تحديث كلمة المرور.')
+      setError(err.message || t('auth.reset.error'))
     } finally {
       setIsLoading(false)
     }
@@ -64,12 +66,8 @@ export default function ResetPasswordPage() {
             {brand.ar}
           </span>
         </Link>
-        <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-          تعيين كلمة مرور جديدة
-        </h2>
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          أدخل كلمة المرور الجديدة لحسابك
-        </p>
+        <h2 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">{t('auth.reset.title')}</h2>
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{t('auth.reset.subtitle')}</p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
@@ -79,12 +77,8 @@ export default function ResetPasswordPage() {
               <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-                تم تغيير كلمة المرور بنجاح!
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                جاري توجيهك إلى لوحة التحكم...
-              </p>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('auth.reset.success')}</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{t('auth.reset.redirecting')}</p>
             </div>
           ) : (
             <form onSubmit={handleUpdate} className="space-y-4">
@@ -96,7 +90,7 @@ export default function ResetPasswordPage() {
               )}
 
               <Input
-                label="كلمة المرور الجديدة"
+                label={t("profile.newPassword")}
                 type="password"
                 required
                 value={password}
@@ -106,7 +100,7 @@ export default function ResetPasswordPage() {
               />
 
               <Input
-                label="تأكيد كلمة المرور الجديدة"
+                label={t("profile.confirmPassword")}
                 type="password"
                 required
                 value={confirmPassword}
@@ -121,9 +115,7 @@ export default function ResetPasswordPage() {
                 fullWidth
                 size="lg"
                 isLoading={isLoading}
-              >
-                تحديث كلمة المرور
-              </Button>
+              >{t('profile.updatePassword')}</Button>
             </form>
           )}
         </Card>

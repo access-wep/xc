@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Badge, Button } from '@/components/ui'
@@ -18,6 +19,7 @@ import type { PaymentRequest, Profile } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function AdminOverviewPage() {
+  const { fmtDate } = useDateFormat()
   const brand = useSiteBrand()
   const supabase = createClient()
   const [stats, setStats] = useState({
@@ -206,7 +208,7 @@ export default function AdminOverviewPage() {
                       مبلغ: {req.amount} ر.س ({req.is_yearly ? 'سنوي' : 'شهري'})
                     </p>
                     <p className="text-[11px] text-gray-400">
-                      التاريخ: {new Date(req.created_at).toLocaleDateString('ar-SA')}
+                      التاريخ: {fmtDate(new Date(req.created_at))}
                     </p>
                   </div>
 

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { audioChime } from '@/lib/audioChime'
@@ -72,6 +73,7 @@ const ARABIC_DAYS_ORDER = [
 ]
 
 export default function TodaySchedulePage() {
+  const { fmtDate } = useDateFormat()
   const { user, isAdmin } = useAuth()
   const policy = useUserPagesPolicy()
   const supabase = createClient()
@@ -125,10 +127,7 @@ export default function TodaySchedulePage() {
       d.setDate(saturday.getDate() + i)
       const dStr = d.toISOString().split('T')[0]
       const dayName = ARABIC_DAYS_ORDER[i]
-      const formattedDate = new Intl.DateTimeFormat('ar-SA', {
-        day: 'numeric',
-        month: 'long',
-      }).format(d)
+      const formattedDate = fmtDate(d, { day: 'numeric', month: 'long' })
 
       list.push({ date: d, dateStr: dStr, dayName, formattedDate })
     }

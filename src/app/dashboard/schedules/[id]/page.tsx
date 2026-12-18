@@ -3,6 +3,7 @@
 export const runtime = 'edge'
 
 import React, { useEffect, useState, useMemo } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
@@ -37,6 +38,7 @@ import type {
 } from '@/types/database'
 
 export default function ScheduleDetailPage() {
+  const { fmtWeekday } = useDateFormat()
   const params = useParams()
   const router = useRouter()
   const scheduleId = params.id as string
@@ -573,7 +575,7 @@ export default function ScheduleDetailPage() {
                   const dTasks = tasksByDayId[d.id] || []
                   const stats = calculateDayCompletion(dTasks)
                   const isCurrent = d.id === selectedDay?.id
-                  const dayNameShort = new Intl.DateTimeFormat('ar-SA', { weekday: 'short' }).format(new Date(d.date))
+                  const dayNameShort = fmtWeekday(new Date(d.date), 'short')
 
                   return (
                     <div

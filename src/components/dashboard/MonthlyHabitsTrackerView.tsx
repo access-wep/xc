@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import type { Habit, HabitLog } from '@/types/database'
 import { Plus, Check, Trash2, Edit2, Sparkles, Flame, Target } from 'lucide-react'
 
@@ -23,6 +24,7 @@ export function MonthlyHabitsTrackerView({
   onDeleteHabit,
   isReadOnly = false,
 }: MonthlyHabitsTrackerViewProps) {
+  const { fmtMonthYear } = useDateFormat()
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [habitName, setHabitName] = useState('')
   const [habitColor, setHabitColor] = useState('#10b981')
@@ -31,7 +33,7 @@ export function MonthlyHabitsTrackerView({
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth()
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
-  const monthNameArabic = new Intl.DateTimeFormat('ar-SA', { month: 'long', year: 'numeric' }).format(currentDate)
+  const monthNameArabic = fmtMonthYear(currentDate)
   const todayStr = new Date().toISOString().split('T')[0]
 
   // Color options for habit

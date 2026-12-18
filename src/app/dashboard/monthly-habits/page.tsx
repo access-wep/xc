@@ -1,6 +1,7 @@
 'use client'
 
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { brandText } from '@/lib/siteBrand'
 
 import React, { useEffect, useState, useMemo } from 'react'
@@ -253,6 +254,7 @@ const DEFAULT_SYSTEM_TEMPLATES: HabitTemplate[] = [
 ]
 
 export default function MonthlyHabitsPage() {
+  const { fmtDate } = useDateFormat()
   const brand = useSiteBrand()
   const { user, isAdmin } = useAuth()
   const supabase = createClient()
@@ -777,7 +779,7 @@ export default function MonthlyHabitsPage() {
             مركز متابعة العادات الشهرية
           </span>
           <span className="text-[11px] text-cyan-400 block font-mono">
-            {new Date().toLocaleDateString('ar-SA', {
+            {fmtDate(new Date(), {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
