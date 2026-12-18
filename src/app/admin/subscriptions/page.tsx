@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { ActivationQueue } from '@/components/admin/ActivationQueue'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Select, Badge, Modal } from '@/components/ui'
@@ -380,6 +381,9 @@ export default function AdminSubscriptionsManagementPage() {
       </div>
 
       {/* Pricing Configuration Card */}
+      {/* طلبات تفعيل المحفظة: مطابقة آلية + قايمة صغيرة للحالات غير المتطابقة */}
+      <ActivationQueue />
+
       <Card className="p-6">
         <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">
           تعديل الأسعار الرسمية للباقات (بالريال السعودي)

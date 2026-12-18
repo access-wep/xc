@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { ActivationEntry } from '@/components/subscriptions/ActivationEntry'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/contexts/CurrencyContext'
@@ -301,13 +302,13 @@ export default function SubscriptionPage() {
   return (
     <div className="space-y-8">
       {/* Page Header with Country & Currency Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <CreditCard className="w-6 h-6 text-emerald-600" />
-            <span>الاشتراكات وخطط الأسعار للوطن العربي</span>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug flex items-start gap-2">
+            <CreditCard className="w-6 h-6 text-emerald-400 flex-shrink-0 mt-0.5" />
+            <span className="min-w-0">الاشتراكات وخطط الأسعار للوطن العربي</span>
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-300 mt-1.5">
             اختر الباقة المناسبة وقم بالدفع بالعملة والوسيلة المحلية في دولتك
           </p>
         </div>
@@ -316,6 +317,8 @@ export default function SubscriptionPage() {
           <CurrencySelector />
         </div>
       </div>
+
+      <ActivationEntry endDate={activeSubscription?.end_date ?? null} />
 
       {/* Country Notice Strip */}
       <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
@@ -377,7 +380,7 @@ export default function SubscriptionPage() {
               <span className="text-sm text-gray-500">/ شهرياً</span>
             </div>
 
-            <ul className="space-y-3 text-xs text-gray-600 dark:text-gray-300 mb-8">
+            <ul className="space-y-3 text-xs text-gray-700 dark:text-gray-200 mb-8">
               {[
                 'إنشاء جداول غير محدودة',
                 'مهام تفصيلية غير محدودة لكل يوم',
@@ -407,33 +410,33 @@ export default function SubscriptionPage() {
         </Card>
 
         {/* Yearly Plan Option */}
-        <Card className="p-8 flex flex-col justify-between border-2 border-indigo-600 dark:border-indigo-500 bg-gradient-to-b from-indigo-50/30 to-white dark:from-indigo-950/20 dark:to-gray-900 relative shadow-xl">
+        <Card className="p-8 flex flex-col justify-between border-2 border-indigo-600 bg-white relative shadow-xl">
           <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-l from-indigo-600 to-purple-600 text-white text-[11px] font-bold shadow-md">
             الأكثر توفيرًا (وفّر 42%)
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-4 mt-1">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+              <h3 className="text-xl font-bold text-gray-900">
                 الاشتراك السنوي
               </h3>
               <Badge variant="success">أفضل قيمة</Badge>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
+            <p className="text-xs text-gray-600 mb-6">
               سنة كاملة من التنظيم والإنتاجية مع أولوية الدعم الفني
             </p>
 
             <div className="flex items-baseline gap-1 mb-6">
-              <span className="text-4xl font-black text-indigo-600 dark:text-indigo-400">
+              <span className="text-4xl font-black text-gray-900">
                 {formatPrice(countryYearly)}
               </span>
-              <span className="text-sm text-gray-500">/ سنوياً</span>
+              <span className="text-sm font-bold text-gray-600">/ سنوياً</span>
               <span className="text-xs text-gray-400 line-through ms-2">
                 {formatPrice(countryMonthly * 12)}
               </span>
             </div>
 
-            <ul className="space-y-3 text-xs text-gray-600 dark:text-gray-300 mb-8">
+            <ul className="space-y-3 text-xs text-gray-700 mb-8">
               {[
                 'كل مميزات الاشتراك الشهري بالكامل',
                 'خصم استثنائي يعادل 5 أشهر مجانية',
