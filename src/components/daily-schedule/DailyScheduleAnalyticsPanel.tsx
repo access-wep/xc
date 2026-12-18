@@ -96,7 +96,7 @@ export function DailyScheduleAnalyticsPanel({
         </div>
 
         <p className="text-center text-xs text-gray-300 font-bold">
-          {todayCompleted} مهام من {todayTotal} مكتملة
+          {tr('{done} مهام من {total} مكتملة').replace('{done}', String(todayCompleted)).replace('{total}', String(todayTotal))}
         </p>
 
         {/* 3 Metric Rows */}
@@ -192,7 +192,7 @@ export function DailyScheduleAnalyticsPanel({
 {tr('«خطواتك المنظمة اليوم تمهد لك طريق النجاح المستقبلي»')}
 </p>
           <span className="text-[9px] text-gray-500 block font-mono">
-            منصة {brand.ar} v2.0
+            {tr('منصة {brand} v2.0').replace('{brand}', brand.en)}
           </span>
         </div>
       </div>

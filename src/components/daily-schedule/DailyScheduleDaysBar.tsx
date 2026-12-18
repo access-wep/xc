@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 
 export interface DayProgress {
   date: string // YYYY-MM-DD
@@ -27,6 +28,7 @@ export function DailyScheduleDaysBar({
   onPrevWeek,
   onNextWeek,
 }: DailyScheduleDaysBarProps) {
+  const tr = useTr()
   return (
     <div className="relative w-full rounded-2xl sm:rounded-3xl p-3 sm:p-4 bg-slate-950/70 border border-cyan-500/20 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
       <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 scrollbar-none">
@@ -34,7 +36,7 @@ export function DailyScheduleDaysBar({
         <button
           onClick={onNextWeek}
           className="p-2 sm:p-2.5 rounded-xl border border-white/10 bg-slate-900/60 hover:bg-slate-800 text-gray-400 hover:text-white transition-all flex-shrink-0"
-          title="الأسبوع التالي"
+          title={tr('الأسبوع التالي')}
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -122,7 +124,7 @@ export function DailyScheduleDaysBar({
         <button
           onClick={onPrevWeek}
           className="p-2 sm:p-2.5 rounded-xl border border-white/10 bg-slate-900/60 hover:bg-slate-800 text-gray-400 hover:text-white transition-all flex-shrink-0"
-          title="الأسبوع السابق"
+          title={tr('الأسبوع السابق')}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>

@@ -567,6 +567,7 @@ const en: Locale = {
     'src:لمحة سريعة عن أهم مهام كل يوم في أسبوعك': 'A quick look at the key tasks for each day of your week',
     'src:الأسبوع التالي': 'Next week',
     'src:الأسبوع السابق': 'Previous week',
+    'src:منصة النجاح المتكاملة': 'Your complete success platform',
   },
 }
 
