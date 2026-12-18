@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
+import { useCurrency } from '@/contexts/CurrencyContext'
 import { Card, Button, Input, Badge } from '@/components/ui'
 import { Wallet, CheckCircle2, Clock, XCircle, ArrowRight } from 'lucide-react'
 
@@ -19,6 +20,7 @@ interface ActivationRequest {
 
 export default function ActivateSubscriptionPage() {
   const { user } = useAuth()
+  const { currentCountry, formatPrice } = useCurrency()
   const supabase = createClient()
   const [walletNumber, setWalletNumber] = useState('')
   const [amount, setAmount] = useState('')
@@ -70,7 +72,7 @@ export default function ActivateSubscriptionPage() {
       })
   }, [user])
 
-  const requiredAmount = plan ? (isYearly ? plan.price_yearly : plan.price_monthly) : null
+  const requiredAmount = isYearly ? currentCountry.yearlyPrice : currentCountry.monthlyPrice
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -95,6 +97,7 @@ export default function ActivateSubscriptionPage() {
       transfer_date: transferDate,
       plan_id: plan?.id ?? null,
       is_yearly: isYearly,
+      country_code: currentCountry.code,
     })
     setSaving(false)
 
@@ -178,7 +181,7 @@ export default function ActivateSubscriptionPage() {
 
           {requiredAmount !== null && (
             <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-              المطلوب تحويله: <span className="font-black text-gray-900 dark:text-white">{requiredAmount} جنيه</span>
+              المطلوب تحويله: <span className="font-black text-gray-900 dark:text-white">{formatPrice(requiredAmount)}</span>
               {' '}— أي مبلغ مختلف بيروح للمراجعة اليدوية.
             </p>
           )}
