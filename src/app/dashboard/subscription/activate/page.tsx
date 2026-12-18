@@ -28,6 +28,7 @@ export default function ActivateSubscriptionPage() {
   const [requests, setRequests] = useState<ActivationRequest[]>([])
   const [plan, setPlan] = useState<{ id: string; price_monthly: number; price_yearly: number } | null>(null)
   const [isYearly, setIsYearly] = useState(false)
+  const [payTo, setPayTo] = useState<{ label: string; number: string; instructions: string | null } | null>(null)
 
   const loadRequests = async () => {
     if (!user) return
@@ -49,6 +50,24 @@ export default function ActivateSubscriptionPage() {
       .order('price_monthly', { ascending: true })
       .limit(1)
       .then(({ data }) => setPlan(data && data[0] ? data[0] : null))
+
+    // رقم الاستلام بيتقرأ من وسائل الدفع النشطة، ولو مفيش بيرجع للرقم المعتمد
+    supabase
+      .from('payment_methods')
+      .select('name_ar, instructions, account_details')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .limit(1)
+      .then(({ data }) => {
+        const method = data && data[0] ? data[0] : null
+        if (method) {
+          const details = (method.account_details || {}) as Record<string, string>
+          const number = details.phone_number || details.wallet_number || ''
+          if (number) {
+            setPayTo({ label: method.name_ar || 'المحفظة', number, instructions: method.instructions || null })
+          }
+        }
+      })
   }, [user])
 
   const requiredAmount = plan ? (isYearly ? plan.price_yearly : plan.price_monthly) : null
@@ -111,6 +130,22 @@ export default function ActivateSubscriptionPage() {
           <ArrowRight className="w-4 h-4 rtl:rotate-180" />
         </Link>
       </div>
+
+      <Card className="p-5 border-2 border-[var(--brand-600)]/40 bg-[var(--brand-600)]/5">
+        <p className="text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">حوّل على</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-2xl font-black text-gray-900 dark:text-white tracking-wide" dir="ltr">
+            {payTo?.number || '01108584054'}
+          </span>
+          <span className="rounded-lg bg-[var(--brand-600)]/15 px-2 py-1 text-[11px] font-bold text-[var(--brand-700)] dark:text-[var(--brand-300)]">
+            {payTo?.label || 'اتصالات كاش'}
+          </span>
+        </div>
+        <ul className="mt-2 space-y-1 text-xs text-gray-700 dark:text-gray-200">
+          <li>• حوّل المبلغ بالظبط زي ما هو مكتوب تحت (نفس الجنيه، من غير زيادة أو نقص).</li>
+          <li>• بعد التحويل اكتب رقمك والمبلغ هنا، والتفعيل بيتم تلقائيًا خلال دقايق.</li>
+        </ul>
+      </Card>
 
       <Card className="p-6">
         <form onSubmit={submit} className="space-y-4">
