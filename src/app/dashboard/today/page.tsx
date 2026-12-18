@@ -30,6 +30,7 @@ import type {
   DailyScheduleAdminConfig,
   TaskExecutionLog,
 } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 const DEFAULT_ADMIN_CONFIG: DailyScheduleAdminConfig = {
   allow_custom_recurrence: true,
@@ -73,6 +74,7 @@ const ARABIC_DAYS_ORDER = [
 ]
 
 export default function TodaySchedulePage() {
+  const tr = useTr()
   const { fmtDate } = useDateFormat()
   const { user, isAdmin } = useAuth()
   const policy = useUserPagesPolicy()
@@ -126,7 +128,7 @@ export default function TodaySchedulePage() {
       const d = new Date(saturday)
       d.setDate(saturday.getDate() + i)
       const dStr = d.toISOString().split('T')[0]
-      const dayName = ARABIC_DAYS_ORDER[i]
+      const dayName = tr(ARABIC_DAYS_ORDER[i])
       const formattedDate = fmtDate(d, { day: 'numeric', month: 'long' })
 
       list.push({ date: d, dateStr: dStr, dayName, formattedDate })
@@ -156,7 +158,7 @@ export default function TodaySchedulePage() {
           .from('schedules')
           .insert({
             user_id: user.id,
-            name: 'جدولي اليومي العام',
+            name: tr('جدولي اليومي العام'),
             type: 'daily',
             start_date: activeDateStr,
             end_date: activeDateStr,
@@ -366,17 +368,17 @@ export default function TodaySchedulePage() {
     const formatM = (mins: number) => {
       const h = Math.floor(mins / 60)
       const m = mins % 60
-      if (h > 0 && m > 0) return `${h} س ${m} د`
-      if (h > 0) return `${h} س`
-      return `${m} د`
+      if (h > 0 && m > 0) return `${h} ${tr('س')} ${m} ${tr('د')}`
+      if (h > 0) return `${h} ${tr('س')}`
+      return `${m} ${tr('د')}`
     }
 
     return {
-      spentFormatted: spentMinutes > 0 ? formatM(spentMinutes) : '0 د',
-      remainingFormatted: remainingMinutes > 0 ? formatM(remainingMinutes) : '0 د',
-      highestPriorityLabel: hasHighPriority ? 'عالية' : 'متوسطة',
+      spentFormatted: spentMinutes > 0 ? formatM(spentMinutes) : `0 ${tr('د')}`,
+      remainingFormatted: remainingMinutes > 0 ? formatM(remainingMinutes) : `0 ${tr('د')}`,
+      highestPriorityLabel: hasHighPriority ? tr('عالية') : tr('متوسطة'),
     }
-  }, [tasks])
+  }, [tasks, tr])
 
   // Weekly aggregate metrics
   const weeklyMetrics = useMemo(() => {
@@ -609,7 +611,7 @@ export default function TodaySchedulePage() {
         {/* Title & Subtitle */}
         <div>
           <div className="text-[11px] text-gray-400 font-medium mb-1">
-            <span>الرئيسية</span> / <span className="text-cyan-400 font-bold">الجدول اليومي</span>
+            <span>{tr('الرئيسية')}</span> / <span className="text-cyan-400 font-bold">{tr('الجدول اليومي')}</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -618,8 +620,8 @@ export default function TodaySchedulePage() {
             </div>
 
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white">الجدول اليومي</h1>
-              <p className="text-xs text-gray-400 font-medium">خطتك اليومية .. تصنع مستقبلك</p>
+              <h1 className="text-xl sm:text-2xl font-black text-white">{tr('الجدول اليومي')}</h1>
+              <p className="text-xs text-gray-400 font-medium">{tr('خطتك اليومية .. تصنع مستقبلك')}</p>
             </div>
           </div>
         </div>
@@ -633,7 +635,7 @@ export default function TodaySchedulePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/30 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-sm"
           >
             <Settings className="w-4 h-4 text-gray-400" />
-            <span>إعدادات المستخدم</span>
+            <span>{tr('إعدادات المستخدم')}</span>
           </button>
 
           {/* Add New Task Button (Cyan Glowing Pill) */}
@@ -646,7 +648,7 @@ export default function TodaySchedulePage() {
             className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-black text-xs shadow-[0_0_20px_rgba(34,211,238,0.4)] hover:brightness-110 active:scale-95 transition-all"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>إضافة مهمة جديدة</span>
+            <span>{tr('إضافة مهمة جديدة')}</span>
           </button>
         </div>
       </div>
@@ -682,7 +684,7 @@ export default function TodaySchedulePage() {
             }}
             onDeleteTask={(t) => {
               if (!policy.daily.allow_task_delete && !isAdmin) {
-                alert('حذف المهام متوقف من الإدارة.')
+                alert(tr('حذف المهام متوقف من الإدارة.'))
                 return
               }
               setTaskToDelete(t)
@@ -749,14 +751,14 @@ export default function TodaySchedulePage() {
       <Modal
         isOpen={!!taskToDelete}
         onClose={() => setTaskToDelete(null)}
-        title="تأكيد حذف المهمة"
+        title={tr('تأكيد حذف المهمة')}
         size="sm"
       >
         <div className="space-y-4 text-right font-cairo">
           <div className="flex items-center gap-3 p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
             <p className="text-xs leading-relaxed">
-              هل أنت متأكد من حذف مهمة «{taskToDelete?.title}»؟ لن يتم حذف سجلات إنجازها السابقة.
+              {tr('هل أنت متأكد من حذف مهمة «{title}»؟ لن يتم حذف سجلات إنجازها السابقة.').replace('{title}', taskToDelete?.title || '')}
             </p>
           </div>
 
@@ -767,15 +769,15 @@ export default function TodaySchedulePage() {
               onClick={() => setTaskToDelete(null)}
               disabled={isDeleting}
             >
-              إلغاء
-            </Button>
+{tr('إلغاء')}
+</Button>
             <Button
               type="button"
               onClick={handleDeleteTask}
               disabled={isDeleting}
               className="bg-red-600 hover:bg-red-500 text-white font-bold"
             >
-              {isDeleting ? 'جاري الحذف...' : 'نعم، حذف المهمة'}
+              {isDeleting ? tr('جاري الحذف...') : tr('نعم، حذف المهمة')}
             </Button>
           </div>
         </div>

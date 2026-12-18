@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
+import { useTr } from '@/contexts/LanguageContext'
 
 export interface InteractiveEnergyCoreProps {
   completionRate?: number // 0 to 100
@@ -17,6 +18,7 @@ export function InteractiveEnergyCore({
   className = '',
   showBadge = false,
 }: InteractiveEnergyCoreProps) {
+  const tr = useTr()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 })
   const [isHovered, setIsHovered] = useState(false)
@@ -325,7 +327,7 @@ export function InteractiveEnergyCore({
         {/* Dynamic Center Tooltip Overlay on Hover */}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
           <div className="px-3 py-1.5 rounded-full bg-slate-900/95 border border-cyan-500/40 text-xs font-bold text-cyan-300 shadow-2xl backdrop-blur-xl font-cairo">
-            {Math.round(completionRate)}% طاقة إنجاز نشطة
+            {Math.round(completionRate)}% {tr('طاقة إنجاز نشطة')}
           </div>
         </div>
       </div>

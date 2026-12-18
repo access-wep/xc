@@ -33,8 +33,10 @@ import {
   Layers,
 } from 'lucide-react'
 import type { Task, Schedule, ScheduleDay } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 export default function DashboardOverviewPage() {
+  const tr = useTr()
   const { user, profile } = useAuth()
   const supabase = createClient()
 
@@ -215,14 +217,14 @@ export default function DashboardOverviewPage() {
         <div className="relative z-10 px-6 py-8 sm:px-10 sm:py-9 text-center space-y-3.5">
           {/* Main Greeting Heading */}
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight font-cairo drop-shadow-[0_2px_15px_rgba(255,255,255,0.25)]">
-            مرحبًا، {profile?.full_name || 'Eslam'}
+            {tr('مرحبًا،')} {profile?.full_name || 'Eslam'}
           </h1>
 
           {/* Subtitle Description */}
           <p className="text-xs sm:text-sm text-gray-300 font-medium max-w-2xl mx-auto leading-relaxed">
             {totalTasks === 0
-              ? 'ليس لديك مهام مسجلة لهذا اليوم، ابدأ بإضافة مهامك وتنظيم جدولك لتحقيق أقصى إنتاجية!'
-              : `لديك اليوم ${totalTasks} مهام مسجلة، أنجزت منها ${completedTasks} حتى الآن. استمر بتغذية مدارات طاقتك!`}
+              ? tr('ليس لديك مهام مسجلة لهذا اليوم، ابدأ بإضافة مهامك وتنظيم جدولك لتحقيق أقصى إنتاجية!')
+              : tr('لديك اليوم {total} مهام مسجلة، أنجزت منها {done} حتى الآن. استمر بتغذية مدارات طاقتك!').replace('{total}', String(totalTasks)).replace('{done}', String(completedTasks))}
           </p>
 
           {/* Centered Glowing HUD Pill Buttons matching the spatial 3D mockup */}
@@ -236,8 +238,8 @@ export default function DashboardOverviewPage() {
                 <Sparkles className="w-3.5 h-3.5 fill-amber-300" />
               </div>
               <div className="flex flex-col text-right">
-                <span className="text-xs font-bold font-cairo">الترقية إلى الخطة المدفوعة</span>
-                <span className="text-[10px] text-amber-200/70 font-normal">استمتع بمميزات غير محدودة</span>
+                <span className="text-xs font-bold font-cairo">{tr('الترقية إلى الخطة المدفوعة')}</span>
+                <span className="text-[10px] text-amber-200/70 font-normal">{tr('استمتع بمميزات غير محدودة')}</span>
               </div>
             </Link>
 
@@ -250,8 +252,8 @@ export default function DashboardOverviewPage() {
                 <CalendarCheck className="w-3.5 h-3.5" />
               </div>
               <div className="flex flex-col text-right">
-                <span className="text-xs font-bold font-cairo">عرض تفاصيل جدول اليوم</span>
-                <span className="text-[10px] text-cyan-200/70 font-normal">خطتك لليوم الحالي بالتفصيل</span>
+                <span className="text-xs font-bold font-cairo">{tr('عرض تفاصيل جدول اليوم')}</span>
+                <span className="text-[10px] text-cyan-200/70 font-normal">{tr('خطتك لليوم الحالي بالتفصيل')}</span>
               </div>
             </Link>
           </div>
@@ -271,7 +273,7 @@ export default function DashboardOverviewPage() {
         >
           {/* Card Top Row: Title (Right) + Count (Left) */}
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-200 font-cairo">إجمالي المهام</span>
+            <span className="text-xs font-bold text-gray-200 font-cairo">{tr('إجمالي المهام')}</span>
             <span className="text-2xl font-black text-white font-cairo">{totalTasks}</span>
           </div>
 
@@ -290,7 +292,7 @@ export default function DashboardOverviewPage() {
         >
           {/* Card Top Row: Title (Right) + Count (Left) */}
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-200 font-cairo">المهام المنجزة</span>
+            <span className="text-xs font-bold text-gray-200 font-cairo">{tr('المهام المنجزة')}</span>
             <span className="text-2xl font-black text-white font-cairo">{completedTasks}</span>
           </div>
 
@@ -323,7 +325,7 @@ export default function DashboardOverviewPage() {
         >
           {/* Card Top Row: Title (Right) + Count (Left) */}
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-200 font-cairo">المهام الحالية</span>
+            <span className="text-xs font-bold text-gray-200 font-cairo">{tr('المهام الحالية')}</span>
             <span className="text-2xl font-black text-white font-cairo">{remainingTasks}</span>
           </div>
 
@@ -342,7 +344,7 @@ export default function DashboardOverviewPage() {
         >
           {/* Card Top Row: Title (Right) + Count (Left) */}
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs font-bold text-gray-200 font-cairo">نسبة الإنجاز</span>
+            <span className="text-xs font-bold text-gray-200 font-cairo">{tr('نسبة الإنجاز')}</span>
             <span className="text-2xl font-black text-white font-cairo">{completionPercentage}%</span>
           </div>
 
@@ -367,11 +369,11 @@ export default function DashboardOverviewPage() {
             {/* Header & Date Navigation */}
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-black text-white font-cairo">مهام اليوم</h3>
+                <h3 className="text-lg font-black text-white font-cairo">{tr('مهام اليوم')}</h3>
                 {isTodayDate && (
                   <Badge variant="success" size="sm">
-                    اليوم
-                  </Badge>
+{tr('اليوم')}
+</Badge>
                 )}
               </div>
 
@@ -380,7 +382,7 @@ export default function DashboardOverviewPage() {
                 <button
                   onClick={() => changeDate(-1)}
                   className="p-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 transition-colors"
-                  title="اليوم السابق"
+                  title={tr('اليوم السابق')}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -388,12 +390,12 @@ export default function DashboardOverviewPage() {
                   onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
                   className="px-3 py-1 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-gray-200 transition-colors font-cairo"
                 >
-                  اليوم الحالي
-                </button>
+{tr('اليوم الحالي')}
+</button>
                 <button
                   onClick={() => changeDate(1)}
                   className="p-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-gray-300 transition-colors"
-                  title="اليوم التالي"
+                  title={tr('اليوم التالي')}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -406,11 +408,11 @@ export default function DashboardOverviewPage() {
                 {/* Text Description & Glowing Action Button (Right in RTL) */}
                 <div className="flex-1 text-right space-y-3 order-1 sm:order-1">
                   <h4 className="text-sm font-bold text-gray-200 font-cairo">
-                    لا توجد مهام مسجلة لهذا اليوم
-                  </h4>
+{tr('لا توجد مهام مسجلة لهذا اليوم')}
+</h4>
                   <p className="text-xs text-gray-400 leading-relaxed max-w-sm font-cairo">
-                    أضف مهام جديدة لجدولك اليومي هذا وابدأ رحلتك لخطة مسددة وراقب مدارات طاقتك وهي تتسارع.
-                  </p>
+{tr('أضف مهام جديدة لجدولك اليومي هذا وابدأ رحلتك لخطة مسددة وراقب مدارات طاقتك وهي تتسارع.')}
+</p>
 
                   <div className="pt-2">
                     <Link
@@ -418,7 +420,7 @@ export default function DashboardOverviewPage() {
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-[0_0_20px_rgba(34,211,238,0.5)] hover:shadow-[0_0_30px_rgba(34,211,238,0.8)] hover:scale-105 active:scale-95 transition-all font-cairo"
                     >
                       <Plus className="w-4 h-4 stroke-[3]" />
-                      <span>إضافة مهمة الآن</span>
+                      <span>{tr('إضافة مهمة الآن')}</span>
                     </Link>
                   </div>
                 </div>
@@ -484,12 +486,12 @@ export default function DashboardOverviewPage() {
                           size="sm"
                         >
                           {task.priority === 'urgent'
-                            ? 'عاجل'
+                            ? tr('عاجل')
                             : task.priority === 'high'
-                            ? 'أولوية عالية'
+                            ? tr('أولوية عالية')
                             : task.priority === 'medium'
-                            ? 'متوسط'
-                            : 'منخفض'}
+                            ? tr('متوسط')
+                            : tr('منخفض')}
                         </Badge>
                       </div>
                     </div>
@@ -519,12 +521,12 @@ export default function DashboardOverviewPage() {
                 </div>
                 <div className="text-right">
                   <span className="text-xs sm:text-sm font-bold text-white font-cairo group-hover:text-amber-400 transition-colors block">
-                    جداول النشاط
-                  </span>
+{tr('جداول النشاط')}
+</span>
                   <span className="text-[10px] text-gray-400 leading-tight block mt-0.5">
                     {activeSchedules.length > 0
-                      ? `${activeSchedules.length} جداول نشطة مفعلة`
-                      : 'دخول سينما الوقت والنشاط'}
+                      ? tr('{count} جداول نشطة مفعلة').replace('{count}', String(activeSchedules.length))
+                      : tr('دخول سينما الوقت والنشاط')}
                   </span>
                 </div>
               </div>
@@ -550,12 +552,12 @@ export default function DashboardOverviewPage() {
                 </div>
                 <div className="text-right">
                   <span className="text-xs sm:text-sm font-bold text-white font-cairo group-hover:text-purple-400 transition-colors block">
-                    المهام القادمة
-                  </span>
+{tr('المهام القادمة')}
+</span>
                   <span className="text-[10px] text-gray-400 leading-tight block mt-0.5">
                     {upcomingTasks.length > 0
-                      ? `${upcomingTasks.length} مهام خلال 7 أيام`
-                      : 'أضف مهام جديدة لجدولك اليومي لأعلى إنتاجية'}
+                      ? tr('{count} مهام خلال 7 أيام').replace('{count}', String(upcomingTasks.length))
+                      : tr('أضف مهام جديدة لجدولك اليومي لأعلى إنتاجية')}
                   </span>
                 </div>
               </div>

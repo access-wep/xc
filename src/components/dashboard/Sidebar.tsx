@@ -48,7 +48,7 @@ interface NavItem {
 }
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
   const brand = useSiteBrand()
   const pathname = usePathname()
   const [planOpen, setPlanOpen] = React.useState(true)
@@ -122,7 +122,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             <BrandIcon size={36} className="rounded-xl shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
               <span className="font-black text-lg text-white leading-tight font-cairo">
-                {brand.ar}
+                {locale === 'ar' ? brand.ar : brand.en}
               </span>
               <span className="text-[10px] text-cyan-300 font-bold tracking-wider">{t('dash.tagline')}</span>
             </div>

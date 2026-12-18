@@ -353,6 +353,7 @@ const ar: Locale = {
     'auth.reset.subtitle': 'أدخل كلمة المرور الجديدة لحسابك',
     'auth.reset.success': 'تم تغيير كلمة المرور بنجاح!',
     'auth.reset.redirecting': 'جاري توجيهك إلى لوحة التحكم...',
+    'meta.title': 'نظامي - نظّم وقتك، حقق أهدافك',
   },
 }
 
