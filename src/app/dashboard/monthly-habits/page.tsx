@@ -39,6 +39,7 @@ import type {
   HabitTemplate,
   MonthlyHabitsHubAdminConfig,
 } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 // Master Admin Hub Fallback Configuration
 const DEFAULT_HUB_ADMIN_CONFIG: MonthlyHabitsHubAdminConfig = {
@@ -254,6 +255,7 @@ const DEFAULT_SYSTEM_TEMPLATES: HabitTemplate[] = [
 ]
 
 export default function MonthlyHabitsPage() {
+  const tr = useTr()
   const { fmtDate } = useDateFormat()
   const brand = useSiteBrand()
   const { user, isAdmin } = useAuth()
@@ -758,7 +760,7 @@ export default function MonthlyHabitsPage() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-purple-600/30 to-indigo-600/30 border border-purple-400/40 text-purple-200 hover:text-white hover:border-purple-300 shadow-[0_0_20px_rgba(168,85,247,0.3)] transition-all hover:scale-105 font-cairo font-bold text-xs"
             >
               <Bot className="w-4 h-4 text-purple-300" />
-              <span>المساعد الذكي لتحليل العادات (AI)</span>
+              <span>{tr('المساعد الذكي لتحليل العادات (AI)')}</span>
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
             </button>
           )}
@@ -770,14 +772,14 @@ export default function MonthlyHabitsPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/30 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-sm"
           >
             <Settings className="w-4 h-4 text-gray-400" />
-            <span>إعدادات المستخدم</span>
+            <span>{tr('إعدادات المستخدم')}</span>
           </button>
         </div>
 
         <div className="text-right">
           <span className="text-xs text-gray-400 font-bold">
-            مركز متابعة العادات الشهرية
-          </span>
+{tr('مركز متابعة العادات الشهرية')}
+</span>
           <span className="text-[11px] text-cyan-400 block font-mono">
             {fmtDate(new Date(), {
               weekday: 'long',
@@ -1044,7 +1046,7 @@ export default function MonthlyHabitsPage() {
       <Modal
         isOpen={!!habitToDelete}
         onClose={() => setHabitToDelete(null)}
-        title="تأكيد حذف العادة"
+        title={tr('تأكيد حذف العادة')}
         size="sm"
       >
         <div className="space-y-4 text-right font-cairo">
@@ -1062,8 +1064,8 @@ export default function MonthlyHabitsPage() {
               onClick={() => setHabitToDelete(null)}
               disabled={isDeleting}
             >
-              إلغاء
-            </Button>
+{tr('إلغاء')}
+</Button>
             <Button
               type="button"
               onClick={handleDeleteHabit}
