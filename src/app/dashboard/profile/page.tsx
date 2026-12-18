@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Badge } from '@/components/ui'
@@ -30,6 +30,13 @@ export default function ProfilePage() {
     type: 'success' | 'error'
     text: string
   } | null>(null)
+
+  // Fill the form once the profile arrives (the page can render before it loads).
+  useEffect(() => {
+    if (!profile) return
+    setFullName(prev => (prev ? prev : profile.full_name || ''))
+    setPhone(prev => (prev ? prev : profile.phone || ''))
+  }, [profile])
 
   // Password Change State
   const [newPassword, setNewPassword] = useState('')

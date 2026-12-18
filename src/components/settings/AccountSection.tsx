@@ -5,7 +5,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card } from '@/components/ui'
-import { CheckCircle2, Download, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { CheckCircle2, Download, Lock, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 
 export function AccountSection() {
   const { t } = useLanguage()
@@ -114,13 +114,18 @@ export function AccountSection() {
             <button
               type="button"
               disabled
+              aria-disabled="true"
               title={t('settings.account.deleteDisabled')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 dark:border-red-900 px-3 py-2 text-xs font-bold text-red-500 opacity-50 cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-red-300 dark:border-red-900/70 bg-red-50/40 dark:bg-red-950/20 px-3 py-2 text-xs font-bold text-red-400 dark:text-red-500 cursor-not-allowed select-none"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Lock className="w-3.5 h-3.5" />
               {t('settings.account.deleteCta')}
             </button>
           </div>
+          <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-red-50 dark:bg-red-950/30 px-2.5 py-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
+            <Lock className="w-3 h-3" />
+            {t('settings.account.deleteDisabled')}
+          </p>
         </div>
       </div>
     </Card>
