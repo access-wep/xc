@@ -7,7 +7,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Button, Input } from '@/components/ui'
+import { Button, Input, PasswordInput } from '@/components/ui'
 import { Mail, Lock, User, Phone, Calendar, AlertCircle, CheckCircle, ArrowRight } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
@@ -258,7 +258,7 @@ export default function RegisterPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.password')}</label>
-                  <Input
+                  <PasswordInput
                     type="password"
                     required
                     value={password}
@@ -270,7 +270,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-300 mb-1">{t('auth.confirmPassword')}</label>
-                  <Input
+                  <PasswordInput
                     type="password"
                     required
                     value={confirmPassword}

@@ -8,10 +8,11 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   error?: string
   hint?: string
   icon?: React.ReactNode
+  trailing?: React.ReactNode
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, hint, icon, className, id, ...props }, ref) => {
+  ({ label, error, hint, icon, trailing, className, id, ...props }, ref) => {
     const inputId = id || label?.replace(/\s+/g, '-').toLowerCase()
 
     return (
@@ -39,10 +40,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               'border-gray-200 dark:border-gray-700',
               error && 'border-red-500 focus:ring-red-500',
               icon && 'ps-10',
+              trailing && 'pe-11',
               className
             )}
             {...props}
           />
+          {trailing && (
+            <div className="absolute inset-y-0 end-0 flex items-center pe-2">
+              {trailing}
+            </div>
+          )}
         </div>
         {hint && !error && (
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{hint}</p>

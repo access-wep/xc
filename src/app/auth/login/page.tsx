@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Button, Input } from '@/components/ui'
+import { Button, Input, PasswordInput } from '@/components/ui'
 import { Mail, Lock, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
@@ -230,7 +230,7 @@ export default function LoginPage() {
                   className="text-[11px] text-emerald-400 hover:underline"
                 >{t('auth.login.forgot')}</Link>
               </div>
-              <Input
+              <PasswordInput
                 type="password"
                 required
                 value={password}
