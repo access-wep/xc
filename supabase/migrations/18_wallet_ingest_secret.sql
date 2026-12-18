@@ -26,7 +26,7 @@ begin
     raise exception 'secret must be at least 32 characters';
   end if;
   insert into public.app_settings (key, value, updated_at)
-  values ('wallet_ingest_secret', p_secret, now())
+  values ('wallet_ingest_secret', encode(digest(p_secret, 'sha256'), 'hex'), now())
   on conflict (key) do update set value = excluded.value, updated_at = now();
 end;
 $$;
@@ -49,11 +49,12 @@ begin
   if v_stored is null then
     return false;
   end if;
-  v_left := encode(digest(coalesce(p_provided, ''), 'sha256'), 'hex');
-  v_right := encode(digest(v_stored, 'sha256'), 'hex');
-  if length(v_left) <> length(v_right) then
+  -- القيمة المتخزنة هي بصمة SHA-256 للمفتاح، مش المفتاح نفسه
+  if length(v_stored) <> 64 then
     return false;
   end if;
+  v_left := encode(digest(coalesce(p_provided, ''), 'sha256'), 'hex');
+  v_right := v_stored;
   for i in 1..length(v_left) loop
     if substr(v_left, i, 1) <> substr(v_right, i, 1) then
       v_diff := v_diff + 1;
