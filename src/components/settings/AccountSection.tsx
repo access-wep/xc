@@ -4,8 +4,8 @@ import React, { useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
-import { Card } from '@/components/ui'
-import { CheckCircle2, Download, Lock, ShieldAlert, Trash2, UserRound } from 'lucide-react'
+import { Card, Input, Modal } from '@/components/ui'
+import { CheckCircle2, Download, ShieldAlert, Trash2, UserRound } from 'lucide-react'
 
 export function AccountSection() {
   const { t } = useLanguage()
@@ -14,6 +14,12 @@ export function AccountSection() {
   const [exporting, setExporting] = useState(false)
   const [exported, setExported] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [typedEmail, setTypedEmail] = useState('')
+  const [deletePassword, setDeletePassword] = useState('')
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const exportData = async () => {
     if (!user) return
@@ -59,6 +65,45 @@ export function AccountSection() {
       setError(err?.message || t('settings.account.exportError'))
     } finally {
       setExporting(false)
+    }
+  }
+
+  const confirmDeleteAccount = async () => {
+    if (!user) return
+
+    const accountEmail = (user.email || '').trim().toLowerCase()
+    if (!accountEmail || typedEmail.trim().toLowerCase() !== accountEmail) {
+      setDeleteError(t('settings.account.deleteEmailMismatch'))
+      return
+    }
+    if (!deletePassword) {
+      setDeleteError(t('settings.account.deleteWrongPassword'))
+      return
+    }
+
+    setIsDeleting(true)
+    setDeleteError(null)
+    try {
+      const { error: rpcError } = await supabase.rpc('delete_my_account', {
+        p_password: deletePassword,
+      })
+      if (rpcError) throw rpcError
+
+      try {
+        await supabase.auth.signOut()
+      } catch {
+        /* الجلسة بتبقى منتهية بعد الحذف */
+      }
+      window.location.href = '/'
+    } catch (err: any) {
+      const message = String(err?.message || '')
+      setDeleteError(
+        /wrong password/i.test(message)
+          ? t('settings.account.deleteWrongPassword')
+          : message || t('settings.account.deleteError')
+      )
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -113,21 +158,73 @@ export function AccountSection() {
             </div>
             <button
               type="button"
-              disabled
-              aria-disabled="true"
-              title={t('settings.account.deleteDisabled')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-red-300 dark:border-red-900/70 bg-red-50/40 dark:bg-red-950/20 px-3 py-2 text-xs font-bold text-red-400 dark:text-red-500 cursor-not-allowed select-none"
+              onClick={() => {
+                setTypedEmail('')
+                setDeletePassword('')
+                setDeleteError(null)
+                setIsDeleteOpen(true)
+              }}
+              disabled={!user}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5" />
               {t('settings.account.deleteCta')}
             </button>
           </div>
-          <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-red-50 dark:bg-red-950/30 px-2.5 py-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
-            <Lock className="w-3 h-3" />
-            {t('settings.account.deleteDisabled')}
-          </p>
         </div>
       </div>
+
+      <Modal
+        isOpen={isDeleteOpen}
+        onClose={() => (isDeleting ? null : setIsDeleteOpen(false))}
+        title={t('settings.account.deleteCta')}
+        size="sm"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 p-3 text-[11px] font-semibold leading-relaxed text-red-700 dark:text-red-400">
+            {t('settings.account.deleteWarning')}
+          </p>
+
+          <Input
+            label={t('settings.account.deleteTypeEmail')}
+            value={typedEmail}
+            onChange={(e) => setTypedEmail(e.target.value)}
+            placeholder={user?.email || ''}
+            dir="ltr"
+            autoComplete="off"
+          />
+
+          <Input
+            label={t('settings.account.deletePasswordLabel')}
+            type="password"
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder="••••••••"
+            autoComplete="current-password"
+          />
+
+          {deleteError && <p className="text-[11px] font-semibold text-red-600 dark:text-red-400">{deleteError}</p>}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setIsDeleteOpen(false)}
+              disabled={isDeleting}
+              className="rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50"
+            >
+              {t('settings.account.deleteCancel')}
+            </button>
+            <button
+              type="button"
+              onClick={confirmDeleteAccount}
+              disabled={isDeleting}
+              className="rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {isDeleting ? t('common.loading') : t('settings.account.deleteConfirmCta')}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </Card>
   )
 }
