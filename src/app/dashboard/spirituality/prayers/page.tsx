@@ -4,11 +4,19 @@ import React, { useMemo, useState } from 'react'
 import { Check, ChevronDown, LocateFixed, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
 import { addDays, dateKey, useStoredState, WEEKDAYS_SHORT } from '@/lib/spiritualityStore'
 import { EGYPT_GOVERNORATES, usePrayerPlace, usePrayerTimings, type Timings } from '@/lib/prayerLocation'
+import { useTr } from '@/contexts/LanguageContext'
 
 type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
 type PrayerStatus = 'jamaa' | 'ontime' | 'missed'
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const number = (n: number) => digits.format(n)
 
 const PRAYERS: { id: PrayerId; label: string; timeKey: keyof Timings; Icon: typeof Sun }[] = [
@@ -42,6 +50,7 @@ const DOT: Record<string, string> = {
 type Days = Record<string, Partial<Record<PrayerId, PrayerStatus>>>
 
 export default function PrayersPage() {
+  const tr = useTr()
   const [days, setDays] = useStoredState<Days>('prayers', {})
   const [open, setOpen] = useState<PrayerId | null>(null)
   const [picker, setPicker] = useState(false)
@@ -94,8 +103,8 @@ export default function PrayersPage() {
     <div className="animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto font-cairo">
       <header className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-white">الصلوات</h1>
-          <p className="mt-0.5 text-[11px] text-slate-400">من الفجر لحد العشاء</p>
+          <h1 className="text-2xl font-black text-white">{tr('الصلوات')}</h1>
+          <p className="mt-0.5 text-[11px] text-slate-400">{tr('من الفجر لحد العشاء')}</p>
         </div>
         <button
           type="button"
@@ -122,15 +131,15 @@ export default function PrayersPage() {
               }`}
             >
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-              موقعي تلقائي
-            </button>
+{tr('موقعي تلقائي')}
+</button>
             <select
               value={place.mode === 'manual' ? place.governorateId ?? '' : ''}
               onChange={(event) => setManual(event.target.value)}
-              aria-label="المحافظة"
+              aria-label={tr('المحافظة')}
               className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-slate-200 outline-none focus:border-cyan-400/50"
             >
-              <option value="">اختار محافظة</option>
+              <option value="">{tr('اختار محافظة')}</option>
               {EGYPT_GOVERNORATES.map((gov) => (
                 <option key={gov.id} value={gov.id} className="bg-slate-900">
                   {gov.name}
@@ -234,7 +243,7 @@ export default function PrayersPage() {
 
       <section className="mt-7 border-t border-white/10 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-bold text-slate-200">آخر ٧ أيام</h2>
+          <h2 className="text-[13px] font-bold text-slate-200">{tr('آخر ٧ أيام')}</h2>
           <span className="text-[12px] font-black text-cyan-300">{number(weekPercent)}٪</span>
         </div>
         <div className="mt-3 grid max-w-[440px] grid-cols-7 gap-2">

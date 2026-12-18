@@ -38,7 +38,14 @@ interface FastingState {
 
 const EMPTY: FastingState = { fasts: {}, qada: 0, qadaTarget: 30, sunan: {} }
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const n = (value: number) => digits.format(value)
 
 export default function FastingPage() {

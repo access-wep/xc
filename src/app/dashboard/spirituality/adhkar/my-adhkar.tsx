@@ -5,7 +5,14 @@ import { useEffect, useState } from 'react'
 import { dateKey } from '@/lib/spiritualityStore'
 import { MAX_REPEAT, clampRepeat, makeMyDhikr, myDhikrToday, useMyAdhkar, type MyDhikr } from '@/lib/myAdhkarStore'
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const number = (n: number) => digits.format(n)
 const short = (text: string) => (text.length > 30 ? `${text.slice(0, 30)}…` : text)
 

@@ -48,7 +48,14 @@ const SUNAN_TOTAL = RAWATIB.reduce((sum, slot) => sum + slot.rakaat, 0)
 const ITEM_TOTAL = 6
 const MONTH_TOTAL = 30 * ITEM_TOTAL
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const n = (value: number) => digits.format(value)
 const percent = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0)
 

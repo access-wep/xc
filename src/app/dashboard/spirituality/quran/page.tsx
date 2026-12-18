@@ -31,6 +31,7 @@ import QuranPlayer, { type QuranPlayerApi } from '@/components/spirituality/Qura
 import { cn } from '@/lib/utils'
 import { QURAN_DEFAULT } from '@/lib/spiritualityRecords'
 import { useAccountSpirituality } from '@/lib/spiritualitySync'
+import { useTr } from '@/contexts/LanguageContext'
 
 const PAGE_VIEWBOX_OFFSET: Record<number, [number, number]> = {
   1: [-53.3109, -198.4777],
@@ -88,6 +89,7 @@ interface SearchHit {
 }
 
 export default function QuranReaderPage() {
+  const tr = useTr()
   const [saved, setSaved, isReady] = useAccountSpirituality('quran', QURAN_DEFAULT)
   const { page, numerals, night: isNight, bookmark } = saved
   const [isLoading, setIsLoading] = useState(true)
@@ -372,7 +374,7 @@ export default function QuranReaderPage() {
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 font-cairo">
             <BookOpen className="w-6 h-6 text-cyan-400" />
-            <span>المصحف</span>
+            <span>{tr('المصحف')}</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1 font-cairo">
             مصحف المدينة — {format(QURAN_PAGES_TOTAL)} صفحة
@@ -382,7 +384,7 @@ export default function QuranReaderPage() {
           <button
             type="button"
             onClick={() => setIsSearchOpen((value) => !value)}
-            aria-label="بحث في المصحف"
+            aria-label={tr('بحث في المصحف')}
             className={cn(
               'p-2 rounded-xl border transition-colors',
               isSearchOpen
@@ -397,7 +399,7 @@ export default function QuranReaderPage() {
             onClick={() => setIsJumpOpen((value) => !value)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20 transition-colors font-cairo"
           >
-            <span>انتقال سريع</span>
+            <span>{tr('انتقال سريع')}</span>
           </button>
         </div>
       </div>
@@ -409,7 +411,7 @@ export default function QuranReaderPage() {
             <input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="ابحث في المصحف…"
+              placeholder={tr('ابحث في المصحف…')}
               className="flex-1 rounded-xl bg-slate-950/70 border border-white/10 px-3 py-2 text-sm text-white font-cairo placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60"
             />
             <button
@@ -418,7 +420,7 @@ export default function QuranReaderPage() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors font-cairo"
             >
               {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              <span>بحث</span>
+              <span>{tr('بحث')}</span>
             </button>
           </form>
           {searchError && <p className="text-[11px] text-rose-300 font-cairo">{searchError}</p>}
@@ -456,8 +458,8 @@ export default function QuranReaderPage() {
         <div className="rounded-2xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-3 sm:p-4 grid gap-3 sm:grid-cols-2">
           <form onSubmit={submitJump} className="flex items-center gap-2">
             <label className="text-xs font-bold text-slate-300 whitespace-nowrap font-cairo" htmlFor="quran-page-input">
-              صفحة
-            </label>
+{tr('صفحة')}
+</label>
             <input
               id="quran-page-input"
               type="number"
@@ -471,8 +473,8 @@ export default function QuranReaderPage() {
               type="submit"
               className="rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 transition-colors font-cairo"
             >
-              انتقل
-            </button>
+{tr('انتقل')}
+</button>
             <span className="text-[11px] text-slate-500 font-cairo">من {format(QURAN_PAGES_TOTAL)}</span>
           </form>
 
@@ -485,9 +487,9 @@ export default function QuranReaderPage() {
               setIsJumpOpen(false)
             }}
             className="w-full rounded-xl bg-slate-950/70 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400/60 font-cairo"
-            aria-label="انتقال إلى سورة"
+            aria-label={tr('انتقال إلى سورة')}
           >
-            <option value="">انتقل إلى سورة…</option>
+            <option value="">{tr('انتقل إلى سورة…')}</option>
             {QURAN_SURAHS.map((surah) => (
               <option key={surah.number} value={surah.page}>
                 {format(surah.number)}. سورة {surah.name}
@@ -540,7 +542,7 @@ export default function QuranReaderPage() {
           <button
             type="button"
             onClick={() => setSaved((current) => ({ ...current, numerals: current.numerals === 'ar' ? 'en' : 'ar' }))}
-            aria-label="تغيير نظام الأرقام"
+            aria-label={tr('تغيير نظام الأرقام')}
             className="px-2.5 py-1.5 rounded-xl border border-white/10 bg-slate-900/60 text-xs font-bold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-300 transition-colors font-cairo"
           >
             {numerals === 'ar' ? '١٢٣' : '123'}
@@ -589,8 +591,8 @@ export default function QuranReaderPage() {
           </button>
 
           <span className="ms-auto text-[10px] text-slate-500 font-cairo truncate">
-            دوس على آية لتفسيرها
-          </span>
+{tr('دوس على آية لتفسيرها')}
+</span>
         </div>
 
         {/* Surah navigation */}
@@ -629,11 +631,11 @@ export default function QuranReaderPage() {
                 onClick={() => goToPage(bookmark)}
                 className="text-[11px] font-bold text-amber-200 hover:text-amber-100 font-cairo"
               >
-                اذهب
-              </button>
+{tr('اذهب')}
+</button>
               <button
                 type="button"
-                aria-label="حذف الإشارة المرجعية"
+                aria-label={tr('حذف الإشارة المرجعية')}
                 onClick={() => {
                   setSaved((current) => ({ ...current, bookmark: null }))
                 }}
@@ -659,8 +661,8 @@ export default function QuranReaderPage() {
               }}
               className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 font-cairo"
             >
-              من البداية
-            </button>
+{tr('من البداية')}
+</button>
           </div>
         )}
 
@@ -681,14 +683,14 @@ export default function QuranReaderPage() {
             {hasError ? (
               <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-300">
                 <AlertTriangle className="w-8 h-8 text-amber-500" />
-                <p className="text-sm font-bold font-cairo">تعذّر تحميل الصفحة</p>
+                <p className="text-sm font-bold font-cairo">{tr('تعذّر تحميل الصفحة')}</p>
                 <button
                   type="button"
                   onClick={retry}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 transition-colors font-cairo"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>إعادة المحاولة</span>
+                  <span>{tr('إعادة المحاولة')}</span>
                 </button>
               </div>
             ) : (
@@ -726,7 +728,7 @@ export default function QuranReaderPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-cairo"
           >
             <ChevronRight className="w-4 h-4" />
-            <span>السابقة</span>
+            <span>{tr('السابقة')}</span>
           </button>
 
           <span className="text-xs sm:text-sm font-bold text-cyan-300 font-cairo" aria-live="polite">
@@ -739,14 +741,14 @@ export default function QuranReaderPage() {
             disabled={page >= QURAN_PAGES_TOTAL}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/60 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:border-cyan-400/40 hover:text-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-cairo"
           >
-            <span>التالية</span>
+            <span>{tr('التالية')}</span>
             <ChevronLeft className="w-4 h-4" />
           </button>
         </div>
 
         <p className="text-center text-[11px] text-slate-500 font-cairo">
-          اسحب لليمين للصفحة التالية، وليسار للسابقة • دوس على أي آية يفتح تفسيرها
-        </p>
+{tr('اسحب لليمين للصفحة التالية، وليسار للسابقة • دوس على أي آية يفتح تفسيرها')}
+</p>
       </div>
 
       {/* Tafsir sheet */}
@@ -766,7 +768,7 @@ export default function QuranReaderPage() {
               <button
                 type="button"
                 onClick={() => setTafsir(null)}
-                aria-label="إغلاق"
+                aria-label={tr('إغلاق')}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
@@ -784,8 +786,8 @@ export default function QuranReaderPage() {
                     : 'border border-white/10 text-slate-300 hover:bg-white/5'
                 )}
               >
-                التفسير الميسر
-              </button>
+{tr('التفسير الميسر')}
+</button>
               <button
                 type="button"
                 onClick={() => setTafsir((current) => (current ? { ...current, tab: 'jalalayn' } : current))}
@@ -796,16 +798,16 @@ export default function QuranReaderPage() {
                     : 'border border-white/10 text-slate-300 hover:bg-white/5'
                 )}
               >
-                الجلالين
-              </button>
+{tr('الجلالين')}
+</button>
             </div>
 
             <div className="mt-3 text-sm leading-8 text-slate-200 font-cairo">
               {tafsir.loading ? (
                 <span className="inline-flex items-center gap-2 text-slate-400">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  جاري تحميل التفسير…
-                </span>
+{tr('جاري تحميل التفسير…')}
+</span>
               ) : tafsir.error ? (
                 <span className="text-rose-300 text-xs">{tafsir.error}</span>
               ) : (

@@ -24,7 +24,14 @@ interface LockRow {
 
 type Phase = 'loading' | 'setup' | 'locked' | 'open' | 'change'
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const n = (value: number) => digits.format(value)
 
 const HAS_SUPABASE = Boolean(
