@@ -1,9 +1,11 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Badge } from '@/components/ui'
+import { SettingsSections } from '@/components/settings/LanguageSection'
+import { useLanguage } from '@/contexts/LanguageContext'
 import {
   User,
   Mail,
@@ -17,6 +19,7 @@ import {
 
 export default function ProfilePage() {
   const { user, profile, refreshProfile } = useAuth()
+  const { t } = useLanguage()
   const supabase = createClient()
 
   // Profile Edit State
@@ -27,6 +30,13 @@ export default function ProfilePage() {
     type: 'success' | 'error'
     text: string
   } | null>(null)
+
+  // Fill the form once the profile arrives (the page can render before it loads).
+  useEffect(() => {
+    if (!profile) return
+    setFullName(prev => (prev ? prev : profile.full_name || ''))
+    setPhone(prev => (prev ? prev : profile.phone || ''))
+  }, [profile])
 
   // Password Change State
   const [newPassword, setNewPassword] = useState('')
@@ -58,12 +68,12 @@ export default function ProfilePage() {
       await refreshProfile()
       setProfileMessage({
         type: 'success',
-        text: 'تم تحديث بياناتك الشخصية بنجاح!',
+        text: t('profile.saved'),
       })
     } catch (err: any) {
       setProfileMessage({
         type: 'error',
-        text: err.message || 'حدث خطأ أثناء تحديث الملف الشخصي.',
+        text: err.message || t('profile.saveError'),
       })
     } finally {
       setIsUpdatingProfile(false)
@@ -78,7 +88,7 @@ export default function ProfilePage() {
     if (newPassword.length < 8) {
       setPasswordMessage({
         type: 'error',
-        text: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
+        text: t('profile.passwordTooShort'),
       })
       return
     }
@@ -86,7 +96,7 @@ export default function ProfilePage() {
     if (newPassword !== confirmPassword) {
       setPasswordMessage({
         type: 'error',
-        text: 'كلمة المرور وتأكيدها غير متطابقين.',
+        text: t('profile.passwordMismatch'),
       })
       return
     }
@@ -101,14 +111,14 @@ export default function ProfilePage() {
       if (error) throw error
       setPasswordMessage({
         type: 'success',
-        text: 'تم تغيير كلمة المرور بنجاح!',
+        text: t('profile.passwordChanged'),
       })
       setNewPassword('')
       setConfirmPassword('')
     } catch (err: any) {
       setPasswordMessage({
         type: 'error',
-        text: err.message || 'تعذر تغيير كلمة المرور.',
+        text: err.message || t('profile.passwordError'),
       })
     } finally {
       setIsUpdatingPassword(false)
@@ -121,12 +131,15 @@ export default function ProfilePage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
           <User className="w-6 h-6 text-indigo-600" />
-          <span>الملف الشخصي وإعدادات الحساب</span>
+          <span>{t('profile.title')}</span>
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          إدارة بياناتك الشخصية، معلومات الاتصال، وأمان حسابك
+          {t('profile.subtitle')}
         </p>
       </div>
+
+      {/* Settings sections: language now, the rest in the next phase */}
+      <SettingsSections />
 
       {/* Account Overview Card */}
       <Card className="p-6">
@@ -137,9 +150,9 @@ export default function ProfilePage() {
           <div className="text-center sm:text-start flex-1">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-                {profile?.full_name || 'المستخدم'}
+                {profile?.full_name || t('profile.user')}
               </h2>
-              <Badge variant="success">حساب موثق</Badge>
+              <Badge variant="success">{t('profile.verified')}</Badge>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
               {profile?.email}
@@ -147,11 +160,11 @@ export default function ProfilePage() {
             <div className="flex items-center gap-4 mt-3 text-xs text-gray-500 justify-center sm:justify-start">
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                العمر: {profile?.age || 18} عامًا (مؤهل)
+                {t('profile.age', { age: profile?.age || 18 })}
               </span>
               <span className="flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                الحالة: نشط
+                {t('profile.status')}
               </span>
             </div>
           </div>
@@ -161,7 +174,7 @@ export default function ProfilePage() {
       {/* Edit Profile Information */}
       <Card className="p-6">
         <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">
-          تعديل البيانات الشخصية
+          {t('profile.editTitle')}
         </h3>
 
         {profileMessage && (
@@ -183,23 +196,23 @@ export default function ProfilePage() {
 
         <form onSubmit={handleUpdateProfile} className="space-y-4">
           <Input
-            label="الاسم الكامل"
+            label={t('profile.fullName')}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="الاسم الكامل"
+            placeholder={t('profile.fullName')}
             icon={<User className="w-4 h-4" />}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="البريد الإلكتروني (غير قابل للتعديل)"
+              label={t('profile.emailLocked')}
               disabled
               value={profile?.email || ''}
               icon={<Mail className="w-4 h-4" />}
             />
 
             <Input
-              label="رقم الهاتف"
+              label={t('profile.phone')}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+966 50 000 0000"
@@ -209,7 +222,7 @@ export default function ProfilePage() {
 
           <div className="pt-2">
             <Button type="submit" variant="primary" isLoading={isUpdatingProfile}>
-              حفظ التعديلات
+              {t('common.save')}
             </Button>
           </div>
         </form>
@@ -218,7 +231,7 @@ export default function ProfilePage() {
       {/* Change Password */}
       <Card className="p-6">
         <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">
-          تغيير كلمة المرور
+          {t('profile.passwordTitle')}
         </h3>
 
         {passwordMessage && (
@@ -241,7 +254,7 @@ export default function ProfilePage() {
         <form onSubmit={handleUpdatePassword} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="كلمة المرور الجديدة"
+              label={t('profile.newPassword')}
               type="password"
               required
               value={newPassword}
@@ -251,7 +264,7 @@ export default function ProfilePage() {
             />
 
             <Input
-              label="تأكيد كلمة المرور الجديدة"
+              label={t('profile.confirmPassword')}
               type="password"
               required
               value={confirmPassword}
@@ -267,7 +280,7 @@ export default function ProfilePage() {
               variant="outline"
               isLoading={isUpdatingPassword}
             >
-              تحديث كلمة المرور
+              {t('profile.updatePassword')}
             </Button>
           </div>
         </form>

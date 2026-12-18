@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import type { Task, ScheduleDay } from '@/types/database'
 import { calculateDayCompletion } from '@/lib/productivity'
 import { Check, Plus, Clock } from 'lucide-react'
@@ -24,6 +25,7 @@ export function WeeklyScheduleGridView({
   onAddTaskToDay,
   isReadOnly = false,
 }: WeeklyScheduleGridViewProps) {
+  const { fmtWeekday, fmtClock } = useDateFormat()
   return (
     <div className="overflow-x-auto pb-4">
       <div className="min-w-[950px] grid grid-cols-7 gap-3">
@@ -33,7 +35,7 @@ export function WeeklyScheduleGridView({
           const isSelected = day.date === selectedDateStr
           const dayDate = new Date(day.date)
           const dayNumber = dayDate.getDate()
-          const dayNameArabic = new Intl.DateTimeFormat('ar-SA', { weekday: 'short' }).format(dayDate)
+          const dayNameArabic = fmtWeekday(dayDate, 'short')
 
           return (
             <div
@@ -141,7 +143,7 @@ export function WeeklyScheduleGridView({
                             {task.start_time && (
                               <div className="flex items-center gap-1 text-[10px] text-slate-400 font-mono mt-1.5">
                                 <Clock className="w-2.5 h-2.5 text-slate-400" />
-                                <span>{task.start_time.slice(0, 5)}</span>
+                                <span>{fmtClock(task.start_time)}</span>
                               </div>
                             )}
                           </div>

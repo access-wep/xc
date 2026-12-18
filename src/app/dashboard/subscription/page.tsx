@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import { CurrencySelector } from '@/components/CurrencySelector'
@@ -35,6 +36,7 @@ import type {
 } from '@/types/database'
 
 export default function SubscriptionPage() {
+  const { fmtDate } = useDateFormat()
   const { user } = useAuth()
   const { currentCountry, formatPrice } = useCurrency()
   const supabase = createClient()
@@ -336,7 +338,7 @@ export default function SubscriptionPage() {
                 <h3 className="text-xl font-bold">اشتراكك مفعل حاليًا!</h3>
               </div>
               <p className="text-sm text-emerald-100 mt-1">
-                ينتهي اشتراكك في: {new Date(activeSubscription.end_date).toLocaleDateString('ar-SA')}
+                ينتهي اشتراكك في: {fmtDate(new Date(activeSubscription.end_date))}
               </p>
             </div>
             <Badge variant="outline" className="bg-white/20 text-white border-white/40 self-start sm:self-auto">
@@ -498,7 +500,7 @@ export default function SubscriptionPage() {
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">
                     المبلغ: {req.amount} {req.currency || 'ر.س'} | التاريخ:{' '}
-                    {new Date(req.created_at).toLocaleDateString('ar-SA')}
+                    {fmtDate(new Date(req.created_at))}
                   </p>
                   {req.rejection_reason && (
                     <p className="text-xs text-red-500 mt-1">

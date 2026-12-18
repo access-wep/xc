@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import type { PaymentMethod } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { localeOptions, DEFAULT_LOCALE, isLocale } from '@/locales'
 
 export default function AdminSettingsPage() {
   const router = useRouter()
@@ -33,6 +34,7 @@ export default function AdminSettingsPage() {
   const [supportEmail, setSupportEmail] = useState('support@fekrto.com')
   const [contactPhone, setContactPhone] = useState('+966500000000')
   const [currency, setCurrency] = useState('ر.س')
+  const [defaultLanguage, setDefaultLanguage] = useState(DEFAULT_LOCALE)
   const [isSavingSiteInfo, setIsSavingSiteInfo] = useState(false)
   const [siteInfoSaveSuccess, setSiteInfoSaveSuccess] = useState(false)
 
@@ -69,6 +71,7 @@ export default function AdminSettingsPage() {
         setSupportEmail(val.contact_email || 'support@fekrto.com')
         setContactPhone(val.contact_phone || '+966500000000')
         setCurrency(val.currency || 'ر.س')
+        setDefaultLanguage(isLocale(val.default_language) ? val.default_language : DEFAULT_LOCALE)
 
         // WhatsApp settings
         setWhatsappNumber(val.whatsapp_number || val.contact_phone || '+966500000000')
@@ -144,6 +147,7 @@ export default function AdminSettingsPage() {
         contact_email: supportEmail,
         contact_phone: contactPhone,
         currency,
+        default_language: defaultLanguage,
         whatsapp_number: whatsappNumber,
         whatsapp_message: whatsappMessage,
         whatsapp_enabled: whatsappEnabled,
@@ -318,6 +322,26 @@ export default function AdminSettingsPage() {
               onChange={(e) => setSiteNameEn(e.target.value)}
               required
             />
+          </div>
+
+          <div className="max-w-sm">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              اللغة الافتراضية للزوار الجدد
+            </label>
+            <select
+              value={defaultLanguage}
+              onChange={(e) => setDefaultLanguage(e.target.value)}
+              className="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              {localeOptions().map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.nativeName} ({option.name})
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-gray-500 mt-1.5">
+              اللغة التي يفتح بها الموقع لأي زائر جديد لم يختر لغة بعد
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

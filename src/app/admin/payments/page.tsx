@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState, useMemo } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Badge, Modal, Textarea, Input, Select } from '@/components/ui'
@@ -31,6 +32,7 @@ import type { PaymentRequest } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function AdminPaymentsPage() {
+  const { fmtDate, fmtTime, fmtDateTime } = useDateFormat()
   const brand = useSiteBrand()
   const { user } = useAuth()
   const supabase = createClient()
@@ -257,7 +259,7 @@ export default function AdminPaymentsPage() {
         await supabase.from('notifications').insert({
           user_id: selectedRequest.user_id,
           title: 'تم تفعيل اشتراكك بنجاح! 🎉',
-          message: `تم اعتماد إيصال الدفع وتفعيل باقتك حتى ${endDate.toLocaleDateString('ar-SA')}.`,
+          message: `تم اعتماد إيصال الدفع وتفعيل باقتك حتى ${fmtDate(endDate)}.`,
           type: 'subscription_approved',
           action_url: '/dashboard/subscription',
         })
@@ -411,13 +413,13 @@ export default function AdminPaymentsPage() {
         await supabase.from('notifications').insert({
           user_id: targetProfile.id,
           title: 'تم تسجيل اشتراكك وتفعيله بنجاح! 🎁',
-          message: `تم اعتماد باقتك (${manualPlanType === 'yearly' ? 'السنوية' : 'الشهرية'}) بنجاح حتى ${endDate.toLocaleDateString('ar-SA')}.`,
+          message: `تم اعتماد باقتك (${manualPlanType === 'yearly' ? 'السنوية' : 'الشهرية'}) بنجاح حتى ${fmtDate(endDate)}.`,
           type: 'subscription_approved',
           action_url: '/dashboard/subscription',
         })
       } catch {}
 
-      setManualSuccessMsg(`تم بنجاح تسجيل الدفعة وتفعيل اشتراك ${targetProfile.full_name || targetProfile.email} حتى ${endDate.toLocaleDateString('ar-SA')}!`)
+      setManualSuccessMsg(`تم بنجاح تسجيل الدفعة وتفعيل اشتراك ${targetProfile.full_name || targetProfile.email} حتى ${fmtDate(endDate)}!`)
       loadPaymentRequests()
       setTimeout(() => {
         setIsManualModalOpen(false)
@@ -693,9 +695,9 @@ export default function AdminPaymentsPage() {
                     </td>
 
                     <td className="py-3.5 px-4 text-gray-400">
-                      {new Date(req.created_at).toLocaleDateString('ar-SA')}
+                      {fmtDate(new Date(req.created_at))}
                       <span className="block text-[10px] text-gray-400">
-                        {new Date(req.created_at).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}
+                        {fmtTime(new Date(req.created_at))}
                       </span>
                     </td>
 
@@ -787,7 +789,7 @@ export default function AdminPaymentsPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">تاريخ الطلب:</span>
-                <span>{new Date(selectedRequest.created_at).toLocaleString('ar-SA')}</span>
+                <span>{fmtDateTime(new Date(selectedRequest.created_at))}</span>
               </div>
             </div>
 
@@ -1055,7 +1057,7 @@ export default function AdminPaymentsPage() {
                 <div className="text-end">
                   <span className="text-gray-400 block text-[10px]">تاريخ الاعتماد:</span>
                   <span className="font-semibold text-gray-900 dark:text-white">
-                    {new Date(invoiceToPrint.reviewed_at || invoiceToPrint.created_at).toLocaleDateString('ar-SA')}
+                    {fmtDate(new Date(invoiceToPrint.reviewed_at || invoiceToPrint.created_at))}
                   </span>
                 </div>
               </div>

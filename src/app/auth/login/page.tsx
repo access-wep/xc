@@ -2,6 +2,7 @@
 
 import { BrandIcon } from '@/components/BrandIcon'
 
+import { useLanguage } from '@/contexts/LanguageContext'
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
@@ -12,6 +13,7 @@ import { Mail, Lock, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function LoginPage() {
+  const { t, dir } = useLanguage()
   const brand = useSiteBrand()
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -35,10 +37,10 @@ export default function LoginPage() {
 
       if (signInError) {
         if (signInError.message.includes('Invalid login credentials')) {
-          throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة')
+          throw new Error(t('auth.login.invalid'))
         }
         if (signInError.message.includes('Email not confirmed')) {
-          throw new Error('يرجى تأكيد بريدك الإلكتروني أولاً عبر الرابط المرسل إليك')
+          throw new Error(t('auth.login.confirmEmail'))
         }
         throw new Error(signInError.message)
       }
@@ -77,7 +79,7 @@ export default function LoginPage() {
         router.refresh()
       }
     } catch (err: any) {
-      setError(err.message || 'حدث خطأ أثناء تسجيل الدخول')
+      setError(err.message || t('auth.login.error'))
     } finally {
       setIsLoading(false)
     }
@@ -106,13 +108,13 @@ export default function LoginPage() {
       })
       if (oauthError) throw oauthError
     } catch (err: any) {
-      setError(err.message || 'تعذر تسجيل الدخول بواسطة Google')
+      setError(err.message || t('auth.login.googleError'))
       setIsGoogleLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#020617] text-white relative overflow-hidden font-cairo rtl selection:bg-emerald-500 selection:text-slate-950">
+    <div className={`min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#020617] text-white relative overflow-hidden font-cairo ${dir === 'rtl' ? 'rtl' : 'ltr'} selection:bg-emerald-500 selection:text-slate-950`}>
       {/* Background Cosmic Deep Space Glow */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-1/4 -right-20 w-96 h-96 bg-emerald-600/15 rounded-full blur-[130px] animate-pulse" />
@@ -132,25 +134,23 @@ export default function LoginPage() {
             </Link>
 
             <div className="pt-8 space-y-2">
-              <span className="text-2xl font-black text-white block">أهدافك</span>
-              <span className="text-2xl font-black text-emerald-300 block">خططك</span>
-              <span className="text-2xl font-black text-cyan-300 block">إنجازاتك</span>
+              <span className="text-2xl font-black text-white block">{t('auth.side.goals')}</span>
+              <span className="text-2xl font-black text-emerald-300 block">{t('auth.side.plans')}</span>
+              <span className="text-2xl font-black text-cyan-300 block">{t('auth.side.wins')}</span>
             </div>
             
-            <p className="text-xs text-gray-400 leading-relaxed pt-2">
-              تابع نموك اليومي وسلاسل الالتزام الخاصة بك في واجهة ثلاثية الأبعاد تفاعلية.
-            </p>
+            <p className="text-xs text-gray-400 leading-relaxed pt-2">{t('auth.side.desc')}</p>
           </div>
 
           <div className="pt-6 border-t border-white/10 space-y-2">
             <div className="flex items-center justify-between text-xs font-bold text-gray-300">
-              <span>نسبة الجاهزية</span>
+              <span>{t('auth.side.readiness')}</span>
               <span className="text-emerald-400 font-mono">100%</span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
               <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full w-full shadow-[0_0_8px_#10b981]" />
             </div>
-            <span className="text-[10px] text-gray-500 block text-left">ابدأ الآن...</span>
+            <span className="text-[10px] text-gray-500 block text-left">{t('auth.side.start')}</span>
           </div>
         </div>
 
@@ -161,10 +161,8 @@ export default function LoginPage() {
               <BrandIcon size={32} className="rounded-lg" />
               <span className="font-black text-lg text-white">{brand.ar}</span>
             </div>
-            <h2 className="text-2xl font-black text-white">مرحباً بك مجدداً</h2>
-            <p className="text-xs sm:text-sm text-gray-400">
-              سعيد بعودتك، لنكمل رحلتك نحو الإنجاز.
-            </p>
+            <h2 className="text-2xl font-black text-white">{t('auth.login.title')}</h2>
+            <p className="text-xs sm:text-sm text-gray-400">{t('auth.login.subtitle')}</p>
           </div>
 
           {error && (
@@ -199,7 +197,7 @@ export default function LoginPage() {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span>{isGoogleLoading ? 'جاري التحويل...' : 'تسجيل الدخول باستخدام Google'}</span>
+            <span>{isGoogleLoading ? t('auth.googleLoading') : t('auth.login.google')}</span>
           </button>
 
           <div className="relative my-4">
@@ -207,15 +205,13 @@ export default function LoginPage() {
               <div className="w-full border-t border-white/10" />
             </div>
             <div className="relative flex justify-center text-[10px] uppercase">
-              <span className="bg-slate-900 px-3 text-gray-500">أو عبر البريد الإلكتروني</span>
+              <span className="bg-slate-900 px-3 text-gray-500">{t('auth.login.orEmail')}</span>
             </div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-gray-300 mb-1.5 text-right">
-                البريد الإلكتروني أو رقم الهاتف
-              </label>
+              <label className="block text-xs font-bold text-gray-300 mb-1.5 text-right">{t('auth.login.identifier')}</label>
               <Input
                 type="email"
                 required
@@ -228,13 +224,11 @@ export default function LoginPage() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-gray-300">كلمة المرور</label>
+                <label className="block text-xs font-bold text-gray-300">{t('auth.password')}</label>
                 <Link
                   href="/auth/forgot-password"
                   className="text-[11px] text-emerald-400 hover:underline"
-                >
-                  نسيت كلمة المرور؟
-                </Link>
+                >{t('auth.login.forgot')}</Link>
               </div>
               <Input
                 type="password"
@@ -253,19 +247,15 @@ export default function LoginPage() {
               size="lg"
               isLoading={isLoading}
               className="mt-3 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_30px_rgba(16,185,129,0.6)]"
-            >
-              تسجيل الدخول
-            </Button>
+            >{t('auth.login.submit')}</Button>
           </form>
 
           <div className="pt-2 text-center text-xs text-gray-400">
-            <span>ليس لديك حساب؟ </span>
+            <span>{t('auth.login.noAccount')}</span>
             <Link
               href="/auth/register"
               className="font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
-            >
-              إنشاء حساب جديد
-            </Link>
+            >{t('auth.register.title')}</Link>
           </div>
 
           <WhatsAppSupportLink className="mx-auto flex w-fit min-h-11 items-center justify-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-emerald-300 transition-colors" />

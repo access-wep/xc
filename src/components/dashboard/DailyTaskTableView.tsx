@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import type { Task, TaskPriority, TaskStatus, TaskCategory } from '@/types/database'
 import {
   Check,
@@ -36,6 +37,7 @@ export function DailyTaskTableView({
   onDeleteTask,
   isReadOnly = false,
 }: DailyTaskTableViewProps) {
+  const { fmtClock } = useDateFormat()
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false)
   const [quickTitle, setQuickTitle] = useState('')
   const [quickTimeStart, setQuickTimeStart] = useState('')
@@ -257,7 +259,7 @@ export function DailyTaskTableView({
                         <div className="inline-flex items-center gap-1">
                           <Clock className="w-3 h-3 text-slate-400" />
                           <span>
-                            {task.start_time.slice(0, 5)}
+                            {fmtClock(task.start_time)}
                             {task.end_time ? ` - ${task.end_time.slice(0, 5)}` : ''}
                           </span>
                         </div>

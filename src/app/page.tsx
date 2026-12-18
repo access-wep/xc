@@ -46,10 +46,15 @@ import {
   Lock,
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { getLocale, localeOptions } from '@/locales'
 import { brandText } from '@/lib/siteBrand'
 
 export default function FekrtoMasterLanding() {
   const brand = useSiteBrand()
+  const { t, locale, dir, setLocale } = useLanguage()
+  const localeName = getLocale(locale).nativeName
+  const brandName = locale === 'ar' ? brand.ar : brand.en
   const localize = (value: string) => brandText(value, brand)
   const { user } = useAuth()
   const { currentCountry, formatPrice } = useCurrency()
@@ -67,21 +72,21 @@ export default function FekrtoMasterLanding() {
 
   // Interactive Live Task Demo States
   const [demoTasks, setDemoTasks] = useState([
-    { id: 1, title: 'مراجعة أهداف الشهر', time: '08:00 - 10:00', completed: true },
-    { id: 2, title: 'جلسة مذاكرة ساعتين بومودورو', time: '10:30 - 12:30', completed: true },
-    { id: 3, title: 'تمرين رياضي', time: '16:00 - 17:00', completed: false },
-    { id: 4, title: 'قراءة ٣٠ دقيقة', time: '19:00 - 20:00', completed: false },
-    { id: 5, title: 'تخطيط يوم غد', time: '21:00 - 23:00', completed: false },
+    { id: 1, title: t('landing.demo.task1'), time: '08:00 - 10:00', completed: true },
+    { id: 2, title: t('landing.demo.task2'), time: '10:30 - 12:30', completed: true },
+    { id: 3, title: t('landing.demo.task3'), time: '16:00 - 17:00', completed: false },
+    { id: 4, title: t('landing.demo.task4'), time: '19:00 - 20:00', completed: false },
+    { id: 5, title: t('landing.demo.task5'), time: '21:00 - 23:00', completed: false },
   ])
 
   // Interactive Habits Demo State
   const [habitsList, setHabitsList] = useState([
-    { id: 1, name: 'الاستيقاظ ٦ الصبح', completed: true },
-    { id: 2, name: '٣٠ دقيقة رياضة', completed: true },
-    { id: 3, name: 'قراءة ٢٠ صفحة', completed: true },
-    { id: 4, name: 'مذاكرة ساعة من غير موبايل', completed: true },
-    { id: 5, name: 'شرب ٢ لتر مية', completed: true },
-    { id: 6, name: 'النوم قبل ١٢', completed: false },
+    { id: 1, name: t('landing.demo.habit1'), completed: true },
+    { id: 2, name: t('landing.demo.habit2'), completed: true },
+    { id: 3, name: t('landing.demo.habit3'), completed: true },
+    { id: 4, name: t('landing.demo.habit4'), completed: true },
+    { id: 5, name: t('landing.demo.habit5'), completed: true },
+    { id: 6, name: t('landing.demo.habit6'), completed: false },
   ])
 
   // FAQ Accordion State
@@ -139,64 +144,64 @@ export default function FekrtoMasterLanding() {
   const liveTaskProgress = Math.round((completedTasksCount / demoTasks.length) * 100)
 
   // Fallback defaults or CMS Content
-  const heroBadge = localize(cmsContent?.hero?.badge || '') || 'أكثر من مجرد مهام ...'
-  const heroTitle = localize(cmsContent?.hero?.title || '') || `${brand.ar} طريقك للإنجاز`
-  const heroHighlight = localize(cmsContent?.hero?.highlight || '') || 'نظم وقتك، خطط ليومك، تابع عاداتك، وحقق أهدافك، كل ذلك في مكان واحد.'
-  const heroDesc = localize(cmsContent?.hero?.description || '') || 'منصة ذكية تجمع بين التصميم، الإنتاجية، والتحفيز في تجربة استثنائية.'
-  const heroSocial = localize(cmsContent?.hero?.socialProof || '') || `أكثر من 10k مستخدم يحققون أهدافهم مع ${brand.ar}`
+  const heroBadge = localize(cmsContent?.hero?.badge || '') || t('landing.hero.badge')
+  const heroTitle = localize(cmsContent?.hero?.title || '') || t('landing.hero.title', { brand: brandName })
+  const heroHighlight = localize(cmsContent?.hero?.highlight || '') || t('landing.hero.highlight')
+  const heroDesc = localize(cmsContent?.hero?.description || '') || t('landing.hero.desc')
+  const heroSocial = localize(cmsContent?.hero?.socialProof || '') || t('landing.hero.social', { brand: brandName })
 
   const faqs = cmsContent?.faqs || [
     {
-      q: `ما هي منصة ${brand.ar} وكيف تساعدني في تنظيم يومي؟`,
-      a: `${brand.ar} هي منصة إنتاجية فضائية متكاملة مصممة خصيصاً لإيقاع اليوم العربي، تجمع بين الجداول الذكية، تتبع العادات، وتحليلات الإنجاز التفاعلية في واجهة ثلاثية الأبعاد سلسة.`,
+      q: t('landing.faq.q1', { brand: brandName }),
+      a: t('landing.faq.a1', { brand: brandName }),
     },
     {
-      q: `هل يمكنني استخدام ${brand.ar} مجاناً؟`,
-      a: `نعم! توفر ${brand.ar} باقة مجانية مدى الحياة تتيح لك إدارة مهامك اليومية وجدولك الأساسي بكل سهولة دون أي قيود زمنية.`,
+      q: t('landing.faq.q2', { brand: brandName }),
+      a: t('landing.faq.a2', { brand: brandName }),
     },
     {
-      q: 'كيف يعمل نظام متابعة العادات والـ Streaks؟',
-      a: 'يتيح لك النظام تسجيل عاداتك اليومية مع احتساب أيام الالتزام المتتالية لتحفيزك والحفاظ على استمرارية إنتاجيتك دون انقطاع.',
+      q: t('landing.faq.q3'),
+      a: t('landing.faq.a3'),
     },
     {
-      q: 'ما هي طرق الدفع المتاحة للاشتراك في الباقات الاحترافية؟',
-      a: 'ندعم الدفع الآمن عبر مدى (mada)، البطاقات الائتمانية (VISA / Mastercard)، و Apple Pay، بالإضافة للتحويل البنكي المباشر مع مراجعة فورية.',
+      q: t('landing.faq.q4'),
+      a: t('landing.faq.a4'),
     },
     {
-      q: 'هل بياناتي ومهامي محمية وآمنة؟',
-      a: 'نعم، نستخدم أعلى معايير التشفير المصرفي وتخزين قواعد البيانات المحمية بسياسات RLS الصارمة لضمان خصوصيتك التامة.',
+      q: t('landing.faq.q5'),
+      a: t('landing.faq.a5'),
     },
   ]
 
   const testimonials = cmsContent?.testimonials || [
     {
-      name: 'أحمد خالد',
-      role: 'مؤسس تقني ورائد أعمال',
-      comment: `${brand.ar} غيرت طريقة تنظيمي لوقتي بالكامل. الآن أقدر أدرك أولوياتي وأحقق أهدافي دون تشتت.`,
+      name: t('landing.testimonial.1.name'),
+      role: t('landing.testimonial.1.role'),
+      comment: t('landing.testimonial.1.comment', { brand: brandName }),
       rating: 5,
     },
     {
-      name: 'سارة محمود',
-      role: 'مصممة واجهات وتجربة مستخدم',
-      comment: 'التقارير والتحليلات ساعدتني أفهم إنتاجيتي وأطور من نفسي. التجربة البصرية ثلاثية الأبعاد ممتعة بشكل لا يوصف.',
+      name: t('landing.testimonial.2.name'),
+      role: t('landing.testimonial.2.role'),
+      comment: t('landing.testimonial.2.comment'),
       rating: 5,
     },
     {
-      name: 'محمد علي',
-      role: 'طالب دراسات عليا',
-      comment: 'من أفضل المنصات التي استعملتها في حياتي، بسيطة ومفيدة للغاية وساعدتني في تنظيم ساعات المذاكرة بدقة.',
+      name: t('landing.testimonial.3.name'),
+      role: t('landing.testimonial.3.role'),
+      comment: t('landing.testimonial.3.comment'),
       rating: 5,
     },
     {
-      name: 'لينا أحمد',
-      role: 'أخصائية تسويق رقمي',
-      comment: 'تنظيم المهام والعادات ساعدني أحقق توازن يومي بين العمل ودراستي. أنصح بها كل من يبحث عن إنجاز حقيقي.',
+      name: t('landing.testimonial.4.name'),
+      role: t('landing.testimonial.4.role'),
+      comment: t('landing.testimonial.4.comment'),
       rating: 5,
     },
   ]
 
   return (
-    <main className="relative min-h-screen bg-[#020617] text-white overflow-x-hidden font-cairo rtl selection:bg-emerald-500 selection:text-slate-950">
+    <main className={`relative min-h-screen bg-[#020617] text-white overflow-x-hidden font-cairo ${dir === 'rtl' ? 'rtl' : 'ltr'} selection:bg-emerald-500 selection:text-slate-950`}>
       {/* ========================================================================= */}
       {/* خلفية الفضاء الكوني والسديم الزمردي (Cosmic Deep Space & Nebula)              */}
       {/* ========================================================================= */}
@@ -230,24 +235,12 @@ export default function FekrtoMasterLanding() {
 
           {/* Navigation Links (Matching Mockup: الرئيسية, المميزات, الباقات, الأسعار, الأسئلة الشائعة) */}
           <div className="hidden lg:flex items-center gap-8 text-xs font-bold text-gray-300">
-            <Link href="/" className="text-emerald-400 font-black transition-colors">
-              الرئيسية
-            </Link>
-            <a href="#features" className="hover:text-emerald-400 transition-colors">
-              المميزات
-            </a>
-            <a href="#demo" className="hover:text-emerald-400 transition-colors">
-              جدول اليوم
-            </a>
-            <a href="#habits" className="hover:text-emerald-400 transition-colors">
-              العادات
-            </a>
-            <a href="#pricing" className="hover:text-emerald-400 transition-colors">
-              الأسعار
-            </a>
-            <a href="#faq" className="hover:text-emerald-400 transition-colors">
-              الأسئلة الشائعة
-            </a>
+            <Link href="/" className="text-emerald-400 font-black transition-colors">{t('nav.home')}</Link>
+            <a href="#features" className="hover:text-emerald-400 transition-colors">{t('nav.features')}</a>
+            <a href="#demo" className="hover:text-emerald-400 transition-colors">{t('nav.today')}</a>
+            <a href="#habits" className="hover:text-emerald-400 transition-colors">{t('nav.habits')}</a>
+            <a href="#pricing" className="hover:text-emerald-400 transition-colors">{t('nav.pricing')}</a>
+            <a href="#faq" className="hover:text-emerald-400 transition-colors">{t('nav.faq')}</a>
           </div>
 
           {/* Left Actions: Currency Selector, Search, & Sign In CTA */}
@@ -257,23 +250,17 @@ export default function FekrtoMasterLanding() {
               <Link
                 href="/dashboard"
                 className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black whitespace-nowrap shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:scale-105 active:scale-95 transition-all"
-              >
-                لوحة التحكم
-              </Link>
+              >{t('nav.dashboard')}</Link>
             ) : (
               <div className="flex items-center gap-2 sm:gap-3">
                 <Link
                   href="/auth/login"
                   className="px-2 sm:px-4 py-2 text-xs font-bold whitespace-nowrap text-gray-300 hover:text-white transition-colors"
-                >
-                  تسجيل الدخول
-                </Link>
+                >{t('nav.login')}</Link>
                 <Link
                   href="/auth/register"
                   className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 text-xs font-black whitespace-nowrap shadow-[0_0_20px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.6)] hover:scale-105 active:scale-95 transition-all"
-                >
-                  ابدأ الآن مجاناً
-                </Link>
+                >{t('nav.startFree')}</Link>
               </div>
             )}
           </div>
@@ -287,7 +274,7 @@ export default function FekrtoMasterLanding() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
           {/* Right Column: Hero Typography, CTAs, and Social Proof */}
-          <div className="lg:col-span-7 space-y-7 text-right">
+          <div className="lg:col-span-7 space-y-7 text-start">
             {/* Top Glowing Pill Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.2)]">
               <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
@@ -313,7 +300,7 @@ export default function FekrtoMasterLanding() {
                 href="/auth/register"
                 className="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-sm shadow-[0_0_30px_rgba(16,185,129,0.5)] hover:shadow-[0_0_40px_rgba(16,185,129,0.7)] hover:scale-105 active:scale-95 transition-all flex items-center gap-2 group"
               >
-                <span>ابدأ الآن مجاناً</span>
+                <span>{t('nav.startFree')}</span>
                 <ArrowRight className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
               </Link>
 
@@ -324,7 +311,7 @@ export default function FekrtoMasterLanding() {
                 <div className="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
                   <Play className="w-3 h-3 fill-emerald-400" />
                 </div>
-                <span>شاهد العرض التفاعلي</span>
+                <span>{t('landing.watchDemo')}</span>
               </a>
             </div>
 
@@ -344,7 +331,7 @@ export default function FekrtoMasterLanding() {
                   ل
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-start">
                 <div className="flex items-center gap-1 text-amber-400 text-xs">
                   {Array.from({ length: 5 }).map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
@@ -375,11 +362,11 @@ export default function FekrtoMasterLanding() {
         {/* ========================================================================= */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 pt-12">
           {[
-            { title: 'تنظيم المهام', icon: CheckSquare, color: 'text-emerald-400' },
-            { title: 'قوالب جاهزة', icon: Layers, color: 'text-cyan-400' },
-            { title: 'التحليلات الذكية', icon: BarChart3, color: 'text-purple-400' },
-            { title: 'العادات اليومية', icon: Repeat, color: 'text-amber-400' },
-            { title: 'دعم مستمر', icon: Shield, color: 'text-emerald-400' },
+            { title: t('landing.strip.tasks'), icon: CheckSquare, color: 'text-emerald-400' },
+            { title: t('landing.pillar.templates.title'), icon: Layers, color: 'text-cyan-400' },
+            { title: t('landing.pillar.analytics.title'), icon: BarChart3, color: 'text-purple-400' },
+            { title: t('landing.pillar.habits.title'), icon: Repeat, color: 'text-amber-400' },
+            { title: t('landing.strip.support'), icon: Shield, color: 'text-emerald-400' },
           ].map((item, idx) => {
             const Icon = item.icon
             return (
@@ -400,14 +387,10 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <Badge variant="success" size="md">
-            التحول الجذري
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-black text-white">
-            من الفوضى إلى التنظيم
-          </h2>
+          <Badge variant="success" size="md">{t('landing.problem.kicker')}</Badge>
+          <h2 className="text-3xl sm:text-4xl font-black text-white">{t('landing.problem.title')}</h2>
           <p className="text-sm sm:text-base text-gray-400">
-            نفسك اللي تضيع وقتك... وتنسى مهامك؟ اكتشف الفارق الحقيقي بين العمل العشوائي والإنتاجية المنظمة داخل {brand.ar}.
+            {t('landing.problem.lead', { brand: brandName })}
           </p>
         </div>
 
@@ -415,27 +398,25 @@ export default function FekrtoMasterLanding() {
           {/* Card: قبل فكرتو (The Chaos) */}
           <div className="p-6 sm:p-8 rounded-3xl bg-slate-950/70 border border-red-500/20 backdrop-blur-xl space-y-4 relative overflow-hidden group">
             <div className="flex items-center justify-between pb-3 border-b border-red-500/10">
-              <span className="text-sm font-black text-red-400">قبل {brand.ar} (الوضع الحالي)</span>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/20">
-                تشتت وضغوط
-              </span>
+            <span className="text-sm font-black text-red-400">{t('landing.problem.beforeTag', { brand: brandName })}</span>
+              <span className="text-xs px-2.5 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/20">{t('landing.problem.beforeTitle')}</span>
             </div>
             <ul className="space-y-3 text-xs sm:text-sm text-gray-300">
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-red-400 flex-shrink-0" />
-                <span>مهام متناثرة بين أوراق وملاحظات ومحادثات منسية</span>
+                <span>{t('landing.problem.before1')}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-red-400 flex-shrink-0" />
-                <span>ضياع الوقت دون معرفة أين ذهبت ساعات يومك</span>
+                <span>{t('landing.problem.before2')}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-red-400 flex-shrink-0" />
-                <span>انقطاع متكرر عن العادات وعدم القدرة على بناء التزام مستمر</span>
+                <span>{t('landing.problem.before3')}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <span className="w-2 h-2 rounded-full bg-red-400 flex-shrink-0" />
-                <span>شعور دائم بالقلق والتقصير في نهاية كل أسبوع</span>
+                <span>{t('landing.problem.before4')}</span>
               </li>
             </ul>
           </div>
@@ -443,27 +424,25 @@ export default function FekrtoMasterLanding() {
           {/* Card: بعد فكرتو (The Clarity) */}
           <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-b from-emerald-950/40 via-slate-950/80 to-slate-950 border border-emerald-500/40 backdrop-blur-xl space-y-4 relative shadow-[0_0_30px_rgba(16,185,129,0.15)] group">
             <div className="flex items-center justify-between pb-3 border-b border-emerald-500/20">
-              <span className="text-sm font-black text-emerald-400">بعد {brand.ar} (الحياة المنظمة)</span>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                تركيز وإنجاز
-              </span>
+            <span className="text-sm font-black text-emerald-400">{t('landing.problem.afterTag', { brand: brandName })}</span>
+              <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">{t('landing.problem.afterTitle')}</span>
             </div>
             <ul className="space-y-3 text-xs sm:text-sm text-gray-200">
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>جدول يومي وأسبوعي واضح يبدأ معك من أول لحظة في اليوم</span>
+                <span>{t('landing.problem.after1')}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>نواة طاقة تفاعلية تحفزك مع كل مهمة تنجزها في جدولك</span>
+                <span>{t('landing.problem.after2')}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>سلسلة التزام (Streaks) ومتابعة عادات يومية تضمن استمراريتك</span>
+                <span>{t('landing.problem.after3')}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>تحليلات ذكية دقيقة تكشف لك ساعات ذروة إنتاجيتك</span>
+                <span>{t('landing.problem.after4')}</span>
               </li>
             </ul>
           </div>
@@ -475,15 +454,11 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section id="demo" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <Badge variant="cyan" size="md">
-            عرض حي تفاعلي
-          </Badge>
+          <Badge variant="cyan" size="md">{t('landing.live.kicker')}</Badge>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            جرب بنفسك سلاسة إدارة اليوم مع {brand.ar}
+            {t('landing.live.title', { brand: brandName })}
           </h2>
-          <p className="text-sm text-gray-400">
-            انقر على أي مهمة بالأسفل لتجربة التفاعل الفوري ومراقبة تحديث مؤشر الإنجاز لحظياً!
-          </p>
+          <p className="text-sm text-gray-400">{t('landing.live.desc')}</p>
         </div>
 
         {/* The Spatial Dashboard Preview Window (Matching Center Mockup) */}
@@ -494,9 +469,9 @@ export default function FekrtoMasterLanding() {
               <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold">
                 أ
               </div>
-              <div className="text-right">
-                <span className="text-sm font-bold text-white block">مرحباً بك</span>
-                <span className="text-[11px] text-emerald-400 block">كل يوم خطوة نحو الأفضل</span>
+              <div className="text-start">
+                <span className="text-sm font-bold text-white block">{t('landing.live.welcome')}</span>
+                <span className="text-[11px] text-emerald-400 block">{t('landing.live.subtitle')}</span>
               </div>
             </div>
 
@@ -504,11 +479,11 @@ export default function FekrtoMasterLanding() {
             <div className="flex items-center gap-3">
               <div className="px-3.5 py-1.5 rounded-xl bg-slate-950/80 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 fill-amber-400" />
-                <span>سلسلة الالتزام: 5 أيام</span>
+                <span>{t('landing.live.streak')}</span>
               </div>
               <div className="px-3.5 py-1.5 rounded-xl bg-slate-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5" />
-                <span>نسبة الإنجاز: {liveTaskProgress}%</span>
+              <span>{t('landing.live.progress', { value: liveTaskProgress })}</span>
               </div>
             </div>
           </div>
@@ -518,9 +493,9 @@ export default function FekrtoMasterLanding() {
             {/* Left: Interactive Checklist */}
             <div className="lg:col-span-8 space-y-2.5">
               <div className="flex items-center justify-between pb-2">
-                <span className="text-xs font-bold text-gray-300">مهام اليوم (انقر لتجربة التحديد)</span>
+                <span className="text-xs font-bold text-gray-300">{t('landing.live.tasksTitle')}</span>
                 <span className="text-xs font-bold text-emerald-400">
-                  {completedTasksCount} من {demoTasks.length} منجزة
+              {t('landing.live.doneOf', { done: completedTasksCount, total: demoTasks.length })}
                 </span>
               </div>
 
@@ -593,13 +568,11 @@ export default function FekrtoMasterLanding() {
                 </svg>
                 <div className="absolute flex flex-col items-center">
                   <span className="text-3xl font-black text-white font-mono">{liveTaskProgress}%</span>
-                  <span className="text-[10px] text-gray-400 font-bold">إنتاجيتك اليوم</span>
+                  <span className="text-[10px] text-gray-400 font-bold">{t('landing.live.productivity')}</span>
                 </div>
               </div>
 
-              <p className="text-xs text-emerald-300/90 leading-relaxed font-bold">
-                «النجاح ليس في إنجاز الكثير... بل في إنجاز ما هو مهم.»
-              </p>
+              <p className="text-xs text-emerald-300/90 leading-relaxed font-bold">{t('landing.live.quote')}</p>
             </div>
           </div>
         </div>
@@ -610,46 +583,40 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section id="features" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <Badge variant="success" size="md">
-            ركائز المنصة
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-black text-white">
-            كل ما تحتاجه في منصة واحدة
-          </h2>
-          <p className="text-sm text-gray-400">
-            أدوات مصممة بعناية فائقة لتساعدك في التخطيط، التركيز، وتطوير عاداتك اليومية.
-          </p>
+          <Badge variant="success" size="md">{t('landing.pillars.kicker')}</Badge>
+          <h2 className="text-3xl sm:text-4xl font-black text-white">{t('landing.pillars.title')}</h2>
+          <p className="text-sm text-gray-400">{t('landing.pillars.desc')}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             {
-              title: 'إدارة المهام',
-              desc: 'تنظيم يومي، وجدولة دقيقة، وتصنيف ذكي للمهام حسب الأولوية.',
+              title: t('landing.pillar.tasks.title'),
+              desc: t('landing.pillar.tasks.desc'),
               icon: CheckSquare,
               color: 'from-emerald-500 to-teal-400',
               border: 'border-emerald-500/30',
               glow: 'shadow-[0_0_20px_rgba(16,185,129,0.2)]',
             },
             {
-              title: 'العادات اليومية',
-              desc: 'بناء عادات تصنع مستقبلك مع سلاسل التزام متتالية.',
+              title: t('landing.pillar.habits.title'),
+              desc: t('landing.pillar.habits.desc'),
               icon: Repeat,
               color: 'from-cyan-500 to-blue-400',
               border: 'border-cyan-500/30',
               glow: 'shadow-[0_0_20px_rgba(34,211,238,0.2)]',
             },
             {
-              title: 'التحليلات الذكية',
-              desc: 'افهم إنتاجيتك واكتشف ساعات ذروة إنجازك برسوم بيانية دقيقة.',
+              title: t('landing.pillar.analytics.title'),
+              desc: t('landing.pillar.analytics.desc'),
               icon: BarChart3,
               color: 'from-purple-500 to-indigo-400',
               border: 'border-purple-500/30',
               glow: 'shadow-[0_0_20px_rgba(168,85,247,0.2)]',
             },
             {
-              title: 'قوالب جاهزة',
-              desc: 'جداول جاهزة مصممة للطلاب، الموظفين، والمستقلين تبدأ بها فوراً.',
+              title: t('landing.pillar.templates.title'),
+              desc: t('landing.pillar.templates.desc'),
               icon: Layers,
               color: 'from-amber-500 to-yellow-400',
               border: 'border-amber-500/30',
@@ -670,7 +637,7 @@ export default function FekrtoMasterLanding() {
                   <p className="text-xs text-gray-400 leading-relaxed">{feat.desc}</p>
                 </div>
                 <div className="pt-2 text-xs font-bold text-emerald-400 flex items-center gap-1 group-hover:gap-2 transition-all">
-                  <span>اكتشف المزيد</span>
+                  <span>{t('landing.discoverMore')}</span>
                   <ArrowRight className="w-3.5 h-3.5 -scale-x-100" />
                 </div>
               </div>
@@ -686,29 +653,25 @@ export default function FekrtoMasterLanding() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
           {/* Habits Description */}
-          <div className="lg:col-span-5 space-y-5 text-right">
-            <Badge variant="success" size="md">
-              بناء العادات المستدامة
-            </Badge>
-            <h2 className="text-3xl sm:text-4xl font-black text-white leading-tight">
-              العادات اليومية يصنع بها مستقبلك
-            </h2>
+          <div className="lg:col-span-5 space-y-5 text-start">
+            <Badge variant="success" size="md">{t('landing.habits.kicker')}</Badge>
+            <h2 className="text-3xl sm:text-4xl font-black text-white leading-tight">{t('landing.habits.title')}</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              «أحب الأعمال إلى الله أدومها وإن قل». مع نظام {brand.ar} لتتبع العادات، ستكتسب الثبات النفسي والالتزام العملي بعاداتك الروحية، الصحية، والمهنية خطوة بخطوة.
+              {t('landing.habits.text', { brand: brandName })}
             </p>
             <div className="p-4 rounded-2xl bg-slate-950/60 border border-emerald-500/20 text-xs text-emerald-300 font-bold flex items-center gap-3">
               <Flame className="w-5 h-5 text-amber-400 fill-amber-400 animate-pulse flex-shrink-0" />
-              <span>معدل الالتزام يرفع نسبة إنجاز أهدافك بنسبة 300% وفق دراسات الإنتاجية.</span>
+              <span>{t('landing.habits.stat')}</span>
             </div>
           </div>
 
           {/* Habits Preview Card (Matching Middle-Right of Mockup) */}
           <div className="lg:col-span-7 p-6 sm:p-8 rounded-3xl bg-slate-900/60 border border-emerald-500/30 backdrop-blur-2xl shadow-[0_12px_48px_rgba(0,0,0,0.7)] space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <span className="text-sm font-bold text-white">العادات اليومية</span>
+              <span className="text-sm font-bold text-white">{t('landing.pillar.habits.title')}</span>
               <div className="flex items-center gap-2">
                 <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
-                  {completedHabitsCount} من {habitsList.length} مكتملة اليوم
+                {t('landing.habits.completed', { done: completedHabitsCount, total: habitsList.length })}
                 </span>
               </div>
             </div>
@@ -745,45 +708,41 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <Badge variant="cyan" size="md">
-            أرقام حقيقية حية
-          </Badge>
+          <Badge variant="cyan" size="md">{t('landing.stats.kicker')}</Badge>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            إحصائيات مجتمع {brand.ar} المتنامي
+            {t('landing.stats.title', { brand: brandName })}
           </h2>
-          <p className="text-sm text-gray-400">
-            أرقام حقيقية مستمدة من قاعدة بيانات المنصة تعكس حجم الإنجاز اليومي لمستخدمينا.
-          </p>
+          <p className="text-sm text-gray-400">{t('landing.stats.desc')}</p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {[
             {
-              label: 'مستخدم مسجل',
+              label: t('landing.stats.users'),
               val: stats.total_users.toLocaleString(),
               icon: Users,
               color: 'text-emerald-400',
             },
             {
-              label: 'مهمة منجزة',
+              label: t('landing.stats.tasks'),
               val: stats.completed_tasks.toLocaleString(),
               icon: CheckSquare,
               color: 'text-cyan-400',
             },
             {
-              label: 'عادة متتبعة',
+              label: t('landing.stats.habits'),
               val: stats.tracked_habits.toLocaleString(),
               icon: Repeat,
               color: 'text-purple-400',
             },
             {
-              label: 'قالب معتمد',
+              label: t('landing.stats.templates'),
               val: stats.available_templates.toString(),
               icon: Layers,
               color: 'text-amber-400',
             },
             {
-              label: 'معدل الاستقرار',
+              label: t('landing.stats.uptime'),
               val: '99.9%',
               icon: Shield,
               color: 'text-emerald-400',
@@ -814,22 +773,18 @@ export default function FekrtoMasterLanding() {
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
-          <div className="lg:col-span-6 space-y-6 text-right">
-            <Badge variant="success" size="md">
-              التزامن السحابي
-            </Badge>
+          <div className="lg:col-span-6 space-y-6 text-start">
+            <Badge variant="success" size="md">{t('landing.mobile.kicker')}</Badge>
             <h2 className="text-3xl sm:text-4xl font-black text-white leading-tight">
-              {brand.ar} معك على هاتفك في كل مكان
+              {t('landing.mobile.title', { brand: brandName })}
             </h2>
-            <p className="text-sm text-gray-300 leading-relaxed">
-              تجربة مستخدم فضائية فائقة السرعة ومتجاوبة بالكامل مع شاشات الهواتف الذكية والأجهزة اللوحية دون التضحية بأي ميزة.
-            </p>
+            <p className="text-sm text-gray-300 leading-relaxed">{t('landing.mobile.desc')}</p>
 
             <div className="space-y-3">
               {[
-                { title: 'واجهة سلسة وسريعة', desc: 'تحميل فوري وتصميم مريح للعين يدعم الوضع الليلي.' },
-                { title: 'إشعارات وتنبيهات ذكية', desc: 'تنبيهك قبل مواعيد المهام الهامة والورد اليومي.' },
-                { title: 'تزامن فوري بين الأجهزة', desc: 'أي تعديل على الكمبيوتر يظهر فوراً على هاتفك.' },
+                { title: t('landing.mobile.item1.title'), desc: t('landing.mobile.item1.desc') },
+                { title: t('landing.mobile.item2.title'), desc: t('landing.mobile.item2.desc') },
+                { title: t('landing.mobile.item3.title'), desc: t('landing.mobile.item3.desc') },
               ].map((adv, idx) => (
                 <div key={idx} className="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-950/60 border border-white/10">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -863,12 +818,12 @@ export default function FekrtoMasterLanding() {
                   <div className="w-20 h-20 mx-auto rounded-full border-4 border-emerald-500/40 border-t-emerald-400 flex items-center justify-center">
                     <span className="text-lg font-black font-mono text-white">82%</span>
                   </div>
-                  <span className="text-xs font-bold text-gray-200 block">إنجاز اليوم ممتاز!</span>
+                  <span className="text-xs font-bold text-gray-200 block">{t('landing.mobile.mock.title')}</span>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-right">
-                  <span className="text-[10px] text-emerald-400 font-bold block">المهمة القادمة:</span>
-                  <span className="text-xs font-bold text-white block mt-0.5">تخطيط يوم غد</span>
+                <div className="p-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-start">
+                  <span className="text-[10px] text-emerald-400 font-bold block">{t('landing.mobile.mock.next')}</span>
+                  <span className="text-xs font-bold text-white block mt-0.5">{t('landing.demo.task5')}</span>
                 </div>
               </div>
 
@@ -885,15 +840,11 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <Badge variant="warning" size="md">
-            ثقة وتقدير
-          </Badge>
+          <Badge variant="warning" size="md">{t('landing.testimonials.kicker')}</Badge>
           <h2 className="text-3xl sm:text-4xl font-black text-white">
-            ماذا يقول مستخدمو {brand.ar}؟
+            {t('landing.testimonials.title', { brand: brandName })}
           </h2>
-          <p className="text-sm text-gray-400">
-            تجارب حقيقية لأشخاص غيروا طريقة إدارتهم للوقت واستعادوا السيطرة على يومهم.
-          </p>
+          <p className="text-sm text-gray-400">{t('landing.testimonials.desc')}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -929,15 +880,9 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section id="pricing" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center max-w-3xl mx-auto mb-10 space-y-4">
-          <Badge variant="success" size="md">
-            خطط الاستثمار في نفسك
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-black text-white">
-            اختر خطتك المناسبة لك
-          </h2>
-          <p className="text-sm text-gray-400">
-            ابدأ مجاناً الآن أو استمتع بكامل القدرات غير المحدودة مع الباقة الاحترافية.
-          </p>
+          <Badge variant="success" size="md">{t('landing.pricing.kicker')}</Badge>
+          <h2 className="text-3xl sm:text-4xl font-black text-white">{t('landing.pricing.title')}</h2>
+          <p className="text-sm text-gray-400">{t('landing.pricing.desc')}</p>
 
           {/* Monthly / Yearly Toggle (Matching Top-Right of Mockup) */}
           <div className="inline-flex items-center p-1 rounded-2xl bg-slate-950 border border-white/10 backdrop-blur-xl">
@@ -948,9 +893,7 @@ export default function FekrtoMasterLanding() {
                   ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                   : 'text-gray-400 hover:text-white'
               }`}
-            >
-              شهري
-            </button>
+            >{t('landing.pricing.monthly')}</button>
             <button
               onClick={() => setIsYearlyBilling(true)}
               className={`px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
@@ -959,10 +902,8 @@ export default function FekrtoMasterLanding() {
                   : 'text-gray-400 hover:text-white'
               }`}
             >
-              <span>سنوي</span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">
-                وفر 20%
-              </span>
+              <span>{t('landing.pricing.yearly')}</span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">{t('landing.pricing.save20')}</span>
             </button>
           </div>
         </div>
@@ -973,26 +914,26 @@ export default function FekrtoMasterLanding() {
           {/* Plan 1: الباقة الأساسية (مجانية) */}
           <div className="p-7 rounded-3xl bg-slate-900/60 border border-white/10 backdrop-blur-2xl flex flex-col justify-between space-y-6">
             <div>
-              <span className="text-sm font-bold text-gray-400 block">الباقة الأساسية</span>
-              <div className="mt-2 text-3xl font-black text-white">مجانية</div>
-              <p className="text-xs text-gray-400 mt-2">لكل من يرغب في بداية بسيطة ومنظمة.</p>
+              <span className="text-sm font-bold text-gray-400 block">{t('landing.plan.free.name')}</span>
+              <div className="mt-2 text-3xl font-black text-white">{t('landing.plan.free.price')}</div>
+              <p className="text-xs text-gray-400 mt-2">{t('landing.plan.free.desc')}</p>
               
               <ul className="space-y-3 mt-6 text-xs text-gray-300">
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>إدارة المهام الأساسية</span>
+                  <span>{t('landing.plan.free.f1')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>جدول يومي محدد</span>
+                  <span>{t('landing.plan.free.f2')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>قوالب محدودة</span>
+                  <span>{t('landing.plan.free.f3')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-emerald-400" />
-                  <span>دعم أساسي عبر الموقع</span>
+                  <span>{t('landing.plan.free.f4')}</span>
                 </li>
               </ul>
             </div>
@@ -1000,49 +941,45 @@ export default function FekrtoMasterLanding() {
             <Link
               href="/auth/register"
               className="w-full py-3 rounded-xl bg-slate-950 border border-white/15 text-white font-bold text-xs text-center hover:bg-slate-800 transition-colors block"
-            >
-              ابدأ الآن
-            </Link>
+            >{t('landing.start')}</Link>
           </div>
 
           {/* Plan 2: الباقة الاحترافية (الأكثر شعبية - المميزة بإطار زمردي) */}
           <div className="p-7 rounded-3xl bg-gradient-to-b from-emerald-950/40 via-slate-900/80 to-slate-950 border-2 border-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.3)] backdrop-blur-2xl flex flex-col justify-between space-y-6 relative scale-105 z-20">
-            <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">
-              الأكثر شعبية
-            </div>
+            <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">{t('landing.plan.pro.popular')}</div>
 
             <div>
-              <span className="text-sm font-black text-emerald-300 block">الباقة الاحترافية</span>
+              <span className="text-sm font-black text-emerald-300 block">{t('landing.plan.pro.name')}</span>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className="text-4xl font-black text-white font-mono">
                   {formatPrice(isYearlyBilling ? 390 : 49)}
                 </span>
                 <span className="text-xs text-gray-400">
-                  {isYearlyBilling ? '/ سنوياً' : '/ شهرياً'}
+                  {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
                 </span>
               </div>
-              <p className="text-xs text-emerald-200/80 mt-2">لتجربة إنتاجية استثنائية متكاملة بلا حدود.</p>
+              <p className="text-xs text-emerald-200/80 mt-2">{t('landing.plan.pro.desc')}</p>
 
               <ul className="space-y-3 mt-6 text-xs text-gray-100 font-medium">
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>جميع المميزات الأساسية</span>
+                  <span>{t('landing.plan.pro.f1')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>تحليلات متقدمة وساعات الذروة</span>
+                  <span>{t('landing.plan.pro.f2')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>قوالب غير محدودة لجميع المجالات</span>
+                  <span>{t('landing.plan.pro.f3')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>دعم فني ذو أولوية خاصة عبر الواتساب</span>
+                  <span>{t('landing.plan.pro.f4')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>سلاسل التزام غير محدودة للعادات</span>
+                  <span>{t('landing.plan.pro.f5')}</span>
                 </li>
               </ul>
             </div>
@@ -1050,41 +987,39 @@ export default function FekrtoMasterLanding() {
             <Link
               href="/dashboard/subscription"
               className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs text-center shadow-[0_0_20px_rgba(16,185,129,0.5)] hover:shadow-[0_0_30px_rgba(16,185,129,0.7)] hover:scale-105 active:scale-95 transition-all block"
-            >
-              اختر الخطة الاحترافية
-            </Link>
+            >{t('landing.plan.pro.cta')}</Link>
           </div>
 
           {/* Plan 3: الباقة المميزة */}
           <div className="p-7 rounded-3xl bg-slate-900/60 border border-white/10 backdrop-blur-2xl flex flex-col justify-between space-y-6">
             <div>
-              <span className="text-sm font-bold text-purple-300 block">الباقة المميزة</span>
+              <span className="text-sm font-bold text-purple-300 block">{t('landing.plan.elite.name')}</span>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className="text-4xl font-black text-white font-mono">
                   {formatPrice(isYearlyBilling ? 790 : 99)}
                 </span>
                 <span className="text-xs text-gray-400">
-                  {isYearlyBilling ? '/ سنوياً' : '/ شهرياً'}
+                  {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
                 </span>
               </div>
-              <p className="text-xs text-gray-400 mt-2">للفرق ورواد الأعمال الأكثر طموحاً.</p>
+              <p className="text-xs text-gray-400 mt-2">{t('landing.plan.elite.desc')}</p>
 
               <ul className="space-y-3 mt-6 text-xs text-gray-300">
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-purple-400" />
-                  <span>جميع مميزات الباقة الاحترافية</span>
+                  <span>{t('landing.plan.elite.f1')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-purple-400" />
-                  <span>مميزات متقدمة إضافية واستشارات</span>
+                  <span>{t('landing.plan.elite.f2')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-purple-400" />
-                  <span>أولوية قصوى في معالجة الطلبات</span>
+                  <span>{t('landing.plan.elite.f3')}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Check className="w-4 h-4 text-purple-400" />
-                  <span>شارات الإنجاز المخصصة</span>
+                  <span>{t('landing.plan.elite.f4')}</span>
                 </li>
               </ul>
             </div>
@@ -1092,9 +1027,7 @@ export default function FekrtoMasterLanding() {
             <Link
               href="/dashboard/subscription"
               className="w-full py-3 rounded-xl bg-slate-950 border border-white/15 text-white font-bold text-xs text-center hover:bg-slate-800 transition-colors block"
-            >
-              اختر الخطة المميزة
-            </Link>
+            >{t('landing.plan.elite.cta')}</Link>
           </div>
 
         </div>
@@ -1105,15 +1038,9 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section id="faq" className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
         <div className="text-center mb-12 space-y-3">
-          <Badge variant="cyan" size="md">
-            إجابات واضحة
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-black text-white">
-            الأسئلة الشائعة
-          </h2>
-          <p className="text-sm text-gray-400">
-            كل ما يدور في ذهنك حول المنصة، الاشتراكات، وحماية البيانات.
-          </p>
+          <Badge variant="cyan" size="md">{t('landing.faq.kicker')}</Badge>
+          <h2 className="text-3xl sm:text-4xl font-black text-white">{t('nav.faq')}</h2>
+          <p className="text-sm text-gray-400">{t('landing.faq.desc')}</p>
         </div>
 
         <div className="space-y-3.5">
@@ -1126,7 +1053,7 @@ export default function FekrtoMasterLanding() {
               >
                 <button
                   onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                  className="w-full p-4 sm:p-5 flex items-center justify-between text-right text-sm sm:text-base font-bold text-white hover:text-emerald-400 transition-colors"
+                  className="w-full p-4 sm:p-5 flex items-center justify-between text-start text-sm sm:text-base font-bold text-white hover:text-emerald-400 transition-colors"
                 >
                   <span>{localize(faq.q)}</span>
                   <ChevronDown
@@ -1151,21 +1078,17 @@ export default function FekrtoMasterLanding() {
       {/* ========================================================================= */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16">
         <div className="relative rounded-3xl overflow-hidden p-8 sm:p-14 bg-gradient-to-r from-emerald-950/80 via-slate-900 to-slate-950 border border-emerald-500/40 shadow-[0_12px_60px_rgba(0,0,0,0.8)] text-center space-y-6">
-          <Badge variant="success" size="md">
-            بداية رحلتك
-          </Badge>
-          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">
-            جاهز تبدأ رحلتك؟
-          </h2>
+          <Badge variant="success" size="md">{t('landing.cta.kicker')}</Badge>
+          <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">{t('landing.cta.title')}</h2>
           <p className="text-sm sm:text-base text-gray-300 max-w-xl mx-auto leading-relaxed">
-            انضم الآن إلى آلاف الأشخاص الذين غيروا حياتهم وتنظيمهم مع {brand.ar}، وابدأ تجربتك المجانية اليوم.
+            {t('landing.cta.desc', { brand: brandName })}
           </p>
           <div className="pt-2">
             <Link
               href="/auth/register"
               className="inline-flex items-center gap-2 px-10 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-sm shadow-[0_0_30px_rgba(16,185,129,0.5)] hover:shadow-[0_0_45px_rgba(16,185,129,0.7)] hover:scale-105 active:scale-95 transition-all"
             >
-              <span>ابدأ مجاناً الآن</span>
+              <span>{t('landing.cta.button')}</span>
               <ArrowRight className="w-4 h-4 -scale-x-100" />
             </Link>
           </div>
@@ -1180,27 +1103,42 @@ export default function FekrtoMasterLanding() {
           <div className="flex items-center gap-3">
             <BrandIcon size={32} className="rounded-lg" />
             <div>
-              <span className="font-bold text-white text-base">{brand.ar} {brand.en}</span>
-              <span className="text-[10px] text-gray-500 block">أفكارك... خططك... إنجازاتك</span>
+              <span className="font-bold text-white text-base">{brandName}</span>
+              <span className="text-[10px] text-gray-500 block">{t('landing.footer.tagline')}</span>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-bold text-gray-300">
-            <Link href="/" className="hover:text-emerald-400 transition-colors">الرئيسية</Link>
-            <a href="#features" className="hover:text-emerald-400 transition-colors">المميزات</a>
-            <a href="#pricing" className="hover:text-emerald-400 transition-colors">الأسعار</a>
-            <a href="#faq" className="hover:text-emerald-400 transition-colors">الأسئلة الشائعة</a>
-            <Link href="/privacy" className="hover:text-emerald-400 transition-colors">سياسة الخصوصية</Link>
-            <Link href="/terms" className="hover:text-emerald-400 transition-colors">الشروط والأحكام</Link>
-            <Link href="/contact" className="hover:text-emerald-400 transition-colors">تواصل معنا</Link>
+            <Link href="/" className="hover:text-emerald-400 transition-colors">{t('nav.home')}</Link>
+            <a href="#features" className="hover:text-emerald-400 transition-colors">{t('nav.features')}</a>
+            <a href="#pricing" className="hover:text-emerald-400 transition-colors">{t('nav.pricing')}</a>
+            <a href="#faq" className="hover:text-emerald-400 transition-colors">{t('nav.faq')}</a>
+            <Link href="/privacy" className="hover:text-emerald-400 transition-colors">{t('nav.privacy')}</Link>
+            <Link href="/terms" className="hover:text-emerald-400 transition-colors">{t('nav.terms')}</Link>
+            <Link href="/contact" className="hover:text-emerald-400 transition-colors">{t('nav.contact')}</Link>
             <WhatsAppSupportLink className="inline-flex items-center gap-1.5 min-h-11 hover:text-emerald-400 transition-colors" />
           </div>
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">
-          <span>© {new Date().getFullYear()} {brand.ar} ({brand.en}). جميع الحقوق محفوظة.</span>
+          <span>{t('landing.footer.rights', { year: new Date().getFullYear(), brand: brandName })}</span>
           <div className="flex items-center gap-2">
-            <span>اللغة: العربية (المملكة العربية السعودية)</span>
+            <span className="flex items-center gap-2">
+              <span>{t('landing.footer.languageLabel')}</span>
+              {localeOptions().map(option => (
+                <button
+                  key={option.code}
+                  type="button"
+                  onClick={() => setLocale(option.code)}
+                  aria-pressed={option.code === locale}
+                  className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                    option.code === locale ? 'text-emerald-400 font-bold' : 'text-gray-500 hover:text-emerald-400'
+                  }`}
+                >
+                  {option.nativeName}
+                </button>
+              ))}
+            </span>
           </div>
         </div>
       </footer>

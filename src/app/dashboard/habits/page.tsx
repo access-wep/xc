@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { usePlanFeatures } from '@/hooks/usePlanFeatures'
@@ -11,6 +12,7 @@ import { Sparkles, Target, Flame, Award, ChevronRight, ChevronLeft } from 'lucid
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
 export default function HabitsPage() {
+  const { fmtMonthYear } = useDateFormat()
   const brand = useSiteBrand()
   const { user } = useAuth()
   const { canAccessHabits, isLoading: isPlanLoading } = usePlanFeatures()
@@ -155,7 +157,7 @@ export default function HabitsPage() {
     }
   }
 
-  const monthNameArabic = new Intl.DateTimeFormat('ar-SA', { month: 'long', year: 'numeric' }).format(currentDate)
+  const monthNameArabic = fmtMonthYear(currentDate)
 
   // Enforce Paywall if Free User & Habits disabled by Admin
   if (!isPlanLoading && !canAccessHabits) {
