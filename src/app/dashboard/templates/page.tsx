@@ -25,12 +25,12 @@ export default function TemplatesPage() {
 
     try {
       const today = new Date()
-      const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+      const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'].map(d => tr(d))
 
-      let scheduleName = 'جدولي الجديد'
-      if (templateCategory === 'work') scheduleName = 'جدول العمل والإنتاجية'
-      else if (templateCategory === 'study') scheduleName = 'جدول الدراسة والتحصيل'
-      else if (templateCategory === 'balanced') scheduleName = 'جدول الحياة المتوازنة'
+      let scheduleName = tr('جدولي الجديد')
+      if (templateCategory === 'work') scheduleName = tr('جدول العمل والإنتاجية')
+      else if (templateCategory === 'study') scheduleName = tr('جدول الدراسة والتحصيل')
+      else if (templateCategory === 'balanced') scheduleName = tr('جدول الحياة المتوازنة')
 
       const startDate = today.toISOString().split('T')[0]
       const endDateObj = new Date(today)
@@ -82,21 +82,21 @@ export default function TemplatesPage() {
       if (templateCategory !== 'blank' && createdDays && createdDays.length > 0) {
         const defaultTasksConfig: Record<string, { title: string; start: string; end: string; priority: 'high' | 'medium' | 'low'; color: string }[]> = {
           work: [
-            { title: 'مراجعة خطة العمل اليومية', start: '09:00:00', end: '10:00:00', priority: 'high', color: selectedColor },
-            { title: 'الرد على استفسارات العملاء والبريد', start: '10:30:00', end: '11:30:00', priority: 'medium', color: '#f59e0b' },
-            { title: 'جلسة تركيز عميق 90 دقيقة', start: '12:00:00', end: '13:30:00', priority: 'high', color: selectedColor },
-            { title: 'اجتماع مراجعة مؤشرات الأداء', start: '14:30:00', end: '15:30:00', priority: 'medium', color: '#0284c7' },
+            { title: tr('مراجعة خطة العمل اليومية'), start: '09:00:00', end: '10:00:00', priority: 'high', color: selectedColor },
+            { title: tr('الرد على استفسارات العملاء والبريد'), start: '10:30:00', end: '11:30:00', priority: 'medium', color: '#f59e0b' },
+            { title: tr('جلسة تركيز عميق 90 دقيقة'), start: '12:00:00', end: '13:30:00', priority: 'high', color: selectedColor },
+            { title: tr('اجتماع مراجعة مؤشرات الأداء'), start: '14:30:00', end: '15:30:00', priority: 'medium', color: '#0284c7' },
           ],
           study: [
-            { title: 'مراجعة المحاضرات الصباحية', start: '08:30:00', end: '10:30:00', priority: 'high', color: selectedColor },
-            { title: 'حل التمارين والواجبات المطلوبة', start: '11:00:00', end: '13:00:00', priority: 'medium', color: '#3b82f6' },
-            { title: 'قراءة ومراجعة شاملة لدروس اليوم', start: '16:00:00', end: '17:30:00', priority: 'low', color: '#10b981' },
+            { title: tr('مراجعة المحاضرات الصباحية'), start: '08:30:00', end: '10:30:00', priority: 'high', color: selectedColor },
+            { title: tr('حل التمارين والواجبات المطلوبة'), start: '11:00:00', end: '13:00:00', priority: 'medium', color: '#3b82f6' },
+            { title: tr('قراءة ومراجعة شاملة لدروس اليوم'), start: '16:00:00', end: '17:30:00', priority: 'low', color: '#10b981' },
           ],
           balanced: [
-            { title: 'صلاة الفجر وورد الصباح ورياضة خفيفة', start: '05:30:00', end: '06:30:00', priority: 'high', color: '#10b981' },
-            { title: 'فترة عمل أو دراسة مركزة', start: '09:00:00', end: '12:30:00', priority: 'high', color: selectedColor },
-            { title: 'قراءة وتطوير الذات', start: '15:00:00', end: '16:00:00', priority: 'low', color: '#06b6d4' },
-            { title: 'وقت عائلي واستراحة مسائية', start: '19:30:00', end: '21:00:00', priority: 'medium', color: '#f59e0b' },
+            { title: tr('صلاة الفجر وورد الصباح ورياضة خفيفة'), start: '05:30:00', end: '06:30:00', priority: 'high', color: '#10b981' },
+            { title: tr('فترة عمل أو دراسة مركزة'), start: '09:00:00', end: '12:30:00', priority: 'high', color: selectedColor },
+            { title: tr('قراءة وتطوير الذات'), start: '15:00:00', end: '16:00:00', priority: 'low', color: '#06b6d4' },
+            { title: tr('وقت عائلي واستراحة مسائية'), start: '19:30:00', end: '21:00:00', priority: 'medium', color: '#f59e0b' },
           ],
         }
 
@@ -138,7 +138,7 @@ export default function TemplatesPage() {
         }
       }
 
-      setSuccessMessage('تم إنشاء وتفعيل جدولك الجديد بنجاح من القالب!')
+      setSuccessMessage(tr('تم إنشاء وتفعيل جدولك الجديد بنجاح من القالب!'))
 
       // Redirect to the newly created schedule
       setTimeout(() => {
@@ -146,7 +146,7 @@ export default function TemplatesPage() {
       }, 700)
     } catch (err) {
       console.error('Error applying template:', err)
-      alert('حدث خطأ أثناء تطبيق القالب، يرجى المحاولة ثانية.')
+      alert(tr('حدث خطأ أثناء تطبيق القالب، يرجى المحاولة ثانية.'))
     }
   }
 
@@ -166,12 +166,12 @@ export default function TemplatesPage() {
 
         <PaywallLockedCard
           title={tr('معرض القوالب الإنتاجية الجاهزة')}
-          description={`مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي ${brand.ar} برو.`}
+          description={tr('مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي {brand} برو.').replace('{brand}', brand.en)}
           features={[
-            'قالب العمل والإنتاجية العالية',
-            'قالب الدراسة والتحصيل والامتحانات',
-            'قالب الحياة المتوازنة والعادات الإيجابية',
-            'إنشاء وتخصيص قوالب متقدمة خاصة بك',
+            tr('قالب العمل والإنتاجية العالية'),
+            tr('قالب الدراسة والتحصيل والامتحانات'),
+            tr('قالب الحياة المتوازنة والعادات الإيجابية'),
+            tr('إنشاء وتخصيص قوالب متقدمة خاصة بك'),
           ]}
         />
       </div>
