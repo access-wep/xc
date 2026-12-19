@@ -20,7 +20,8 @@ import {
 } from 'lucide-react'
 import type { MotivationalContent } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
-import { useTr } from '@/contexts/LanguageContext'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { biText } from '@/lib/bilingual'
 
 interface MotivationalCarouselRowProps {
   items: MotivationalContent[]
@@ -47,7 +48,7 @@ export function MotivationalCarouselRow({
   onOpenSettingsModal,
   onOpenArchiveModal,
 }: MotivationalCarouselRowProps) {
-  const tr = useTr()
+  const { locale, tr } = useLanguage()
   const brand = useSiteBrand()
   return (
     <div className="space-y-4">
@@ -141,10 +142,10 @@ export function MotivationalCarouselRow({
               {/* Quote Caption */}
               <div className="relative z-10 space-y-0.5">
                 <p className="text-[11px] font-bold text-white leading-tight line-clamp-2 drop-shadow font-cairo">
-                  {item.quote_ar}
+                  {biText(locale, item.quote_ar, item.quote_en)}
                 </p>
                 <span className="text-[9px] text-cyan-300/80 block font-cairo truncate">
-                  {item.title}
+                  {biText(locale, item.title, item.title_en)}
                 </span>
               </div>
             </motion.div>

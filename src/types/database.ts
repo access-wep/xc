@@ -266,8 +266,11 @@ export interface MonthlyHabitsHubAdminConfig {
   hero_banner: {
     image_url: string
     badge_text: string
+    badge_text_en?: string
     title: string
+    title_en?: string
     subtitle: string
+    subtitle_en?: string
     height_px: number
     overlay_opacity: number
     blur_level: number
@@ -276,12 +279,16 @@ export interface MonthlyHabitsHubAdminConfig {
   daily_commitment: {
     enabled: boolean
     title: string
+    title_en?: string
     custom_helper_text?: string
+    custom_helper_text_en?: string
   }
   monthly_commitment: {
     enabled: boolean
     title: string
+    title_en?: string
     custom_helper_text?: string
+    custom_helper_text_en?: string
   }
   features: {
     allow_ai_advisor: boolean
@@ -297,7 +304,10 @@ export interface MotivationalContent {
   image_url: string
   category: 'nature' | 'cosmic' | 'cinematic' | 'fantasy' | 'mixed'
   quote_ar: string
+  quote_en?: string | null
   quote_subtext?: string | null
+  quote_subtext_en?: string | null
+  title_en?: string | null
   milestone_trigger: 'start_of_day' | 'progress_50' | 'completed_100' | 'streak' | 'returning' | 'all'
   is_active: boolean
   sort_order: number

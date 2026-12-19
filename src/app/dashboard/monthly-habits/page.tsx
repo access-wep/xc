@@ -39,7 +39,8 @@ import type {
   HabitTemplate,
   MonthlyHabitsHubAdminConfig,
 } from '@/types/database'
-import { useTr } from '@/contexts/LanguageContext'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { biText } from '@/lib/bilingual'
 
 // Master Admin Hub Fallback Configuration
 const DEFAULT_HUB_ADMIN_CONFIG: MonthlyHabitsHubAdminConfig = {
@@ -255,7 +256,7 @@ const DEFAULT_SYSTEM_TEMPLATES: HabitTemplate[] = [
 ]
 
 export default function MonthlyHabitsPage() {
-  const tr = useTr()
+  const { locale, tr } = useLanguage()
   const { fmtDate } = useDateFormat()
   const brand = useSiteBrand()
   const { user, isAdmin } = useAuth()
@@ -823,14 +824,14 @@ export default function MonthlyHabitsPage() {
 
                 <div className="text-right space-y-0.5">
                   <div className="text-sm font-bold text-white font-cairo">
-                    {hubAdminConfig.daily_commitment.title || tr('الإلتزام اليومي')}
+                    {biText(locale, hubAdminConfig.daily_commitment.title, hubAdminConfig.daily_commitment.title_en) || tr('الإلتزام اليومي')}
                   </div>
                   <div className="text-xl sm:text-2xl font-black text-cyan-300 font-cairo drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]">
                     {todayStats.rate}%
                   </div>
                   <div className="text-xs text-cyan-300/80 font-cairo">
-                    {hubAdminConfig.daily_commitment.custom_helper_text
-                      ? hubAdminConfig.daily_commitment.custom_helper_text
+                    {biText(locale, hubAdminConfig.daily_commitment.custom_helper_text, hubAdminConfig.daily_commitment.custom_helper_text_en)
+                      ? biText(locale, hubAdminConfig.daily_commitment.custom_helper_text, hubAdminConfig.daily_commitment.custom_helper_text_en)
                       : todayStats.total === 0
                       ? tr('أضف عاداتك للوصول للهدف اليومي')
                       : todayStats.total - todayStats.completedCount === 0
@@ -863,14 +864,14 @@ export default function MonthlyHabitsPage() {
 
                 <div className="text-right space-y-0.5">
                   <div className="text-sm font-bold text-white font-cairo">
-                    {hubAdminConfig.monthly_commitment.title || tr('الإلتزام الشهري')}
+                    {biText(locale, hubAdminConfig.monthly_commitment.title, hubAdminConfig.monthly_commitment.title_en) || tr('الإلتزام الشهري')}
                   </div>
                   <div className="text-xl sm:text-2xl font-black text-purple-300 font-cairo drop-shadow-[0_0_12px_rgba(168,85,247,0.4)]">
                     {overallMonthlyStats.overallRate}%
                   </div>
                   <div className="text-xs text-purple-300/80 font-cairo">
-                    {hubAdminConfig.monthly_commitment.custom_helper_text
-                      ? hubAdminConfig.monthly_commitment.custom_helper_text
+                    {biText(locale, hubAdminConfig.monthly_commitment.custom_helper_text, hubAdminConfig.monthly_commitment.custom_helper_text_en)
+                      ? biText(locale, hubAdminConfig.monthly_commitment.custom_helper_text, hubAdminConfig.monthly_commitment.custom_helper_text_en)
                       : habits.length === 0
                       ? tr('أضف عاداتك للوصول للهدف الشهري')
                       : remainingMonthlyHabits === 0
