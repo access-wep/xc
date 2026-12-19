@@ -581,7 +581,7 @@ export default function SubscriptionPage() {
               <div className="flex justify-between items-center text-sm mb-2">
                 <span className="text-gray-600 dark:text-gray-400">{tr('الباقة المختارة:')}</span>
                 <span className="font-bold text-gray-900 dark:text-white">
-                  {isYearly ? tr('الاشتراك السنوي الاحترافي') : tr('الاشتراك الشهري الاحترافي')}
+                  {selectedTier === 'pro' ? tr('باقة برو') : tr('الباقة الأساسية')} · {isYearly ? tr('سنوي') : tr('شهري')}
                 </span>
               </div>
               <div className="flex justify-between items-center text-sm mb-2">
