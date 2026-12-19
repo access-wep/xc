@@ -492,7 +492,7 @@ export default function QuranReaderPage() {
             <option value="">{tr('انتقل إلى سورة…')}</option>
             {QURAN_SURAHS.map((surah) => (
               <option key={surah.number} value={surah.page}>
-                {format(surah.number)}. سورة {surah.name}
+                {format(surah.number)}. {tr('سورة')} {surah.name}
               </option>
             ))}
           </select>
@@ -517,7 +517,7 @@ export default function QuranReaderPage() {
             <span className="text-slate-600">|</span>
             <span className="font-bold text-white">{tr('سورة')} {currentSurah.name}</span>
             <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-200">
-              {currentSurah.type}
+              {tr(currentSurah.type)}
             </span>
             <span>{format(currentSurah.ayahCount)} {tr('آية')}</span>
           </div>
@@ -624,7 +624,7 @@ export default function QuranReaderPage() {
         {/* Bookmark chip */}
         {bookmark !== null && bookmark !== page && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-            <span className="text-[11px] text-amber-200 font-cairo">إشارة مرجعية عند صفحة {format(bookmark)}</span>
+            <span className="text-[11px] text-amber-200 font-cairo">{tr('إشارة مرجعية عند صفحة')} {format(bookmark)}</span>
             <span className="flex items-center gap-2">
               <button
                 type="button"
@@ -651,7 +651,7 @@ export default function QuranReaderPage() {
         {resumedFrom !== null && resumedFrom === page && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-900/40 px-3 py-2">
             <span className="text-[11px] text-slate-400 font-cairo">
-              تابعت من آخر صفحة وقفت عندها: صفحة {format(resumedFrom)}
+              {tr('تابعت من آخر صفحة وقفت عندها: صفحة')} {format(resumedFrom)}
             </span>
             <button
               type="button"
@@ -763,7 +763,7 @@ export default function QuranReaderPage() {
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-black text-white font-cairo">
-                سورة {QURAN_SURAHS[tafsir.surah - 1]?.name} — آية {format(tafsir.ayah)}
+                {tr('سورة')} {QURAN_SURAHS[tafsir.surah - 1]?.name} — {tr('آية')} {format(tafsir.ayah)}
               </p>
               <button
                 type="button"

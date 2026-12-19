@@ -26,9 +26,9 @@ export function activeEffects(state: QuranEffectsState): QuranEffectId[] {
   return QURAN_EFFECT_ORDER.filter((id) => state[id])
 }
 
-export function describeEffects(state: QuranEffectsState): string {
+export function describeEffects(state: QuranEffectsState, tr: (value: string) => string = (value) => value): string {
   const active = activeEffects(state)
-  return active.length ? active.map((id) => QURAN_EFFECT_LABEL[id]).join(' + ') : 'بدون مؤثرات'
+  return active.length ? active.map((id) => tr(QURAN_EFFECT_LABEL[id])).join(' + ') : tr('بدون مؤثرات')
 }
 
 interface Track {
