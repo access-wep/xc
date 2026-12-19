@@ -3,6 +3,7 @@
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, ChevronRight, ChevronLeft } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 import type { MotivationalContent, MonthlyHabitsHubAdminConfig } from '@/types/database'
 
 interface MotivationalHeroBannerProps {
@@ -20,6 +21,7 @@ export function MotivationalHeroBanner({
   onPrev,
   reducedMotion = false,
 }: MotivationalHeroBannerProps) {
+  const tr = useTr()
   const defaultImage =
     'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=95'
 
@@ -86,14 +88,14 @@ export function MotivationalHeroBanner({
           <button
             onClick={onPrev}
             className="p-2.5 rounded-xl bg-slate-950/80 border border-white/20 text-white/80 hover:text-white pointer-events-auto backdrop-blur-md transition-all hover:scale-110 shadow-xl"
-            title="الصورة السابقة"
+            title={tr('الصورة السابقة')}
           >
             <ChevronRight className="w-5 h-5" />
           </button>
           <button
             onClick={onNext}
             className="p-2.5 rounded-xl bg-slate-950/80 border border-white/20 text-white/80 hover:text-white pointer-events-auto backdrop-blur-md transition-all hover:scale-110 shadow-xl"
-            title="الصورة التالية"
+            title={tr('الصورة التالية')}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>

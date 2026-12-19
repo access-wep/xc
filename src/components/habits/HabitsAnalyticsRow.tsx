@@ -122,7 +122,7 @@ export function HabitsAnalyticsRow({
       matrix.push({
         day,
         intensity,
-        label: `يوم ${day}: ${count} عادات منجزة`,
+        label: `${tr('يوم')} ${day}: ${count} ${tr('عادات منجزة')}`,
       })
     }
 
@@ -166,7 +166,7 @@ export function HabitsAnalyticsRow({
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
               <span className="text-[10px] text-gray-400">{tr('إجمالي')}</span>
               <span className="text-xs font-black text-white font-cairo">
-                {distribution.totalHabits} عادات
+                {distribution.totalHabits} {tr('عادات')}
               </span>
             </div>
           </div>
@@ -273,7 +273,7 @@ export function HabitsAnalyticsRow({
           {/* Week Labels */}
           <div className="flex items-center justify-between text-[9px] text-gray-400 pt-1 font-cairo">
             {weeklyEvolution.map((w, idx) => (
-              <span key={idx}>{w.name.replace('الأسبوع ', 'أ')}</span>
+              <span key={idx}>{document.documentElement.lang === 'en' ? `W${idx + 1}` : w.name.replace('الأسبوع ', 'أ')}</span>
             ))}
           </div>
         </div>

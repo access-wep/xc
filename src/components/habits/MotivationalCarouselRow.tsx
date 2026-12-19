@@ -78,14 +78,14 @@ export function MotivationalCarouselRow({
                 ? 'bg-cyan-950/60 border-cyan-400/40 text-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.25)]'
                 : 'bg-slate-900 border-white/10 text-gray-400 hover:text-white'
             }`}
-            title={autoRotate ? 'إيقاف التبديل التلقائي' : 'تشغيل التبديل التلقائي'}
+            title={autoRotate ? tr('إيقاف التبديل التلقائي') : tr('تشغيل التبديل التلقائي')}
           >
             {autoRotate ? (
               <Pause className="w-3.5 h-3.5 text-cyan-400" />
             ) : (
               <Play className="w-3.5 h-3.5" />
             )}
-            <span>الصورة كل {rotateInterval} ثانية</span>
+            <span>{tr('الصورة كل')} {rotateInterval} {tr('ثانية')}</span>
           </button>
 
           {/* Sound toggle */}
@@ -96,14 +96,14 @@ export function MotivationalCarouselRow({
                 ? 'bg-emerald-950/60 border-emerald-400/40 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
                 : 'bg-slate-900 border-white/10 text-gray-400 hover:text-white'
             }`}
-            title={soundEnabled ? 'كتم مؤثرات الإنجاز' : 'تفعيل نغمات الإنجاز'}
+            title={soundEnabled ? tr('كتم مؤثرات الإنجاز') : tr('تفعيل نغمات الإنجاز')}
           >
             {soundEnabled ? (
               <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
             ) : (
               <VolumeX className="w-3.5 h-3.5" />
             )}
-            <span>{soundEnabled ? 'الصوت مفعّل' : 'الصوت مكتوم'}</span>
+            <span>{soundEnabled ? tr('الصوت مفعّل') : tr('الصوت مكتوم')}</span>
           </button>
         </div>
       </div>

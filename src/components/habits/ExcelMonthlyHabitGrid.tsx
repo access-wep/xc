@@ -92,7 +92,9 @@ export function ExcelMonthlyHabitGrid({
     'نوفمبر',
     'ديسمبر',
   ]
-
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+  const monthName = (i: number) => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? EN_MONTHS : ARABIC_MONTHS)[i] || ''
+  
   // Month navigation helpers
   const handlePrevMonth = () => {
     onDateChange(new Date(currentYear, currentMonth - 1, 1))
@@ -231,7 +233,7 @@ export function ExcelMonthlyHabitGrid({
               <ChevronRight className="w-4 h-4" />
             </button>
             <span className="text-xs font-bold font-cairo px-2 min-w-[90px] text-center">
-              {ARABIC_MONTHS[currentMonth]} {currentYear}
+              {monthName(currentMonth)} {currentYear}
             </span>
             <button
               onClick={handleNextMonth}

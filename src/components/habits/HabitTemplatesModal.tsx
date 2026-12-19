@@ -174,7 +174,7 @@ export function HabitTemplatesModal({
                       </span>
                     )}
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 border border-white/10 text-gray-300 font-bold">
-                      {habitsCount} عادات
+                      {habitsCount} {tr('عادات')}
                     </span>
                   </div>
 

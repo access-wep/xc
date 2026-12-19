@@ -121,7 +121,7 @@ export function HabitSettingsModal({
           {autoRotate && (
             <div className="space-y-2 pt-2 border-t border-white/5">
               <div className="flex items-center justify-between text-xs text-gray-400">
-                <span className="font-mono text-cyan-300">{rotateInterval} ثانية</span>
+                <span className="font-mono text-cyan-300">{rotateInterval} {tr('ثانية')}</span>
                 <span>{tr('فترة تبديل الصورة:')}</span>
               </div>
               <div className="grid grid-cols-4 gap-2 text-xs">

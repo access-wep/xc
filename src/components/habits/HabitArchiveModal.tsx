@@ -41,6 +41,8 @@ const ARABIC_MONTHS = [
   'نوفمبر',
   'ديسمبر',
 ]
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+const monthName = (i: number) => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? EN_MONTHS : ARABIC_MONTHS)[i] || ''
 
 export function HabitArchiveModal({
   isOpen,
@@ -59,7 +61,7 @@ export function HabitArchiveModal({
   // Full Year 12 Months Matrix
   const yearMonths = Array.from({ length: 12 }, (_, i) => ({
     index: i,
-    name: ARABIC_MONTHS[i],
+    name: monthName(i),
     isCurrent: i === currentMonth,
   }))
 
@@ -81,7 +83,7 @@ export function HabitArchiveModal({
                 <Unlock className="w-4 h-4 text-emerald-400" />
               )}
               <span>
-                حالة شهر {ARABIC_MONTHS[currentMonth]} {currentYear}:{' '}
+                {tr('حالة شهر')} {monthName(currentMonth)} {currentYear}:{' '}
                 {isCurrentMonthLocked ? 'مغلق (محمي من التعديل)' : 'مفتوح وقابل للتعديل'}
               </span>
             </h4>
@@ -140,7 +142,7 @@ export function HabitArchiveModal({
         <div className="space-y-3 pt-3 border-t border-white/10">
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-400">
-              {archivedHabits.length} عادات في الأرشيف
+              {archivedHabits.length} {tr('عادات')} {tr('في الأرشيف')}
             </span>
             <h5 className="text-xs font-bold text-gray-300 flex items-center gap-2">
               <Archive className="w-4 h-4 text-amber-400" />
