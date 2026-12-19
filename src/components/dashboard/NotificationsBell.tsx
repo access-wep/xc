@@ -282,7 +282,7 @@ export function NotificationsBell() {
         <div
           role="dialog"
           aria-label={t('dash.notifications')}
-          className="absolute end-0 top-full mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-950/95 backdrop-blur-2xl border border-white/10 shadow-2xl shadow-black/50 z-50 overflow-hidden"
+          className="absolute end-0 top-full mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-950 border border-white/10 shadow-2xl shadow-black/60 z-50 overflow-hidden"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
             <h3 className="text-sm font-bold text-white font-cairo">{t('dash.notifications')}</h3>
