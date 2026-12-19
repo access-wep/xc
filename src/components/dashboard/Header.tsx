@@ -6,7 +6,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { CurrencySelector } from '@/components/CurrencySelector'
 import Link from 'next/link'
-import { Bell, Menu, Calendar as CalendarIcon, Sparkles } from 'lucide-react'
+import { Menu, Calendar as CalendarIcon, Sparkles } from 'lucide-react'
+import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -52,14 +53,8 @@ export function Header({ onMenuClick, title }: HeaderProps) {
         {/* Country & Currency Switcher */}
         <CurrencySelector compact />
 
-        {/* Notifications button */}
-        <button
-          className="relative p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer border border-white/5"
-          aria-label={t("dash.notifications")}
-        >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
-        </button>
+        {/* Notifications */}
+        <NotificationsBell />
 
         {/* User preview → profile page */}
         <Link
