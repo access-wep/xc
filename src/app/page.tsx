@@ -61,12 +61,14 @@ export default function FekrtoMasterLanding() {
 
   // Real Database Statistics State
   const [stats, setStats] = useState({
-    total_users: 12480, // Fallback base matching visual mockup if DB count is initializing
-    completed_tasks: 48920,
-    tracked_habits: 18450,
-    active_subscriptions: 3120,
-    available_templates: 24,
+    total_users: 0,
+    completed_tasks: 0,
+    tracked_habits: 0,
+    active_subscriptions: 0,
+    available_templates: 0,
   })
+  // Real totals only: numbers stay hidden until the database actually reports enough.
+  const showRealStats = stats.total_users >= 50
   const [cmsContent, setCmsContent] = useState<any>(null)
   const [isStatsLoading, setIsStatsLoading] = useState(true)
 
@@ -104,11 +106,11 @@ export default function FekrtoMasterLanding() {
         if (data.success) {
           if (data.stats) {
             setStats((prev) => ({
-              total_users: data.stats.total_users > 0 ? data.stats.total_users : prev.total_users,
-              completed_tasks: data.stats.completed_tasks > 0 ? data.stats.completed_tasks : prev.completed_tasks,
-              tracked_habits: data.stats.tracked_habits > 0 ? data.stats.tracked_habits : prev.tracked_habits,
-              active_subscriptions: data.stats.active_subscriptions > 0 ? data.stats.active_subscriptions : prev.active_subscriptions,
-              available_templates: data.stats.available_templates > 0 ? data.stats.available_templates : prev.available_templates,
+              total_users: data.stats.total_users ?? 0,
+              completed_tasks: data.stats.completed_tasks ?? 0,
+              tracked_habits: data.stats.tracked_habits ?? 0,
+              active_subscriptions: data.stats.active_subscriptions ?? 0,
+              available_templates: data.stats.available_templates ?? 0,
             }))
           }
           if (data.cms) {
@@ -715,7 +717,12 @@ export default function FekrtoMasterLanding() {
           <p className="text-sm text-gray-400">{t('landing.stats.desc')}</p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        {!showRealStats ? (
+          <p className="text-center text-sm text-gray-300 leading-relaxed max-w-2xl mx-auto">
+            {t('landing.stats.building')}
+          </p>
+        ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {[
             {
               label: t('landing.stats.users'),
@@ -741,12 +748,6 @@ export default function FekrtoMasterLanding() {
               icon: Layers,
               color: 'text-amber-400',
             },
-            {
-              label: t('landing.stats.uptime'),
-              val: '99.9%',
-              icon: Shield,
-              color: 'text-emerald-400',
-            },
           ].map((st, idx) => {
             const Icon = st.icon
             return (
@@ -765,6 +766,7 @@ export default function FekrtoMasterLanding() {
             )
           })}
         </div>
+        )}
       </section>
 
       {/* ========================================================================= */}
@@ -832,46 +834,6 @@ export default function FekrtoMasterLanding() {
             </div>
           </div>
 
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 10. آراء وتقييمات المستخدمين (Real Testimonials Showcase - Mockup Match)     */}
-      {/* ========================================================================= */}
-      <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-16 border-t border-white/5">
-        <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <Badge variant="warning" size="md">{t('landing.testimonials.kicker')}</Badge>
-          <h2 className="text-3xl sm:text-4xl font-black text-white">
-            {t('landing.testimonials.title', { brand: brandName })}
-          </h2>
-          <p className="text-sm text-gray-400">{t('landing.testimonials.desc')}</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {testimonials.map((t: any, idx: number) => (
-            <div
-              key={idx}
-              className="p-6 rounded-3xl bg-slate-900/60 border border-white/10 hover:border-emerald-500/40 backdrop-blur-xl flex flex-col justify-between space-y-4 shadow-lg hover:scale-105 transition-all"
-            >
-              <div className="flex items-center gap-1 text-amber-400">
-                {Array.from({ length: t.rating || 5 }).map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                ))}
-              </div>
-              <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
-                «{localize(t.comment)}»
-              </p>
-              <div className="pt-3 border-t border-white/10 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center font-bold text-slate-950 text-xs">
-                  {t.name.charAt(0)}
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-white">{t.name}</h4>
-                  <span className="text-[10px] text-gray-400">{t.role}</span>
-                </div>
-              </div>
-            </div>
-          ))}
         </div>
       </section>
 
