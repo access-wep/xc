@@ -672,10 +672,12 @@ export default function AdminUsersPage() {
                     </span>
                   </button>
 
-                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-none ps-12 sm:ps-0">
+                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-none sm:ps-0">
                     <Badge variant={overview[u.id]?.planName ? 'success' : 'outline'} className="text-[10px]">
                       {overview[u.id]?.planName
-                        ? `${overview[u.id]?.planName}${overview[u.id]?.planIsYearly ? ' · سنوي' : ''}`
+                        ? overview[u.id]?.planIsYearly
+                          ? 'برو سنوي'
+                          : 'برو شهري'
                         : 'مجاني'}
                     </Badge>
                     <span className="text-[10px] text-gray-400 font-bold hidden sm:inline">
