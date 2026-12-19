@@ -136,6 +136,24 @@ export default function TodaySchedulePage() {
     return list
   }, [activeDate])
 
+  // Rolling 3-week window for the day strip: the active week plus a week on each
+  // side, so the strip keeps moving day by day instead of jumping a whole week.
+  const stripDays = useMemo(() => {
+    const saturday = getSaturdayOfWeek(activeDate)
+    const list: Array<{ date: Date; dateStr: string; dayName: string; formattedDate: string }> = []
+
+    for (let i = -7; i < 14; i++) {
+      const d = new Date(saturday)
+      d.setDate(saturday.getDate() + i)
+      const dStr = d.toISOString().split('T')[0]
+      const dayName = tr(ARABIC_DAYS_ORDER[(d.getDay() + 1) % 7])
+      const formattedDate = fmtDate(d, { day: 'numeric', month: 'long' })
+
+      list.push({ date: d, dateStr: dStr, dayName, formattedDate })
+    }
+    return list
+  }, [activeDate])
+
   // =========================================================================
   // 1. DATA HYDRATION (Schedules, Tasks, Habits, Logs, Settings)
   // =========================================================================
@@ -214,12 +232,13 @@ export default function TodaySchedulePage() {
 
       // 4. Ensure schedule_day exists for all 7 days of the active week
       const weekDateStrings = weekDays.map((w) => w.dateStr)
+      const stripDateStrings = stripDays.map((w) => w.dateStr)
 
       let { data: existingDays } = await supabase
         .from('schedule_days')
         .select('id, date, schedule_id')
         .eq('schedule_id', schedId)
-        .in('date', weekDateStrings)
+        .in('date', stripDateStrings)
 
       const existingDateMap = new Map((existingDays || []).map((d) => [d.date, d.id]))
       const missingDays = weekDays.filter((w) => !existingDateMap.has(w.dateStr))
@@ -262,7 +281,7 @@ export default function TodaySchedulePage() {
         .from('task_execution_logs')
         .select('*')
         .eq('user_id', user.id)
-        .in('execution_date', weekDateStrings)
+        .in('execution_date', stripDateStrings)
 
       const logsMap: Record<string, TaskExecutionLog> = {}
       ;(logsData || []).forEach((l) => {
@@ -281,7 +300,7 @@ export default function TodaySchedulePage() {
     } finally {
       setIsLoading(false)
     }
-  }, [user, activeDateStr, weekDays])
+  }, [user, activeDateStr, weekDays, stripDays])
 
   useEffect(() => {
     loadDailyScheduleData()
@@ -290,9 +309,9 @@ export default function TodaySchedulePage() {
   // =========================================================================
   // 2. STATS & PROGRESS COMPUTATIONS
   // =========================================================================
-  // Days progress list for the 7-day bar
+  // Days progress list for the continuous day strip
   const daysProgressList: DayProgress[] = useMemo(() => {
-    return weekDays.map((w) => {
+    return stripDays.map((w) => {
       // Find tasks assigned to this date
       const dayTasks = allWeekTasks.filter((t) => {
         const logKey = `${t.id}_${w.dateStr}`
@@ -331,7 +350,7 @@ export default function TodaySchedulePage() {
         rate,
       }
     })
-  }, [weekDays, allWeekTasks, executionLogs])
+  }, [stripDays, allWeekTasks, executionLogs])
 
   // Active day stats
   const activeDayProgress = useMemo(() => {
@@ -579,23 +598,6 @@ export default function TodaySchedulePage() {
     }
   }
 
-  // Week navigation
-  const handlePrevWeek = () => {
-    setActiveDate((prev) => {
-      const d = new Date(prev)
-      d.setDate(d.getDate() - 7)
-      return d
-    })
-  }
-
-  const handleNextWeek = () => {
-    setActiveDate((prev) => {
-      const d = new Date(prev)
-      d.setDate(d.getDate() + 7)
-      return d
-    })
-  }
-
   if (policy.pause.daily_paused && !isAdmin) {
     return <PagePausedView message={policy.pause.message} />
   }
@@ -660,8 +662,6 @@ export default function TodaySchedulePage() {
         days={daysProgressList}
         selectedDate={activeDateStr}
         onSelectDate={(dStr) => setActiveDate(new Date(dStr))}
-        onPrevWeek={handlePrevWeek}
-        onNextWeek={handleNextWeek}
       />
 
       {/* ========================================================================= */}
