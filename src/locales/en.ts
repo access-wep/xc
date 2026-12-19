@@ -1144,6 +1144,12 @@ const en: Locale = {
     'src:عادات منجزة': 'habits done',
     'src:الصورة السابقة': 'Previous image',
     'src:الصورة التالية': 'Next image',
+    'src:صيام النهارده': 'Today\'s fast',
+    'src:ناوي أصوم': 'Intend to fast',
+    'src:أسبوع الصيام': 'Fasting week',
+    'src:قضاء الصيام': 'Fasting make-up',
+    'src:زيد يوم قضاء': 'Add a make-up day',
+    'src:قلل يوم قضاء': 'Remove a make-up day',
   },
 }
 

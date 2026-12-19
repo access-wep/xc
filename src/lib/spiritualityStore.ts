@@ -69,7 +69,8 @@ export function formatPercent(value: number): string {
 }
 
 export function formatDateLong(date: Date): string {
-  return date.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
+  const locale = typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn'
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export function hijriParts(date: Date = new Date()) {
