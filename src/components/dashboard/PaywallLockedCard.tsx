@@ -77,7 +77,7 @@ export function PaywallLockedCard({
           </Button>
         </Link>
         <Link href="/dashboard" className="w-full sm:w-auto">
-          <Button variant="outline" size="lg" className="w-full sm:w-auto">
+          <Button variant="outline" size="lg" className="w-full sm:w-auto whitespace-nowrap border-white/30 bg-slate-900/70 text-white hover:bg-slate-800 hover:text-white">
 {tr('العودة إلى لوحة التحكم')}
 </Button>
         </Link>

@@ -166,7 +166,7 @@ export default function HabitsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-white flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-emerald-500" />
             <span>{tr('متابعة العادات الشهرية')}</span>
           </h1>
@@ -194,7 +194,7 @@ export default function HabitsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-white flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-emerald-500" />
             <span>{tr('متابعة العادات الشهرية')}</span>
           </h1>
