@@ -136,20 +136,23 @@ export default function TodaySchedulePage() {
     return list
   }, [activeDate])
 
-  // Rolling 3-week window for the day strip: the active week plus a week on each
-  // side, so the strip keeps moving day by day instead of jumping a whole week.
+  // The day strip shows the whole month of the active date, with the month
+  // before and after attached so scrolling continues into the next month.
   const stripDays = useMemo(() => {
-    const saturday = getSaturdayOfWeek(activeDate)
     const list: Array<{ date: Date; dateStr: string; dayName: string; formattedDate: string }> = []
+    const monthStart = new Date(activeDate.getFullYear(), activeDate.getMonth(), 1)
+    const first = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1)
+    const last = new Date(monthStart.getFullYear(), monthStart.getMonth() + 2, 0)
 
-    for (let i = -7; i < 14; i++) {
-      const d = new Date(saturday)
-      d.setDate(saturday.getDate() + i)
-      const dStr = d.toISOString().split('T')[0]
-      const dayName = tr(ARABIC_DAYS_ORDER[(d.getDay() + 1) % 7])
-      const formattedDate = fmtDate(d, { day: 'numeric', month: 'long' })
-
-      list.push({ date: d, dateStr: dStr, dayName, formattedDate })
+    for (let d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
+      const day = new Date(d)
+      const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      list.push({
+        date: day,
+        dateStr,
+        dayName: tr(ARABIC_DAYS_ORDER[(day.getDay() + 1) % 7]),
+        formattedDate: fmtDate(day, { day: 'numeric', month: 'long' }),
+      })
     }
     return list
   }, [activeDate])
