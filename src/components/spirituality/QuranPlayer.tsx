@@ -340,7 +340,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
       session.metadata = new MediaMetadata({
         title: `سورة ${surahName}`,
         artist: reciter.name,
-        album: `${brand.ar} — ${RECITATION_STYLE_LABEL[recitation.style]}`,
+        album: `${typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : brand.ar} — ${RECITATION_STYLE_LABEL[recitation.style]}`,
       })
     } catch {
       // تجاهل

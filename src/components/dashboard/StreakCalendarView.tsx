@@ -178,7 +178,7 @@ export function StreakCalendarView({ stats, currentDate = new Date() }: StreakCa
           </div>
 
           <div className="relative z-10 pt-6 mt-4 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-400">
-            <span className="text-teal-400 font-semibold">{brand.ar} • {brand.en}</span>
+            <span className="text-teal-400 font-semibold">{typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : `${brand.ar} • ${brand.en}`}</span>
             <span>{tr('كل يوم خطوة نحو أهدافك الكبرى')}</span>
           </div>
         </div>

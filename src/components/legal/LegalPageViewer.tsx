@@ -60,7 +60,7 @@ export function LegalPageViewer({
       <nav className="h-16 border-b border-gray-200/80 dark:border-gray-800/80 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md sticky top-0 z-30 px-4 sm:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <BrandIcon size={32} className="rounded-xl" />
-          <span className="font-bold text-lg text-gray-900 dark:text-white">{brand.ar}</span>
+          <span className="font-bold text-lg text-gray-900 dark:text-white">{typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : brand.ar}</span>
         </Link>
 
         <div className="flex items-center gap-3">
@@ -95,7 +95,7 @@ export function LegalPageViewer({
 
       {/* Footer */}
       <footer className="py-6 border-t border-gray-200 dark:border-gray-800 text-center text-xs text-gray-500">
-        © {new Date().getFullYear()} {brand.ar} ({brand.en}). جميع الحقوق محفوظة.
+        © {new Date().getFullYear()} {typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : `${brand.ar} (${brand.en})`}. {typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'All rights reserved.' : 'جميع الحقوق محفوظة.'}
       </footer>
     </div>
   )
