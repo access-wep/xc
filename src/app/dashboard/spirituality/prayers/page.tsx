@@ -61,11 +61,11 @@ export default function PrayersPage() {
 
   const geoHint =
     geoStatus === 'denied'
-      ? 'المتصفح رفض صلاحية الموقع، اختار محافظتك من القايمة.'
+      ? tr('المتصفح رفض صلاحية الموقع، اختار محافظتك من القايمة.')
       : geoStatus === 'error'
-        ? 'معرفناش نجيب موقعك دلوقتي، اختار محافظتك من القايمة.'
+        ? tr('معرفناش نجيب موقعك دلوقتي، اختار محافظتك من القايمة.')
         : geoStatus === 'asking'
-          ? 'بندور على موقعك…'
+          ? tr('بندور على موقعك…')
           : null
 
   const setStatus = (id: PrayerId, status: PrayerStatus) => {
@@ -90,7 +90,7 @@ export default function PrayersPage() {
         const key = dateKey(date)
         const log = days[key] ?? {}
         const done = PRAYERS.filter((prayer) => log[prayer.id] === 'jamaa' || log[prayer.id] === 'ontime').length
-        return { key, label: WEEKDAYS_SHORT[date.getDay()], done }
+        return { key, label: tr(WEEKDAYS_SHORT[date.getDay()]), done }
       }),
     [days]
   )
@@ -113,7 +113,7 @@ export default function PrayersPage() {
           className="inline-flex items-center gap-1 pb-1 text-[10px] font-bold text-slate-400 transition-colors hover:text-slate-200"
         >
           <MapPin className="h-3 w-3 text-cyan-300" aria-hidden="true" />
-          مواقيت {place.label}
+          {tr('مواقيت')} {place.label}
           <ChevronDown className={`h-3 w-3 transition-transform ${picker ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </header>
@@ -148,15 +148,15 @@ export default function PrayersPage() {
             </select>
           </div>
           <p className="mt-2 text-[10px] text-slate-500">
-            {geoHint ?? (place.mode === 'auto' ? 'المواقيت محسوبة على موقعك الحالي.' : 'المواقيت محسوبة على المحافظة اللي اخترتها.')}
+            {geoHint ?? (place.mode === 'auto' ? tr('المواقيت محسوبة على موقعك الحالي.') : tr('المواقيت محسوبة على المحافظة اللي اخترتها.'))}
           </p>
         </div>
       ) : null}
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <p className="text-[12px] text-slate-300">
-          <b className={`font-black ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>{number(doneToday)}</b> من ٥
-          اتسجلوا جماعة أو في وقتها
+          <b className={`font-black ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>{number(doneToday)}</b> {tr('من ٥')}
+          {tr('اتسجلوا جماعة أو في وقتها')}
         </p>
         <div className="flex flex-none gap-1" aria-hidden="true">
           {PRAYERS.map((prayer) => {
@@ -207,7 +207,7 @@ export default function PrayersPage() {
                   <span className={`inline-flex min-w-[72px] items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold ${tag.className}`}>
                     {status === 'jamaa' || status === 'ontime' ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
                     {status === 'missed' ? <X className="h-3 w-3" aria-hidden="true" /> : null}
-                    {tag.text}
+                    {tr(tag.text)}
                   </span>
                 </button>
                 {isOpen ? (
@@ -244,7 +244,7 @@ export default function PrayersPage() {
       <section className="mt-7 border-t border-white/10 pt-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[13px] font-bold text-slate-200">{tr('آخر ٧ أيام')}</h2>
-          <span className="text-[12px] font-black text-cyan-300">{number(weekPercent)}٪</span>
+          <span className="text-[12px] font-black text-cyan-300">{number(weekPercent)}{tr('٪')}</span>
         </div>
         <div className="mt-3 grid max-w-[440px] grid-cols-7 gap-2">
           {week.map((day, index) => (
@@ -267,7 +267,7 @@ export default function PrayersPage() {
           ))}
         </div>
         <p className="mt-2 text-[11px] text-slate-500">
-          {number(weekDone)} من ٣٥ فرض · {number(fullDays)} يوم كامل
+          {number(weekDone)} {tr('من ٣٥ فرض')} · {number(fullDays)} {tr('يوم كامل')}
         </p>
       </section>
     </div>

@@ -105,7 +105,7 @@ export default function FastingPage() {
         (RAWATIB.every((item) => log[item.id]) ? 1 : 0) + (log.qiyam ? 1 : 0) + (log.witr ? 1 : 0)
       return {
         key,
-        label: WEEKDAYS_SHORT[date.getDay()],
+        label: tr(WEEKDAYS_SHORT[date.getDay()]),
         mark: state.fasts[key],
         sunan: groups,
         isToday: key === today,
