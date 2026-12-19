@@ -26,8 +26,13 @@ import {
 import type { Profile } from '@/types/database'
 import {
   ADMIN_PERMISSION_GROUPS,
+  ADMIN_PERMISSIONS,
   ADMIN_PERMISSION_KEYS,
+  ADMIN_LEVEL_LABELS,
+  levelOf,
+  summarizeLevels,
   type AdminPermissionDef,
+  type AdminLevel,
 } from '@/lib/adminPermissions'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 
@@ -127,7 +132,7 @@ export default function AdminUsersPage() {
   const [currentRole, setCurrentRole] = useState<string | null>(null)
 
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null)
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
+  const [selectedLevels, setSelectedLevels] = useState<Record<string, AdminLevel>>({})
   const [isLoadingPermissions, setIsLoadingPermissions] = useState(false)
   const [isSavingPermissions, setIsSavingPermissions] = useState(false)
 
@@ -210,16 +215,25 @@ export default function AdminUsersPage() {
 
   const loadPermissions = async (userId: string) => {
     setIsLoadingPermissions(true)
-    setSelectedPermissions([])
+    setSelectedLevels({})
     try {
       const { data, error } = await supabase
         .from('admin_permissions')
-        .select('permissions')
+        .select('permissions, levels')
         .eq('user_id', userId)
         .maybeSingle()
       if (error) throw error
+      const stored = (data?.levels ?? {}) as Record<string, string>
       const list = Array.isArray(data?.permissions) ? (data?.permissions as string[]) : []
-      setSelectedPermissions(list)
+      const next: Record<string, AdminLevel> = {}
+      for (const permission of ADMIN_PERMISSIONS) {
+        next[permission.key] = stored[permission.key]
+          ? levelOf(stored, permission.key)
+          : list.includes(permission.key)
+            ? 'full'
+            : 'none'
+      }
+      setSelectedLevels(next)
     } catch (err) {
       console.error('Failed to load admin permissions:', err)
     } finally {
@@ -235,14 +249,12 @@ export default function AdminUsersPage() {
     if (isAdminRole(user.role) && user.role !== 'super_admin') {
       loadPermissions(user.id)
     } else {
-      setSelectedPermissions([])
+      setSelectedLevels({})
     }
   }
 
-  const togglePermission = (key: string) => {
-    setSelectedPermissions((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    )
+  const setPermissionLevel = (key: string, level: AdminLevel) => {
+    setSelectedLevels((prev) => ({ ...prev, [key]: level }))
   }
 
   const handleSavePermissions = async () => {
@@ -257,7 +269,8 @@ export default function AdminUsersPage() {
       const { error } = await supabase.from('admin_permissions').upsert(
         {
           user_id: selectedUser.id,
-          permissions: selectedPermissions,
+          levels: selectedLevels,
+          permissions: ADMIN_PERMISSIONS.filter((p) => levelOf(selectedLevels, p.key) !== 'none').map((p) => p.key),
           updated_at: new Date().toISOString(),
           updated_by: currentUserId,
         },
@@ -308,9 +321,9 @@ export default function AdminUsersPage() {
 
       if (nextRole === 'user') {
         await supabase.from('admin_permissions').delete().eq('user_id', targetUser.id)
-        setSelectedPermissions([])
+        setSelectedLevels({})
       } else {
-        setSelectedPermissions([])
+        setSelectedLevels({})
       }
 
       setActionSuccessMessage(
@@ -826,17 +839,47 @@ export default function AdminUsersPage() {
                     {ADMIN_PERMISSION_GROUPS.map((group) => (
                       <div key={group.group}>
                         <p className="text-[10px] font-bold text-gray-400 mt-2 mb-1">{group.group}</p>
-                        {group.items.map((permission) => (
-                          <PermissionSwitch
-                            key={permission.key}
-                            permission={permission}
-                            checked={selectedPermissions.includes(permission.key)}
-                            locked={permission.superOnly || !isSuperAdmin}
-                            onToggle={() => togglePermission(permission.key)}
-                          />
-                        ))}
+                        {group.items.map((permission) => {
+                          const locked = permission.superOnly || !isSuperAdmin
+                          const current = levelOf(selectedLevels, permission.key)
+                          return (
+                            <div
+                              key={permission.key}
+                              className="py-2.5 border-b border-gray-100 dark:border-gray-800 last:border-0"
+                            >
+                              <p className={`text-[11.5px] font-bold ${locked ? 'text-gray-400' : 'text-gray-900 dark:text-white'}`}>
+                                {permission.title}
+                              </p>
+                              <p className="text-[10px] text-gray-500 mt-0.5">{permission.desc}</p>
+                              <div className="flex items-center gap-1 mt-1.5 p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
+                                {(['none', 'read', 'full'] as AdminLevel[]).map((level) => (
+                                  <button
+                                    key={level}
+                                    type="button"
+                                    disabled={locked}
+                                    onClick={() => setPermissionLevel(permission.key, level)}
+                                    className={`flex-1 text-[10.5px] font-bold py-1.5 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                                      current === level
+                                        ? level === 'full'
+                                          ? 'bg-emerald-500 text-white shadow-sm'
+                                          : level === 'read'
+                                            ? 'bg-amber-500 text-gray-950 shadow-sm'
+                                            : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 shadow-sm'
+                                        : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                    }`}
+                                  >
+                                    {ADMIN_LEVEL_LABELS[level]}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
                     ))}
+                    <p className="text-[10.5px] text-gray-500 leading-relaxed mt-3 p-2 rounded-lg bg-gray-50 dark:bg-gray-900">
+                      {summarizeLevels(selectedLevels)}
+                    </p>
                   </div>
                 )}
 
