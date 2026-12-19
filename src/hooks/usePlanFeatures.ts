@@ -15,6 +15,21 @@ export interface PlanFeatureLimits {
   priority_support: boolean
 }
 
+export type PlanTier = 'none' | 'basic' | 'pro'
+
+// Basic (30) keeps the daily schedule and the monthly habits; everything else
+// (spirituality, templates, analytics, streaks) is Pro (50).
+const DEFAULT_BASIC_LIMITS: PlanFeatureLimits = {
+  max_schedules: 999,
+  max_tasks_per_day: 999,
+  habits_enabled: true,
+  analytics_enabled: false,
+  streaks_enabled: false,
+  templates_enabled: false,
+  export_pdf_enabled: false,
+  priority_support: false,
+}
+
 const DEFAULT_FREE_LIMITS: PlanFeatureLimits = {
   max_schedules: 1,
   max_tasks_per_day: 10,
@@ -42,10 +57,13 @@ export function usePlanFeatures() {
   const supabase = createClient()
 
   const [hasActiveSub, setHasActiveSub] = useState<boolean>(false)
+  const [tier, setTier] = useState<PlanTier>('none')
   const [featureConfig, setFeatureConfig] = useState<{
+    basic: PlanFeatureLimits
     free: PlanFeatureLimits
     pro: PlanFeatureLimits
   }>({
+    basic: DEFAULT_BASIC_LIMITS,
     free: DEFAULT_FREE_LIMITS,
     pro: DEFAULT_PRO_LIMITS,
   })
@@ -66,24 +84,35 @@ export function usePlanFeatures() {
         if (configData?.value && isMounted) {
           const val = configData.value as any
           setFeatureConfig({
+            basic: { ...DEFAULT_BASIC_LIMITS, ...(val.basic || {}) },
             free: { ...DEFAULT_FREE_LIMITS, ...(val.free || {}) },
             pro: { ...DEFAULT_PRO_LIMITS, ...(val.pro || {}) },
           })
         }
 
-        // 2. Fetch user's active subscription if logged in
+        // 2. Fetch the user's active subscription with the tier of its plan, so
+        //    Basic and Pro are told apart instead of "any subscription = Pro".
         if (user) {
           const { data: subData } = await supabase
             .from('subscriptions')
-            .select('id, status, end_date')
+            .select('id, status, end_date, plan:subscription_plans(tier)')
             .eq('user_id', user.id)
             .eq('status', 'active')
             .gt('end_date', new Date().toISOString())
+            .order('end_date', { ascending: false })
             .limit(1)
 
+          const active = subData && subData.length > 0
+          const planTier = active
+            ? (((subData[0] as any).plan?.tier as PlanTier | undefined) ?? 'basic')
+            : 'none'
+
           if (isMounted) {
-            setHasActiveSub(!!(subData && subData.length > 0))
+            setHasActiveSub(!!active)
+            setTier(planTier)
           }
+        } else if (isMounted) {
+          setTier('none')
         }
       } catch (err) {
         console.error('Failed to load plan features:', err)
@@ -99,13 +128,19 @@ export function usePlanFeatures() {
     }
   }, [user])
 
-  // If user is Admin or has active subscription, grant Pro features
-  const isPro = isAdmin || hasActiveSub
-  const currentLimits = isPro ? featureConfig.pro : featureConfig.free
+  // Admins keep everything; otherwise the plan's tier decides, not the mere
+  // existence of a subscription.
+  const isPro = isAdmin || tier === 'pro'
+  const currentLimits = isPro
+    ? featureConfig.pro
+    : tier === 'basic'
+      ? featureConfig.basic
+      : featureConfig.free
 
   return {
     isPro,
     hasActiveSub,
+    tier,
     isAdmin,
     isLoading,
     limits: currentLimits,
