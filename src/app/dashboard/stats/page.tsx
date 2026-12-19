@@ -16,6 +16,7 @@ import { useTr } from '@/contexts/LanguageContext'
 export default function StatisticsPage() {
   const tr = useTr()
   const brand = useSiteBrand()
+  const brandName = (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? brand.en : brand.ar
   const { user } = useAuth()
   const { canAccessAnalytics, canAccessStreaks, isLoading: isPlanLoading } = usePlanFeatures()
   const supabase = createClient()
@@ -140,7 +141,7 @@ export default function StatisticsPage() {
         !canAccessAnalytics ? (
           <PaywallLockedCard
             title={tr('تحليلات الأداء والإحصائيات المتقدمة')}
-            description={tr('الرسوم البيانية وتوزيع المهام على مدار الأسبوع ومعدلات الإنجاز وأوقات التركيز الذكية متاحة لمشتركي {brand} برو.').replace('{brand}', brand.en)}
+            description={tr('الرسوم البيانية وتوزيع المهام على مدار الأسبوع ومعدلات الإنجاز وأوقات التركيز الذكية متاحة لمشتركي {brand} برو.').replace('{brand}', brandName)}
             features={[
               tr('مخطط الإنجاز الأسبوعي وتحليل ساعات الذروة'),
               tr('توزيع المهام حسب التصنيفات والأولويات'),
@@ -155,7 +156,7 @@ export default function StatisticsPage() {
         !canAccessStreaks ? (
           <PaywallLockedCard
             title={tr('سلسلة الالتزام وعداد الاستمرارية (Streaks)')}
-            description={tr('تتبع أيام إنجازك المتتالية وشعلة الالتزام والتحفيز الذاتي للحفاظ على عاداتك اليومية متاح لمشتركي {brand} برو.').replace('{brand}', brand.en)}
+            description={tr('تتبع أيام إنجازك المتتالية وشعلة الالتزام والتحفيز الذاتي للحفاظ على عاداتك اليومية متاح لمشتركي {brand} برو.').replace('{brand}', brandName)}
             features={[
               tr('عداد الأيام المتتالية وسلسلة الإنجاز (Streaks)'),
               tr('تقويم الالتزام الشهري والسنوي التفاعلي'),

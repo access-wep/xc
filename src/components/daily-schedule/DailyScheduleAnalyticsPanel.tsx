@@ -38,6 +38,7 @@ export function DailyScheduleAnalyticsPanel({
 }: DailyScheduleAnalyticsPanelProps) {
   const tr = useTr()
   const brand = useSiteBrand()
+  const brandName = (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? brand.en : brand.ar
   const radius = 38
   const circ = 2 * Math.PI * radius
   const strokeDashoffset = circ - (todayRate / 100) * circ
@@ -192,7 +193,7 @@ export function DailyScheduleAnalyticsPanel({
 {tr('«خطواتك المنظمة اليوم تمهد لك طريق النجاح المستقبلي»')}
 </p>
           <span className="text-[9px] text-gray-500 block font-mono">
-            {tr('منصة {brand} v2.0').replace('{brand}', brand.en)}
+            {tr('منصة {brand} v2.0').replace('{brand}', brandName)}
           </span>
         </div>
       </div>

@@ -16,6 +16,7 @@ export default function HabitsPage() {
   const tr = useTr()
   const { fmtMonthYear } = useDateFormat()
   const brand = useSiteBrand()
+  const brandName = (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? brand.en : brand.ar
   const { user } = useAuth()
   const { canAccessHabits, isLoading: isPlanLoading } = usePlanFeatures()
   const supabase = createClient()
@@ -177,7 +178,7 @@ export default function HabitsPage() {
 
         <PaywallLockedCard
           title={tr('متابعة العادات الشهرية (31 يوماً)')}
-          description={tr('نظام بناء وتتبع العادات اليومية مع مؤشرات الاستمرارية والألوان التمييزية متاح حصرياً لمشتركي {brand} برو.').replace('{brand}', brand.en)}
+          description={tr('نظام بناء وتتبع العادات اليومية مع مؤشرات الاستمرارية والألوان التمييزية متاح حصرياً لمشتركي {brand} برو.').replace('{brand}', brandName)}
           features={[
             tr('شبكة تتبع العادات الكاملة (31 يوماً في الشهر)'),
             tr('إحصائيات الإنجاز الشهري ومعدل الالتزام لكل عادة'),

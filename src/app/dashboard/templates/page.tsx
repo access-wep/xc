@@ -14,6 +14,7 @@ import { useTr } from '@/contexts/LanguageContext'
 export default function TemplatesPage() {
   const tr = useTr()
   const brand = useSiteBrand()
+  const brandName = (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? brand.en : brand.ar
   const { user } = useAuth()
   const { canAccessTemplates, isLoading: isPlanLoading } = usePlanFeatures()
   const router = useRouter()
@@ -166,7 +167,7 @@ export default function TemplatesPage() {
 
         <PaywallLockedCard
           title={tr('معرض القوالب الإنتاجية الجاهزة')}
-          description={tr('مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي {brand} برو.').replace('{brand}', brand.en)}
+          description={tr('مكتبة القوالب المصممة خصيصاً للعمل والدراسة ونمط الحياة المتوازن بنقرة زر واحدة متاحة لمشتركي {brand} برو.').replace('{brand}', brandName)}
           features={[
             tr('قالب العمل والإنتاجية العالية'),
             tr('قالب الدراسة والتحصيل والامتحانات'),
