@@ -225,7 +225,7 @@ export default function FekrtoMasterLanding() {
             <BrandIcon size={40} className="rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.4)] group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
               <span className="text-xl sm:text-2xl font-black tracking-wider bg-gradient-to-r from-white via-emerald-200 to-emerald-400 bg-clip-text text-transparent">
-                {brand.ar}
+                {typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : brand.ar}
               </span>
               <span className="text-[9px] font-mono tracking-widest text-emerald-400/80 -mt-1 uppercase">
                 {brand.en}
@@ -810,7 +810,7 @@ export default function FekrtoMasterLanding() {
               {/* Mobile Screen Mockup Content */}
               <div className="flex-1 rounded-[32px] bg-[#020617] p-4 flex flex-col justify-between border border-emerald-500/30">
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                  <span className="text-xs font-black text-emerald-400">{brand.ar}</span>
+                  <span className="text-xs font-black text-emerald-400">{typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : brand.ar}</span>
                   <span className="text-[10px] text-gray-400 font-mono">10:42 PM</span>
                 </div>
 

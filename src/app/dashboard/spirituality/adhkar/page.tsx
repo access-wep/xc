@@ -7,11 +7,19 @@ import { dateKey, useStoredState } from '@/lib/spiritualityStore'
 import { chapters, sections, type Chapter, type Dhikr } from './adhkar-data'
 import MyAdhkar from './my-adhkar'
 import './adhkar.css'
+import { useTr } from '@/contexts/LanguageContext'
 
 type Counts = Record<string, Record<string, number>>
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const number = (n: number) => digits.format(n)
-const ratio = (n: number, total: number) => `${number(n)} من ${number(total)}`
+const ratio = (n: number, total: number) => `${number(n)} ${typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'of' : 'من'} ${number(total)}`
 const groupIcons = [Sun, Moon, Grid2X2]
 const searchKey = (s: string) => s.normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').trim().toLowerCase()
 const target = (item: Dhikr) => item.repeat ?? 1
@@ -26,6 +34,7 @@ function Meter({ value, total, title, wide = false }: { value: number; total: nu
 }
 
 export default function AdhkarPage() {
+  const tr = useTr()
   const [counts, setCounts, ready] = useStoredState<Counts>('adhkar', {})
   const [day, setDay] = useState('')
   const [query, setQuery] = useState('')
@@ -109,7 +118,7 @@ export default function AdhkarPage() {
     else closeChapter()
   }
   function resetChapter() {
-    if (!chapter || !ready || !window.confirm(`تصفّر تقدّم اليوم في ${chapter.title}؟`)) return
+    if (!chapter || !ready || !window.confirm(`${tr('تصفّر تقدّم اليوم في')} ${chapter.title}?`)) return
     const key = bucket(chapter.id, dateKey())
     setCounts(prev => { const copy = {...prev}; delete copy[key]; return copy })
     setSelection({chapterId: chapter.id, itemId: chapter.items[0].id, inline: selection?.inline ?? false})
@@ -118,9 +127,9 @@ export default function AdhkarPage() {
   const art = <svg className="ak-art" width="136" height="124" viewBox="0 0 136 124" fill="none" aria-hidden="true"><circle cx="67" cy="61" r="50" stroke="#356282" strokeDasharray="2 5"/><circle cx="67" cy="61" r="36" stroke="#386897"/><circle cx="67" cy="61" r="25" stroke="#345779"/><path d="M67 19v84M25 61h84" stroke="#5b95bf" opacity=".4"/><path d="m67 39 8 14 14 8-14 8-8 14-8-14-14-8 14-8Z" fill="#163b67" stroke="#85dcff"/><circle cx="67" cy="61" r="4" fill="#a5f3fc"/><path d="M17 20v-7h7m87 0h7v7m0 82v7h-7m-87 0h-7v-7" stroke="#5ba7de"/><circle cx="99" cy="81" r="2" fill="#67e8f9"/><circle cx="35" cy="41" r="2" fill="#67e8f9"/></svg>
 
   if (!chapter || !item || !selection) return <div id="fekrto-adhkar" dir="rtl">
-    <div className="ak-top"><Link href="/dashboard/spirituality" className="ak-back"><ArrowRight size={17} />الروحانيات</Link></div>
-    <header className="ak-hero">{art}<div><span>دليل الأذكار</span>{heading('الأذكار')}<p>ابحث عن أذكارك وتابع تقدّمك</p></div></header>
-    <label className="ak-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="ابحث عن ذكر أو دعاء" placeholder="ابحث عن ذكر أو دعاء" /></label>
+    <div className="ak-top"><Link href="/dashboard/spirituality" className="ak-back"><ArrowRight size={17} />{tr('الروحانيات')}</Link></div>
+    <header className="ak-hero">{art}<div><span>{tr('دليل الأذكار')}</span>{heading(tr('الأذكار'))}<p>{tr('ابحث عن أذكارك وتابع تقدّمك')}</p></div></header>
+    <label className="ak-search"><Search size={18} aria-hidden="true" /><input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label={tr('ابحث عن ذكر أو دعاء')} placeholder={tr('ابحث عن ذكر أو دعاء')} /></label>
     {sections.map((section, i) => {
       const Icon = groupIcons[i]
       const entries = chapters.filter(entry => entry.section === section.id && (!matched || matched.has(entry.id)))
@@ -128,43 +137,43 @@ export default function AdhkarPage() {
       const show = !!matched || expanded.includes(section.id)
       return <section className="ak-section" key={section.id} aria-labelledby={`ak-${section.id}`}>
         <header className="ak-sectionhead"><h2 id={`ak-${section.id}`}><span><Icon size={16}/></span>{section.name}</h2>
-          {entries.length > 2 && !matched && <button type="button" className="ak-textbutton" aria-expanded={show} aria-controls={`ak-items-${section.id}`} onClick={() => setExpanded(old => show ? old.filter(id => id !== section.id) : [...old, section.id])}>{show ? 'عرض أقل' : 'عرض الكل'}{show ? <ChevronUp size={14} /> : <ChevronLeft size={14}/>}</button>}</header>
+          {entries.length > 2 && !matched && <button type="button" className="ak-textbutton" aria-expanded={show} aria-controls={`ak-items-${section.id}`} onClick={() => setExpanded(old => show ? old.filter(id => id !== section.id) : [...old, section.id])}>{show ? tr('عرض أقل') : tr('عرض الكل')}{show ? <ChevronUp size={14} /> : <ChevronLeft size={14}/>}</button>}</header>
         <div id={`ak-items-${section.id}`}>{(show ? entries : entries.slice(0, 2)).map(entry => {
           const done = doneCount(entry)
           const showMeter = i === 0 || done > 0
           return <button type="button" className="ak-row" key={entry.id} id={`ak-category-${entry.id}`} onClick={() => openChapter(entry)}>
             <span className="ak-rowtop"><strong>{entry.title}</strong>{showMeter ? <span className="ak-pill" data-muted={!done}>{ratio(done, entry.items.length)}</span> : <ChevronLeft size={16} aria-hidden="true"/>}</span>
-            {showMeter && <Meter value={done} total={entry.items.length} title={`تقدّم ${entry.title}`} />}
+            {showMeter && <Meter value={done} total={entry.items.length} title={`${tr('تقدّم')} ${entry.title}`} />}
           </button>
         })}</div>
       </section>
     })}
-    {matched?.size === 0 && <p className="ak-empty" role="status">مفيش أذكار مطابقة للبحث.</p>}
+    {matched?.size === 0 && <p className="ak-empty" role="status">{tr('مفيش أذكار مطابقة للبحث.')}</p>}
     <MyAdhkar />
   </div>
 
   const inline = selection.inline
   const textBlock = <article className="ak-reading" data-inline={inline} data-finished={finished} ref={openItem} tabIndex={-1}>
-    <header className="ak-readinghead"><span>{inline ? 'الذكر المفتوح' : `الذكر ${ratio(idx + 1, chapter.items.length)}`}</span><span className="ak-state">{finished ? <Check size={14} /> : <i />} {finished ? 'تم الذكر' : 'قيد القراءة'}</span></header>
+    <header className="ak-readinghead"><span>{inline ? tr('الذكر المفتوح') : `${tr('الذكر')} ${ratio(idx + 1, chapter.items.length)}`}</span><span className="ak-state">{finished ? <Check size={14} /> : <i />} {finished ? tr('تم الذكر') : tr('قيد القراءة')}</span></header>
     <div className="ak-phrase" data-long={item.text.length > 55}><p>{item.text}</p></div>
     {item.note && <p className="ak-note">{item.note}</p>}
-    {item.repeat !== undefined ? <div className="ak-count"><div><span>التكرارات</span><span aria-live="polite" aria-atomic="true"><b>{number(current)}</b> من {number(item.repeat)}</span></div><Meter value={current} total={item.repeat} title="تكرارات الذكر" wide /></div> : null}
+    {item.repeat !== undefined ? <div className="ak-count"><div><span>{tr('التكرارات')}</span><span aria-live="polite" aria-atomic="true"><b>{number(current)}</b> {tr('من')} {number(item.repeat)}</span></div><Meter value={current} total={item.repeat} title={tr('تكرارات الذكر')} wide /></div> : null}
     <div className="ak-action">
-      {finished ? <div className="ak-done" role="status"><Check size={20}/>{item.repeat === undefined ? 'تم الذكر' : 'تمّ العدّ'}</div> : <button type="button" className="ak-press" onClick={count} disabled={!ready}>{item.repeat === undefined ? <Check size={20}/> : <Plus size={22}/>} {item.repeat === undefined ? 'تم الذكر' : 'احسب مرّة'}</button>}
-      <div className="ak-guide"><span>{finished ? (next ? 'تقدر تكمّل للذكر اللي بعده' : 'ده آخر ذكر في المجموعة') : item.repeat === undefined ? 'اضغط لما تخلص قراءة الذكر' : 'اضغط بعد كل مرة تقول فيها الذكر'}</span>{current > 0 && <button type="button" className="ak-undo" onClick={undoOne} aria-label={item.repeat === undefined ? 'إلغاء تم الذكر' : 'تراجع عن آخر عدّة'} title="تراجع"><RotateCcw size={15}/></button>}</div>
+      {finished ? <div className="ak-done" role="status"><Check size={20}/>{item.repeat === undefined ? tr('تم الذكر') : tr('تمّ العدّ')}</div> : <button type="button" className="ak-press" onClick={count} disabled={!ready}>{item.repeat === undefined ? <Check size={20}/> : <Plus size={22}/>} {item.repeat === undefined ? tr('تم الذكر') : tr('احسب مرّة')}</button>}
+      <div className="ak-guide"><span>{finished ? (next ? tr('تقدر تكمّل للذكر اللي بعده') : tr('ده آخر ذكر في المجموعة')) : item.repeat === undefined ? tr('اضغط لما تخلص قراءة الذكر') : tr('اضغط بعد كل مرة تقول فيها الذكر')}</span>{current > 0 && <button type="button" className="ak-undo" onClick={undoOne} aria-label={item.repeat === undefined ? tr('إلغاء تم الذكر') : tr('تراجع عن آخر عدّة')} title={tr('تراجع')}><RotateCcw size={15}/></button>}</div>
     </div>
   </article>
   const done = doneCount(chapter)
   return <div id="fekrto-adhkar" className="ak-withdock" dir="rtl">
-    <div className="ak-top"><button className="ak-back" onClick={closeChapter} type="button"><ArrowRight size={17}/>{chapter.title}</button><button type="button" onClick={() => setSelection({...selection, inline: !inline})} className="ak-tag" aria-label={inline ? 'افتح عرض القراءة' : 'افتح قائمة الأذكار'}><i />{inline ? 'قراءة' : 'القائمة'}</button></div>
-    <header className={`ak-readhero ${inline ? 'ak-inlinehero' : ''}`}><span>{inline ? 'مجموعة الأذكار' : chapter.title}</span>{heading(chapter.id === 'after-prayer' && item.source === 69 ? 'التسبيح بعد الصلاة' : chapter.title)}</header>
-    <section className="ak-overall"><div><span>تقدّم المجموعة</span><strong aria-live="polite">{ratio(done, chapter.items.length)} أذكار</strong></div><Meter value={done} total={chapter.items.length} title="تقدّم المجموعة" /></section>
-    {inline ? <div className="ak-readlist"><div className="ak-readlisttitle">الأذكار في المجموعة <span>{number(chapter.items.length)} أذكار</span></div>{chapter.items.map((entry, j) => {
+    <div className="ak-top"><button className="ak-back" onClick={closeChapter} type="button"><ArrowRight size={17}/>{chapter.title}</button><button type="button" onClick={() => setSelection({...selection, inline: !inline})} className="ak-tag" aria-label={inline ? tr('افتح عرض القراءة') : tr('افتح قائمة الأذكار')}><i />{inline ? tr('قراءة') : tr('القائمة')}</button></div>
+    <header className={`ak-readhero ${inline ? 'ak-inlinehero' : ''}`}><span>{inline ? tr('مجموعة الأذكار') : chapter.title}</span>{heading(chapter.id === 'after-prayer' && item.source === 69 ? 'التسبيح بعد الصلاة' : chapter.title)}</header>
+    <section className="ak-overall"><div><span>{tr('تقدّم المجموعة')}</span><strong aria-live="polite">{ratio(done, chapter.items.length)} {tr('أذكار')}</strong></div><Meter value={done} total={chapter.items.length} title={tr('تقدّم المجموعة')} /></section>
+    {inline ? <div className="ak-readlist"><div className="ak-readlisttitle">{tr('الأذكار في المجموعة ')}<span>{number(chapter.items.length)} أذكار</span></div>{chapter.items.map((entry, j) => {
       if (entry.id === item.id) return <div key={entry.id}>{textBlock}</div>
       const n = amount(chapter, entry), complete = n >= target(entry)
-      return <button type="button" className="ak-readrow" key={entry.id} onClick={() => setSelection({...selection, itemId: entry.id})}><span className="ak-index" data-done={complete}>{complete ? <Check size={18}/> : number(j + 1)}</span><span className="ak-readrowtext"><strong>{entry.text}</strong><small>{complete ? 'تم الذكر' : n > 0 ? 'قيد القراءة' : 'لسه ما بدأش'}</small></span>{entry.repeat !== undefined && <span className="ak-rowcount">{ratio(n, entry.repeat)}</span>}<ChevronLeft size={15} /></button>
+      return <button type="button" className="ak-readrow" key={entry.id} onClick={() => setSelection({...selection, itemId: entry.id})}><span className="ak-index" data-done={complete}>{complete ? <Check size={18}/> : number(j + 1)}</span><span className="ak-readrowtext"><strong>{entry.text}</strong><small>{complete ? tr('تم الذكر') : n > 0 ? tr('قيد القراءة') : tr('لسه ما بدأش')}</small></span>{entry.repeat !== undefined && <span className="ak-rowcount">{ratio(n, entry.repeat)}</span>}<ChevronLeft size={15} /></button>
     })}</div> : textBlock}
-    <div className="ak-sourcebar"><a className="ak-source" href={sourceUrl(item.source)} target="_blank" rel="noreferrer"><Info size={14} />المصدر: حصن المسلم، {number(item.source)}</a><button type="button" className="ak-reset" onClick={resetChapter} disabled={!ready}><RotateCcw size={14} />صفّر تقدّم اليوم</button></div>
-    <footer className="ak-dock"><div><span>{inline && !finished ? 'قيد القراءة' : next ? 'الذكر التالي' : 'نهاية المجموعة'}</span><strong>{inline && !finished ? item.text : next?.text ?? chapter.title}</strong></div><button type="button" className="ak-next" data-ready={finished} disabled={!finished && !inline} onClick={() => { if (inline && !finished) { openItem.current?.scrollIntoView({block: 'center'}); openItem.current?.focus({preventScroll:true}) } else advance() }}>{inline && !finished ? <>اذهب للذكر <ChevronUp size={16}/></> : <>{next ? 'التالي' : 'رجوع للقائمة'} <ChevronLeft size={17}/></>}</button></footer>
+    <div className="ak-sourcebar"><a className="ak-source" href={sourceUrl(item.source)} target="_blank" rel="noreferrer"><Info size={14} />{tr('المصدر')}: حصن المسلم، {number(item.source)}</a><button type="button" className="ak-reset" onClick={resetChapter} disabled={!ready}><RotateCcw size={14} />{tr('صفّر تقدّم اليوم')}</button></div>
+    <footer className="ak-dock"><div><span>{inline && !finished ? 'قيد القراءة' : next ? 'الذكر التالي' : 'نهاية المجموعة'}</span><strong>{inline && !finished ? item.text : next?.text ?? chapter.title}</strong></div><button type="button" className="ak-next" data-ready={finished} disabled={!finished && !inline} onClick={() => { if (inline && !finished) { openItem.current?.scrollIntoView({block: 'center'}); openItem.current?.focus({preventScroll:true}) } else advance() }}>{inline && !finished ? <>{tr('اذهب للذكر ')}<ChevronUp size={16}/></> : <>{next ? 'التالي' : 'رجوع للقائمة'} <ChevronLeft size={17}/></>}</button></footer>
   </div>
 }

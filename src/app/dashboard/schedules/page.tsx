@@ -22,8 +22,10 @@ import {
   Lock,
 } from 'lucide-react'
 import type { Schedule, ScheduleType } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 function SchedulesContent() {
+  const tr = useTr()
   const brand = useSiteBrand()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -223,7 +225,7 @@ function SchedulesContent() {
         .from('schedules')
         .insert({
           user_id: user.id,
-          name: `${schedule.name} (نسخة)`,
+          name: `${schedule.name} ${tr('(نسخة)')}`,
           description: schedule.description,
           type: schedule.type,
           start_date: schedule.start_date,
@@ -315,11 +317,11 @@ function SchedulesContent() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <CalendarDays className="w-6 h-6 text-indigo-600" />
-            <span>نظام إدارة الجداول</span>
+            <span>{tr('نظام إدارة الجداول')}</span>
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            أنشئ ونظّم جداولك اليومية والأسبوعية والشهرية بحرية كاملة
-          </p>
+{tr('أنشئ ونظّم جداولك اليومية والأسبوعية والشهرية بحرية كاملة')}
+</p>
         </div>
 
         <Button
@@ -328,7 +330,7 @@ function SchedulesContent() {
           className="gap-2 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>إنشاء جدول جديد</span>
+          <span>{tr('إنشاء جدول جديد')}</span>
         </Button>
       </div>
 
@@ -338,14 +340,14 @@ function SchedulesContent() {
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />
             <span className="text-gray-700 dark:text-gray-300">
-              أنت تستخدم الباقة المجانية: قمت بإنشاء <strong>{schedules.length}</strong> من أصل <strong>{maxSchedules}</strong> جدول مسموح به.
+              {tr('أنت تستخدم الباقة المجانية: قمت بإنشاء')} <strong>{schedules.length}</strong> {tr('من أصل')} <strong>{maxSchedules}</strong> {tr('جدول مسموح به.')}
             </span>
           </div>
           <Link
             href="/dashboard/subscription"
             className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
           >
-            <span>ترقية إلى برو لجداول غير محدودة</span>
+            <span>{tr('ترقية إلى برو لجداول غير محدودة')}</span>
             <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
           </Link>
         </div>
@@ -353,24 +355,24 @@ function SchedulesContent() {
 
       {/* Schedules Grid */}
       {isLoading ? (
-        <div className="text-center py-20 text-gray-500">جاري تحميل الجداول...</div>
+        <div className="text-center py-20 text-gray-500">{tr('جاري تحميل الجداول...')}</div>
       ) : schedules.length === 0 ? (
         <Card className="text-center py-16 px-4">
           <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
             <CalendarDays className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-            لم تقم بإنشاء أي جدول حتى الآن
-          </h3>
+{tr('لم تقم بإنشاء أي جدول حتى الآن')}
+</h3>
           <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto mb-6">
-            الجداول تساعدك في رسم خارطة زمنية دقيقة لمهامك وتوزيعها على الأيام بمرونة وسهولة.
-          </p>
+{tr('الجداول تساعدك في رسم خارطة زمنية دقيقة لمهامك وتوزيعها على الأيام بمرونة وسهولة.')}
+</p>
           <Button
             onClick={handleOpenCreateModal}
             variant="primary"
           >
-            إنشاء أول جدول الآن
-          </Button>
+{tr('إنشاء أول جدول الآن')}
+</Button>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -384,35 +386,35 @@ function SchedulesContent() {
                 <div className="flex items-center justify-between mb-3">
                   <Badge variant="info">
                     {schedule.type === 'daily'
-                      ? 'جدول يومي'
+                      ? tr('جدول يومي')
                       : schedule.type === 'weekly'
-                      ? 'جدول أسبوعي'
+                      ? tr('جدول أسبوعي')
                       : schedule.type === 'monthly'
-                      ? 'جدول شهري'
+                      ? tr('جدول شهري')
                       : schedule.type === 'yearly'
-                      ? 'جدول سنوي'
-                      : 'فترة مخصصة'}
+                      ? tr('جدول سنوي')
+                      : tr('فترة مخصصة')}
                   </Badge>
 
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleDuplicate(schedule)}
                       className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-                      title="نسخ الجدول"
+                      title={tr('نسخ الجدول')}
                     >
                       <Copy className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => openEdit(schedule)}
                       className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-                      title="تعديل"
+                      title={tr('تعديل')}
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setIsDeleting(schedule)}
                       className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-                      title="حذف"
+                      title={tr('حذف')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -431,11 +433,11 @@ function SchedulesContent() {
                 <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1.5 pt-2 border-t border-gray-100 dark:border-gray-800">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-gray-400" />
-                    <span>البداية: {schedule.start_date}</span>
+                    <span>{tr('البداية:')} {schedule.start_date}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-3.5 h-3.5 text-gray-400" />
-                    <span>النهاية: {schedule.end_date}</span>
+                    <span>{tr('النهاية:')} {schedule.end_date}</span>
                   </div>
                 </div>
               </div>
@@ -445,7 +447,7 @@ function SchedulesContent() {
                   href={`/dashboard/schedules/${schedule.id}`}
                   className="flex items-center justify-between w-full py-2 px-3 rounded-xl bg-gray-50 dark:bg-gray-800 text-xs font-semibold text-gray-800 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all cursor-pointer"
                 >
-                  <span>عرض تفاصيل المهام والأيام</span>
+                  <span>{tr('عرض تفاصيل المهام والأيام')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -461,34 +463,34 @@ function SchedulesContent() {
           setIsCreateModalOpen(false)
           resetForm()
         }}
-        title={isEditing ? 'تعديل الجدول' : 'إنشاء جدول جديد'}
-        description="حدد تفاصيل الجدول والفترة الزمنية لتوليد الأيام تلقائيًا"
+        title={isEditing ? tr('تعديل الجدول') : tr('إنشاء جدول جديد')}
+        description={tr('حدد تفاصيل الجدول والفترة الزمنية لتوليد الأيام تلقائيًا')}
       >
         <form onSubmit={handleSaveSchedule} className="space-y-4">
           <Input
-            label="اسم الجدول *"
+            label={tr('اسم الجدول *')}
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="مثال: جدول دراسة شهر نوفمبر، روتين العمل اليومي..."
+            placeholder={tr('مثال: جدول دراسة شهر نوفمبر، روتين العمل اليومي...')}
           />
 
           <Select
-            label="نوع الجدول *"
+            label={tr('نوع الجدول *')}
             value={type}
             onChange={(e) => setType(e.target.value as ScheduleType)}
             options={[
-              { value: 'daily', label: 'جدول يومي (يوم واحد)' },
-              { value: 'weekly', label: 'جدول أسبوعي (7 أيام)' },
-              { value: 'monthly', label: 'جدول شهري (30 يومًا)' },
-              { value: 'yearly', label: 'جدول سنوي (سنة كاملة)' },
-              { value: 'custom', label: 'فترة مخصصة (تحديد البداية والنهاية)' },
+              { value: 'daily', label: tr('جدول يومي (يوم واحد)') },
+              { value: 'weekly', label: tr('جدول أسبوعي (7 أيام)') },
+              { value: 'monthly', label: tr('جدول شهري (30 يومًا)') },
+              { value: 'yearly', label: tr('جدول سنوي (سنة كاملة)') },
+              { value: 'custom', label: tr('فترة مخصصة (تحديد البداية والنهاية)') },
             ]}
           />
 
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="تاريخ البداية *"
+              label={tr('تاريخ البداية *')}
               type="date"
               required
               value={startDate}
@@ -496,7 +498,7 @@ function SchedulesContent() {
             />
 
             <Input
-              label="تاريخ النهاية *"
+              label={tr('تاريخ النهاية *')}
               type="date"
               required
               disabled={type !== 'custom'}
@@ -506,10 +508,10 @@ function SchedulesContent() {
           </div>
 
           <Textarea
-            label="وصف أو ملاحظات للجدول"
+            label={tr('وصف أو ملاحظات للجدول')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="أهداف هذا الجدول، التركيز الأساسي..."
+            placeholder={tr('أهداف هذا الجدول، التركيز الأساسي...')}
           />
 
           <div className="flex items-center gap-3 pt-2">
@@ -519,7 +521,7 @@ function SchedulesContent() {
               fullWidth
               isLoading={isSubmitting}
             >
-              {isEditing ? 'حفظ التعديلات' : 'توليد وإنشاء الجدول'}
+              {isEditing ? tr('حفظ التعديلات') : tr('توليد وإنشاء الجدول')}
             </Button>
           </div>
         </form>
@@ -529,22 +531,22 @@ function SchedulesContent() {
       <Modal
         isOpen={!!isDeleting}
         onClose={() => setIsDeleting(null)}
-        title="تأكيد حذف الجدول"
+        title={tr('تأكيد حذف الجدول')}
       >
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-          هل أنت متأكد من رغبتك في حذف جدول{' '}
+          {tr('هل أنت متأكد من رغبتك في حذف جدول')}{' '}
           <strong className="text-gray-900 dark:text-white">
             {isDeleting?.name}
           </strong>
-          ؟ سيتم حذف جميع الأيام والمهام التابعة له بشكل نهائي.
-        </p>
+{tr('؟ سيتم حذف جميع الأيام والمهام التابعة له بشكل نهائي.')}
+</p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setIsDeleting(null)}>
-            إلغاء
-          </Button>
+{tr('إلغاء')}
+</Button>
           <Button variant="danger" onClick={handleDelete}>
-            تأكيد الحذف
-          </Button>
+{tr('تأكيد الحذف')}
+</Button>
         </div>
       </Modal>
 
@@ -552,7 +554,7 @@ function SchedulesContent() {
       <Modal
         isOpen={showLimitModal}
         onClose={() => setShowLimitModal(false)}
-        title="بلغت الحد الأقصى للجداول في الباقة المجانية"
+        title={tr('بلغت الحد الأقصى للجداول في الباقة المجانية')}
       >
         <div className="space-y-4 text-center py-2">
           <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
@@ -561,36 +563,36 @@ function SchedulesContent() {
 
           <div>
             <h4 className="text-base font-bold text-gray-900 dark:text-white">
-              حد الباقة المجانية: {maxSchedules} جدول فقط
+              {tr('حد الباقة المجانية: {n} جدول فقط').replace('{n}', String(maxSchedules))}
             </h4>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-sm mx-auto leading-relaxed">
-              لقد قمت بإنشاء {schedules.length} من أصل {maxSchedules} جدول مسموح به. للتمتع بإنشاء عدد غير محدود من الجداول ومتابعة العادات الشهرية والتحليلات، اشترك الآن في باقة {brand.ar} برو.
+              {tr('لقد قمت بإنشاء {used} من أصل {max} جدول مسموح به. للتمتع بإنشاء عدد غير محدود من الجداول ومتابعة العادات الشهرية والتحليلات، اشترك الآن في باقة {brand} برو.').replace('{used}', String(schedules.length)).replace('{max}', String(maxSchedules)).replace('{brand}', brand.ar)}
             </p>
           </div>
 
           <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-start text-xs space-y-2 border border-gray-100 dark:border-gray-700">
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold">
               <CheckCircle2 className="w-4 h-4" />
-              <span>جداول غير محدودة دون قيود</span>
+              <span>{tr('جداول غير محدودة دون قيود')}</span>
             </div>
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold">
               <CheckCircle2 className="w-4 h-4" />
-              <span>متابعة العادات الشهرية وسلسلة الالتزام</span>
+              <span>{tr('متابعة العادات الشهرية وسلسلة الالتزام')}</span>
             </div>
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold">
               <CheckCircle2 className="w-4 h-4" />
-              <span>تصدير وطباعة الجداول PDF</span>
+              <span>{tr('تصدير وطباعة الجداول PDF')}</span>
             </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setShowLimitModal(false)}>
-              إلغاء
-            </Button>
+{tr('إلغاء')}
+</Button>
             <Link href="/dashboard/subscription">
               <Button variant="primary" className="gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600">
                 <Sparkles className="w-4 h-4" />
-                <span>الترقية إلى {brand.ar} برو الآن</span>
+                <span>{tr('الترقية إلى {brand} برو الآن').replace('{brand}', brand.ar)}</span>
               </Button>
             </Link>
           </div>
@@ -601,8 +603,9 @@ function SchedulesContent() {
 }
 
 export default function SchedulesPage() {
+  const tr = useTr()
   return (
-    <React.Suspense fallback={<div className="text-center py-20 text-gray-500">جاري تحميل الجداول...</div>}>
+    <React.Suspense fallback={<div className="text-center py-20 text-gray-500">{tr('جاري تحميل الجداول...')}</div>}>
       <SchedulesContent />
     </React.Suspense>
   )

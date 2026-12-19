@@ -75,15 +75,21 @@ export async function updateSession(request: NextRequest) {
           if (requiredPermission) {
             const { data: permissionsRow } = await supabase
               .from('admin_permissions')
-              .select('permissions')
+              .select('permissions, levels')
               .eq('user_id', user.id)
               .maybeSingle()
 
+            const levels = (permissionsRow?.levels ?? {}) as Record<string, string>
             const granted = Array.isArray(permissionsRow?.permissions)
               ? (permissionsRow?.permissions as string[])
               : []
+            const level = levels[requiredPermission]
 
-            if (!granted.includes(requiredPermission)) {
+            // 'read' opens the section, 'full' unlocks the writes (enforced again in RLS).
+            const allowed =
+              level === 'read' || level === 'full' || (!level && granted.includes(requiredPermission))
+
+            if (!allowed) {
               const deniedUrl = new URL('/admin', request.url)
               deniedUrl.searchParams.set('denied', requiredPermission)
               const redirectRes = NextResponse.redirect(deniedUrl)

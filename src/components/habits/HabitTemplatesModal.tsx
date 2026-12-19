@@ -18,6 +18,7 @@ import {
   BookmarkPlus,
 } from 'lucide-react'
 import type { HabitTemplate, Habit } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface HabitTemplatesModalProps {
   isOpen: boolean
@@ -36,6 +37,7 @@ export function HabitTemplatesModal({
   onSaveCurrentAsTemplate,
   currentHabitsCount,
 }: HabitTemplatesModalProps) {
+  const tr = useTr()
   const [selectedTemplate, setSelectedTemplate] = useState<HabitTemplate | null>(null)
   const [applyMode, setApplyMode] = useState<'append' | 'replace'>('append')
   const [isApplying, setIsApplying] = useState(false)
@@ -72,7 +74,7 @@ export function HabitTemplatesModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="مكتبة قوالب العادات الجاهزة"
+      title={tr('مكتبة قوالب العادات الجاهزة')}
       size="xl"
     >
       <div className="space-y-6 text-right font-cairo">
@@ -81,11 +83,11 @@ export function HabitTemplatesModal({
           <div className="text-right">
             <h4 className="text-sm font-black text-white flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-cyan-400" />
-              <span>حزم متكاملة مصممة لأعلى درجات الإنتاجية</span>
+              <span>{tr('حزم متكاملة مصممة لأعلى درجات الإنتاجية')}</span>
             </h4>
             <p className="text-xs text-gray-400 mt-1">
-              اختر قالباً جاهزاً لبدء شهرك فوراً بنقرة زر واحدة دون الحاجة لإدخال كل عادة يدوياً.
-            </p>
+{tr('اختر قالباً جاهزاً لبدء شهرك فوراً بنقرة زر واحدة دون الحاجة لإدخال كل عادة يدوياً.')}
+</p>
           </div>
 
           {onSaveCurrentAsTemplate && (
@@ -97,7 +99,7 @@ export function HabitTemplatesModal({
               className="text-xs font-bold border-cyan-400/40 text-cyan-300 hover:bg-cyan-500/10 flex-shrink-0"
             >
               <BookmarkPlus className="w-3.5 h-3.5 ml-1.5" />
-              <span>حفظ عاداتي الحالية كقالب</span>
+              <span>{tr('حفظ عاداتي الحالية كقالب')}</span>
             </Button>
           )}
         </div>
@@ -116,7 +118,7 @@ export function HabitTemplatesModal({
                 type="text"
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder="اسم القالب الجديد (مثال: عادات رمضان المبارك)"
+                placeholder={tr('اسم القالب الجديد (مثال: عادات رمضان المبارك)')}
                 required
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white text-xs font-bold focus:border-purple-400 focus:outline-none"
               />
@@ -124,7 +126,7 @@ export function HabitTemplatesModal({
                 type="text"
                 value={customDesc}
                 onChange={(e) => setCustomDesc(e.target.value)}
-                placeholder="وصف مختصر للقالب"
+                placeholder={tr('وصف مختصر للقالب')}
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white text-xs font-bold focus:border-purple-400 focus:outline-none"
               />
             </div>
@@ -135,15 +137,15 @@ export function HabitTemplatesModal({
                 size="sm"
                 onClick={() => setShowSaveCustom(false)}
               >
-                إلغاء
-              </Button>
+{tr('إلغاء')}
+</Button>
               <Button
                 type="submit"
                 size="sm"
                 className="bg-purple-600 hover:bg-purple-500 text-white font-bold"
               >
-                حفظ القالب
-              </Button>
+{tr('حفظ القالب')}
+</Button>
             </div>
           </form>
         )}
@@ -172,7 +174,7 @@ export function HabitTemplatesModal({
                       </span>
                     )}
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 border border-white/10 text-gray-300 font-bold">
-                      {habitsCount} عادات
+                      {habitsCount} {tr('عادات')}
                     </span>
                   </div>
 
@@ -234,10 +236,10 @@ export function HabitTemplatesModal({
                 }`}
               >
                 <div className="text-right">
-                  <span className="block font-bold">إضافة إلى عاداتي الحالية</span>
+                  <span className="block font-bold">{tr('إضافة إلى عاداتي الحالية')}</span>
                   <span className="text-[10px] text-gray-400">
-                    يحافظ على عاداتك المسجلة ويضيف عادات القالب بجانبها
-                  </span>
+{tr('يحافظ على عاداتك المسجلة ويضيف عادات القالب بجانبها')}
+</span>
                 </div>
                 <input
                   type="radio"
@@ -257,10 +259,10 @@ export function HabitTemplatesModal({
                 }`}
               >
                 <div className="text-right">
-                  <span className="block font-bold">استبدال العادات الحالية</span>
+                  <span className="block font-bold">{tr('استبدال العادات الحالية')}</span>
                   <span className="text-[10px] text-gray-400">
-                    يستبدل عادات الشهر الحالي بعادات هذا القالب
-                  </span>
+{tr('يستبدل عادات الشهر الحالي بعادات هذا القالب')}
+</span>
                 </div>
                 <input
                   type="radio"
@@ -277,8 +279,8 @@ export function HabitTemplatesModal({
         {/* Footer Actions */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={isApplying}>
-            إغلاق
-          </Button>
+{tr('إغلاق')}
+</Button>
           <Button
             type="button"
             disabled={!selectedTemplate || isApplying}

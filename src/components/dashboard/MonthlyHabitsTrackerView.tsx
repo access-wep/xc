@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import type { Habit, HabitLog } from '@/types/database'
 import { Plus, Check, Trash2, Edit2, Sparkles, Flame, Target } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface MonthlyHabitsTrackerViewProps {
   habits: Habit[]
@@ -24,6 +25,7 @@ export function MonthlyHabitsTrackerView({
   onDeleteHabit,
   isReadOnly = false,
 }: MonthlyHabitsTrackerViewProps) {
+  const tr = useTr()
   const { fmtMonthYear } = useDateFormat()
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [habitName, setHabitName] = useState('')
@@ -87,8 +89,8 @@ export function MonthlyHabitsTrackerView({
             </h3>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            تتبع التزامك اليومي بعاداتك لبناء نمط حياة منظم ومستقر
-          </p>
+{tr('تتبع التزامك اليومي بعاداتك لبناء نمط حياة منظم ومستقر')}
+</p>
         </div>
 
         {!isReadOnly && (
@@ -98,7 +100,7 @@ export function MonthlyHabitsTrackerView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all cursor-pointer shadow-md shadow-emerald-500/20 active:scale-95"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>إضافة عادة جديدة</span>
+            <span>{tr('إضافة عادة جديدة')}</span>
           </button>
         )}
       </div>
@@ -108,7 +110,7 @@ export function MonthlyHabitsTrackerView({
         <table className="w-full text-center border-collapse">
           <thead>
             <tr className="border-b border-slate-800 text-[11px] font-bold text-slate-400 bg-slate-950/30">
-              <th className="py-3 px-4 text-right w-52">اسم العادة</th>
+              <th className="py-3 px-4 text-right w-52">{tr('اسم العادة')}</th>
               {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((dayNum) => {
                 const dObj = new Date(currentYear, currentMonth, dayNum)
                 const dStr = dObj.toISOString().split('T')[0]
@@ -130,9 +132,9 @@ export function MonthlyHabitsTrackerView({
                   </th>
                 )
               })}
-              <th className="py-3 px-3 w-20 text-center">الإنجاز</th>
-              <th className="py-3 px-3 w-24 text-center">الالتزام</th>
-              {!isReadOnly && <th className="py-3 px-2 w-12 text-center">إجراء</th>}
+              <th className="py-3 px-3 w-20 text-center">{tr('الإنجاز')}</th>
+              <th className="py-3 px-3 w-24 text-center">{tr('الالتزام')}</th>
+              {!isReadOnly && <th className="py-3 px-2 w-12 text-center">{tr('إجراء')}</th>}
             </tr>
           </thead>
 
@@ -215,7 +217,7 @@ export function MonthlyHabitsTrackerView({
                           type="button"
                           onClick={() => onDeleteHabit(habit.id)}
                           className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          title="حذف العادة"
+                          title={tr('حذف العادة')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -229,11 +231,11 @@ export function MonthlyHabitsTrackerView({
                 <td colSpan={daysInMonth + 4} className="py-12 text-center text-slate-500">
                   <div className="max-w-xs mx-auto space-y-2">
                     <p className="text-sm font-medium text-slate-400">
-                      لم تضف أي عادات شهرية بعد.
-                    </p>
+{tr('لم تضف أي عادات شهرية بعد.')}
+</p>
                     <p className="text-xs text-slate-600">
-                      ابدأ بإضافة عاداتك الخاصة (مثل ورد القرآن، الرياضة، القراءة) لمتابعة التزامك اليومي.
-                    </p>
+{tr('ابدأ بإضافة عاداتك الخاصة (مثل ورد القرآن، الرياضة، القراءة) لمتابعة التزامك اليومي.')}
+</p>
                   </div>
                 </td>
               </tr>
@@ -248,19 +250,19 @@ export function MonthlyHabitsTrackerView({
           <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-2xl text-white">
             <h4 className="text-base font-bold mb-4 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>إضافة عادة شهرية جديدة</span>
+              <span>{tr('إضافة عادة شهرية جديدة')}</span>
             </h4>
 
             <form onSubmit={handleCreateHabit} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-slate-400 block mb-1.5">
-                  اسم العادة
-                </label>
+{tr('اسم العادة')}
+</label>
                 <input
                   type="text"
                   value={habitName}
                   onChange={(e) => setHabitName(e.target.value)}
-                  placeholder="مثال: قراءة 20 صفحة، رياضة 30 دقيقة..."
+                  placeholder={tr('مثال: قراءة 20 صفحة، رياضة 30 دقيقة...')}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   autoFocus
                   required
@@ -269,8 +271,8 @@ export function MonthlyHabitsTrackerView({
 
               <div>
                 <label className="text-xs font-semibold text-slate-400 block mb-1.5">
-                  لون تمييز العادة
-                </label>
+{tr('لون تمييز العادة')}
+</label>
                 <div className="flex items-center gap-2">
                   {colorOptions.map((c) => (
                     <button
@@ -292,15 +294,15 @@ export function MonthlyHabitsTrackerView({
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  إلغاء
-                </button>
+{tr('إلغاء')}
+</button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !habitName.trim()}
                   className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all shadow-md shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
                 >
-                  حفظ العادة
-                </button>
+{tr('حفظ العادة')}
+</button>
               </div>
             </form>
           </div>

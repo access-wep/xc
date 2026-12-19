@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/contexts/CurrencyContext'
 import { Card, Button, Input, Badge } from '@/components/ui'
 import { Wallet, CheckCircle2, Clock, XCircle, ArrowRight } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface ActivationRequest {
   id: string
@@ -19,6 +20,7 @@ interface ActivationRequest {
 }
 
 export default function ActivateSubscriptionPage() {
+  const tr = useTr()
   const { user } = useAuth()
   const { currentCountry, formatPrice } = useCurrency()
   const supabase = createClient()
@@ -81,11 +83,11 @@ export default function ActivateSubscriptionPage() {
 
     const value = Number(amount.replace(',', '.'))
     if (!walletNumber.trim() || walletNumber.replace(/\D/g, '').length < 6) {
-      setMessage({ type: 'error', text: 'اكتب رقم المحفظة اللي حوّلت منه بشكل صحيح.' })
+      setMessage({ type: 'error', text: tr('اكتب رقم المحفظة اللي حوّلت منه بشكل صحيح.') })
       return
     }
     if (!value || value <= 0) {
-      setMessage({ type: 'error', text: 'اكتب المبلغ اللي حوّلته.' })
+      setMessage({ type: 'error', text: tr('اكتب المبلغ اللي حوّلته.') })
       return
     }
 
@@ -105,15 +107,15 @@ export default function ActivateSubscriptionPage() {
       setMessage({ type: 'error', text: error.message })
       return
     }
-    setMessage({ type: 'ok', text: 'تم إرسال الطلب. لو التحويل وصلك، التفعيل بيتم تلقائيًا خلال دقايق.' })
+    setMessage({ type: 'ok', text: tr('تم إرسال الطلب. لو التحويل وصلك، التفعيل بيتم تلقائيًا خلال دقايق.') })
     setAmount('')
     loadRequests()
   }
 
   const statusBadge = (status: ActivationRequest['status']) => {
-    if (status === 'approved') return <Badge variant="success">مفعّل</Badge>
-    if (status === 'rejected') return <Badge variant="danger">مرفوض</Badge>
-    return <Badge variant="warning">قيد المراجعة</Badge>
+    if (status === 'approved') return <Badge variant="success">{tr('مفعّل')}</Badge>
+    if (status === 'rejected') return <Badge variant="danger">{tr('مرفوض')}</Badge>
+    return <Badge variant="warning">{tr('قيد المراجعة')}</Badge>
   }
 
   return (
@@ -122,73 +124,73 @@ export default function ActivateSubscriptionPage() {
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug flex items-center gap-2">
             <Wallet className="w-6 h-6 text-[var(--brand-400)] flex-shrink-0" />
-            تفعيل الاشتراك
-          </h1>
+{tr('تفعيل الاشتراك')}
+</h1>
           <p className="text-sm text-gray-300 mt-1.5">
-            حوّل على رقم المحفظة، وبعدها اكتب بيانات التحويل هنا.
-          </p>
+{tr('حوّل على رقم المحفظة، وبعدها اكتب بيانات التحويل هنا.')}
+</p>
         </div>
         <Link href="/dashboard/subscription" className="text-sm font-bold text-[var(--brand-400)] inline-flex items-center gap-1 flex-shrink-0">
-          رجوع
-          <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+{tr('رجوع')}
+<ArrowRight className="w-4 h-4 rtl:rotate-180" />
         </Link>
       </div>
 
       <Card className="p-5 border-2 border-[var(--brand-600)] bg-white">
-        <p className="text-xs font-bold text-gray-700 mb-1">حوّل على</p>
+        <p className="text-xs font-bold text-gray-700 mb-1">{tr('حوّل على')}</p>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-2xl font-black text-gray-900 tracking-wide" dir="ltr">
             {payTo?.number || '01108584054'}
           </span>
           <span className="rounded-lg bg-[var(--brand-600)]/10 px-2 py-1 text-[11px] font-bold text-[var(--brand-700)]">
-            {payTo?.label || 'اتصالات كاش'}
+            {tr(payTo?.label || 'اتصالات كاش')}
           </span>
         </div>
         <ul className="mt-2 space-y-1 text-xs text-gray-700">
-          <li>• حوّل المبلغ بالظبط زي ما هو مكتوب تحت (نفس الجنيه، من غير زيادة أو نقص).</li>
-          <li>• بعد التحويل اكتب رقمك والمبلغ هنا، والتفعيل بيتم تلقائيًا خلال دقايق.</li>
+          <li>{tr('• حوّل المبلغ بالظبط زي ما هو مكتوب تحت (نفس الجنيه، من غير زيادة أو نقص).')}</li>
+          <li>{tr('• بعد التحويل اكتب رقمك والمبلغ هنا، والتفعيل بيتم تلقائيًا خلال دقايق.')}</li>
         </ul>
       </Card>
 
       <Card className="p-6">
         <form onSubmit={submit} className="space-y-4">
           <Input
-            label="رقم المحفظة اللي حوّلت منه"
+            label={tr('رقم المحفظة اللي حوّلت منه')}
             value={walletNumber}
             onChange={e => setWalletNumber(e.target.value)}
             placeholder="01012345678"
             required
           />
           <div>
-            <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نوع الاشتراك</p>
+            <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">{tr('نوع الاشتراك')}</p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setIsYearly(false)}
                 className={`flex-1 rounded-xl border px-3 py-2 text-xs font-bold ${!isYearly ? 'border-[var(--brand-600)] bg-[var(--brand-600)]/10 text-[var(--brand-700)]' : 'border-gray-200 text-gray-500'}`}
               >
-                شهري
-              </button>
+{tr('شهري')}
+</button>
               <button
                 type="button"
                 onClick={() => setIsYearly(true)}
                 className={`flex-1 rounded-xl border px-3 py-2 text-xs font-bold ${isYearly ? 'border-[var(--brand-600)] bg-[var(--brand-600)]/10 text-[var(--brand-700)]' : 'border-gray-200 text-gray-500'}`}
               >
-                سنوي
-              </button>
+{tr('سنوي')}
+</button>
             </div>
           </div>
 
           {requiredAmount !== null && (
             <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-              المطلوب تحويله: <span className="font-black text-gray-900 dark:text-white">{formatPrice(requiredAmount)}</span>
-              {' '}— أي مبلغ مختلف بيروح للمراجعة اليدوية.
+              {tr('المطلوب تحويله:')} <span className="font-black text-gray-900 dark:text-white">{formatPrice(requiredAmount)}</span>
+              {' '}— {tr('أي مبلغ مختلف بيروح للمراجعة اليدوية.')}
             </p>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="المبلغ (جنيه)"
+              label={tr('المبلغ (جنيه)')}
               value={amount}
               onChange={e => setAmount(e.target.value)}
               placeholder="100"
@@ -196,7 +198,7 @@ export default function ActivateSubscriptionPage() {
               required
             />
             <Input
-              label="تاريخ التحويل"
+              label={tr('تاريخ التحويل')}
               type="date"
               value={transferDate}
               onChange={e => setTransferDate(e.target.value)}
@@ -215,20 +217,20 @@ export default function ActivateSubscriptionPage() {
             </div>
           )}
 
-          <Button type="submit" variant="primary" isLoading={saving}>إرسال الطلب</Button>
+          <Button type="submit" variant="primary" isLoading={saving}>{tr('إرسال الطلب')}</Button>
         </form>
       </Card>
 
       <Card className="p-6">
-        <h3 className="text-base font-bold text-gray-900 dark:text-white mb-3">طلباتي</h3>
+        <h3 className="text-base font-bold text-gray-900 dark:text-white mb-3">{tr('طلباتي')}</h3>
         {requests.length === 0 ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">مفيش طلبات لسه.</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{tr('مفيش طلبات لسه.')}</p>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-800">
             {requests.map(request => (
               <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div className="text-sm text-gray-700 dark:text-gray-200">
-                  <span className="font-bold">{request.amount} جنيه</span>
+                  <span className="font-bold">{request.amount} {tr('جنيه')}</span>
                   <span className="text-gray-500 dark:text-gray-400"> · {request.wallet_number} · {request.transfer_date}</span>
                   {request.admin_note && (
                     <span className="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">{request.admin_note}</span>

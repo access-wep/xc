@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Card, Button } from '@/components/ui'
 import { Sparkles, Lock, ArrowLeft, ShieldCheck, CheckCircle2 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useLanguage, useTr } from '@/contexts/LanguageContext'
 
 interface PaywallLockedCardProps {
   title: string
@@ -23,7 +24,10 @@ export function PaywallLockedCard({
     'أولوية الدعم الفني المباشر عبر واتساب',
   ],
 }: PaywallLockedCardProps) {
+  const tr = useTr()
   const brand = useSiteBrand()
+  const { locale } = useLanguage()
+  const brandName = locale === 'ar' ? brand.ar : brand.en
   return (
     <Card className="p-8 sm:p-12 text-center max-w-2xl mx-auto my-8 border-2 border-emerald-500/30 bg-gradient-to-b from-emerald-500/5 via-white dark:via-gray-900 to-transparent shadow-xl rounded-3xl relative overflow-hidden">
       {/* Decorative Glow */}
@@ -36,7 +40,7 @@ export function PaywallLockedCard({
 
       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-3">
         <Sparkles className="w-3.5 h-3.5" />
-        <span>ميزة حصرية لمشتركي {brand.ar} برو</span>
+        <span>{tr('ميزة حصرية لمشتركي {brand} برو').replace('{brand}', brandName)}</span>
       </div>
 
       <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">
@@ -50,12 +54,12 @@ export function PaywallLockedCard({
       {/* Included Features Bullet Points */}
       <div className="p-5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 text-start max-w-md mx-auto mb-8 space-y-2.5">
         <p className="text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">
-          ما ستحصل عليه فور الترقية:
-        </p>
+{tr('ما ستحصل عليه فور الترقية:')}
+</p>
         {features.map((feat, idx) => (
           <div key={idx} className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
             <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-            <span>{feat}</span>
+            <span>{tr(feat)}</span>
           </div>
         ))}
       </div>
@@ -68,14 +72,14 @@ export function PaywallLockedCard({
             size="lg"
             className="w-full sm:w-auto bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold gap-2 shadow-lg shadow-emerald-500/20"
           >
-            <span>ترقية حسابي والاشتراك الآن</span>
+            <span>{tr('ترقية حسابي والاشتراك الآن')}</span>
             <ArrowLeft className="w-4 h-4" />
           </Button>
         </Link>
         <Link href="/dashboard" className="w-full sm:w-auto">
-          <Button variant="outline" size="lg" className="w-full sm:w-auto">
-            العودة إلى لوحة التحكم
-          </Button>
+          <Button variant="outline" size="lg" className="w-full sm:w-auto whitespace-nowrap border-white/30 bg-slate-900/70 text-white hover:bg-slate-800 hover:text-white">
+{tr('العودة إلى لوحة التحكم')}
+</Button>
         </Link>
       </div>
     </Card>

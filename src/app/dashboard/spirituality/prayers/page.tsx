@@ -4,11 +4,19 @@ import React, { useMemo, useState } from 'react'
 import { Check, ChevronDown, LocateFixed, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
 import { addDays, dateKey, useStoredState, WEEKDAYS_SHORT } from '@/lib/spiritualityStore'
 import { EGYPT_GOVERNORATES, usePrayerPlace, usePrayerTimings, type Timings } from '@/lib/prayerLocation'
+import { useTr } from '@/contexts/LanguageContext'
 
 type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
 type PrayerStatus = 'jamaa' | 'ontime' | 'missed'
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const number = (n: number) => digits.format(n)
 
 const PRAYERS: { id: PrayerId; label: string; timeKey: keyof Timings; Icon: typeof Sun }[] = [
@@ -42,6 +50,7 @@ const DOT: Record<string, string> = {
 type Days = Record<string, Partial<Record<PrayerId, PrayerStatus>>>
 
 export default function PrayersPage() {
+  const tr = useTr()
   const [days, setDays] = useStoredState<Days>('prayers', {})
   const [open, setOpen] = useState<PrayerId | null>(null)
   const [picker, setPicker] = useState(false)
@@ -52,11 +61,11 @@ export default function PrayersPage() {
 
   const geoHint =
     geoStatus === 'denied'
-      ? 'المتصفح رفض صلاحية الموقع، اختار محافظتك من القايمة.'
+      ? tr('المتصفح رفض صلاحية الموقع، اختار محافظتك من القايمة.')
       : geoStatus === 'error'
-        ? 'معرفناش نجيب موقعك دلوقتي، اختار محافظتك من القايمة.'
+        ? tr('معرفناش نجيب موقعك دلوقتي، اختار محافظتك من القايمة.')
         : geoStatus === 'asking'
-          ? 'بندور على موقعك…'
+          ? tr('بندور على موقعك…')
           : null
 
   const setStatus = (id: PrayerId, status: PrayerStatus) => {
@@ -81,7 +90,7 @@ export default function PrayersPage() {
         const key = dateKey(date)
         const log = days[key] ?? {}
         const done = PRAYERS.filter((prayer) => log[prayer.id] === 'jamaa' || log[prayer.id] === 'ontime').length
-        return { key, label: WEEKDAYS_SHORT[date.getDay()], done }
+        return { key, label: tr(WEEKDAYS_SHORT[date.getDay()]), done }
       }),
     [days]
   )
@@ -94,8 +103,8 @@ export default function PrayersPage() {
     <div className="animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto font-cairo">
       <header className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-white">الصلوات</h1>
-          <p className="mt-0.5 text-[11px] text-slate-400">من الفجر لحد العشاء</p>
+          <h1 className="text-2xl font-black text-white">{tr('الصلوات')}</h1>
+          <p className="mt-0.5 text-[11px] text-slate-400">{tr('من الفجر لحد العشاء')}</p>
         </div>
         <button
           type="button"
@@ -104,7 +113,7 @@ export default function PrayersPage() {
           className="inline-flex items-center gap-1 pb-1 text-[10px] font-bold text-slate-400 transition-colors hover:text-slate-200"
         >
           <MapPin className="h-3 w-3 text-cyan-300" aria-hidden="true" />
-          مواقيت {place.label}
+          {tr('مواقيت')} {place.label}
           <ChevronDown className={`h-3 w-3 transition-transform ${picker ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </header>
@@ -122,15 +131,15 @@ export default function PrayersPage() {
               }`}
             >
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
-              موقعي تلقائي
-            </button>
+{tr('موقعي تلقائي')}
+</button>
             <select
               value={place.mode === 'manual' ? place.governorateId ?? '' : ''}
               onChange={(event) => setManual(event.target.value)}
-              aria-label="المحافظة"
+              aria-label={tr('المحافظة')}
               className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] font-bold text-slate-200 outline-none focus:border-cyan-400/50"
             >
-              <option value="">اختار محافظة</option>
+              <option value="">{tr('اختار محافظة')}</option>
               {EGYPT_GOVERNORATES.map((gov) => (
                 <option key={gov.id} value={gov.id} className="bg-slate-900">
                   {gov.name}
@@ -139,15 +148,15 @@ export default function PrayersPage() {
             </select>
           </div>
           <p className="mt-2 text-[10px] text-slate-500">
-            {geoHint ?? (place.mode === 'auto' ? 'المواقيت محسوبة على موقعك الحالي.' : 'المواقيت محسوبة على المحافظة اللي اخترتها.')}
+            {geoHint ?? (place.mode === 'auto' ? tr('المواقيت محسوبة على موقعك الحالي.') : tr('المواقيت محسوبة على المحافظة اللي اخترتها.'))}
           </p>
         </div>
       ) : null}
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <p className="text-[12px] text-slate-300">
-          <b className={`font-black ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>{number(doneToday)}</b> من ٥
-          اتسجلوا جماعة أو في وقتها
+          <b className={`font-black ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>{number(doneToday)}</b> {tr('من ٥')}
+          {tr('اتسجلوا جماعة أو في وقتها')}
         </p>
         <div className="flex flex-none gap-1" aria-hidden="true">
           {PRAYERS.map((prayer) => {
@@ -198,7 +207,7 @@ export default function PrayersPage() {
                   <span className={`inline-flex min-w-[72px] items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold ${tag.className}`}>
                     {status === 'jamaa' || status === 'ontime' ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
                     {status === 'missed' ? <X className="h-3 w-3" aria-hidden="true" /> : null}
-                    {tag.text}
+                    {tr(tag.text)}
                   </span>
                 </button>
                 {isOpen ? (
@@ -234,8 +243,8 @@ export default function PrayersPage() {
 
       <section className="mt-7 border-t border-white/10 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-bold text-slate-200">آخر ٧ أيام</h2>
-          <span className="text-[12px] font-black text-cyan-300">{number(weekPercent)}٪</span>
+          <h2 className="text-[13px] font-bold text-slate-200">{tr('آخر ٧ أيام')}</h2>
+          <span className="text-[12px] font-black text-cyan-300">{number(weekPercent)}{tr('٪')}</span>
         </div>
         <div className="mt-3 grid max-w-[440px] grid-cols-7 gap-2">
           {week.map((day, index) => (
@@ -258,7 +267,7 @@ export default function PrayersPage() {
           ))}
         </div>
         <p className="mt-2 text-[11px] text-slate-500">
-          {number(weekDone)} من ٣٥ فرض · {number(fullDays)} يوم كامل
+          {number(weekDone)} {tr('من ٣٥ فرض')} · {number(fullDays)} {tr('يوم كامل')}
         </p>
       </section>
     </div>

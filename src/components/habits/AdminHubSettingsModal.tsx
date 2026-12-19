@@ -69,8 +69,11 @@ export function AdminHubSettingsModal({
   // Banner State
   const [imageUrl, setImageUrl] = useState(currentConfig.hero_banner.image_url)
   const [badgeText, setBadgeText] = useState(currentConfig.hero_banner.badge_text)
+  const [badgeTextEn, setBadgeTextEn] = useState(currentConfig.hero_banner.badge_text_en || '')
   const [title, setTitle] = useState(currentConfig.hero_banner.title)
+  const [titleEn, setTitleEn] = useState(currentConfig.hero_banner.title_en || '')
   const [subtitle, setSubtitle] = useState(currentConfig.hero_banner.subtitle)
+  const [subtitleEn, setSubtitleEn] = useState(currentConfig.hero_banner.subtitle_en || '')
   const [heightPx, setHeightPx] = useState(currentConfig.hero_banner.height_px || 350)
   const [overlayOpacity, setOverlayOpacity] = useState(
     currentConfig.hero_banner.overlay_opacity !== undefined
@@ -89,8 +92,14 @@ export function AdminHubSettingsModal({
   const [dailyTitle, setDailyTitle] = useState(
     currentConfig.daily_commitment.title || 'الإلتزام اليومي'
   )
+  const [dailyTitleEn, setDailyTitleEn] = useState(
+    currentConfig.daily_commitment.title_en || ''
+  )
   const [dailyHelper, setDailyHelper] = useState(
     currentConfig.daily_commitment.custom_helper_text || ''
+  )
+  const [dailyHelperEn, setDailyHelperEn] = useState(
+    currentConfig.daily_commitment.custom_helper_text_en || ''
   )
 
   const [monthlyEnabled, setMonthlyEnabled] = useState(
@@ -99,8 +108,14 @@ export function AdminHubSettingsModal({
   const [monthlyTitle, setMonthlyTitle] = useState(
     currentConfig.monthly_commitment.title || 'الإلتزام الشهري'
   )
+  const [monthlyTitleEn, setMonthlyTitleEn] = useState(
+    currentConfig.monthly_commitment.title_en || ''
+  )
   const [monthlyHelper, setMonthlyHelper] = useState(
     currentConfig.monthly_commitment.custom_helper_text || ''
+  )
+  const [monthlyHelperEn, setMonthlyHelperEn] = useState(
+    currentConfig.monthly_commitment.custom_helper_text_en || ''
   )
 
   // Features State
@@ -176,8 +191,11 @@ export function AdminHubSettingsModal({
       hero_banner: {
         image_url: imageUrl,
         badge_text: badgeText,
+        badge_text_en: badgeTextEn,
         title,
+        title_en: titleEn,
         subtitle,
+        subtitle_en: subtitleEn,
         height_px: Number(heightPx),
         overlay_opacity: Number(overlayOpacity),
         blur_level: Number(blurLevel),
@@ -186,12 +204,16 @@ export function AdminHubSettingsModal({
       daily_commitment: {
         enabled: dailyEnabled,
         title: dailyTitle,
+        title_en: dailyTitleEn,
         custom_helper_text: dailyHelper,
+        custom_helper_text_en: dailyHelperEn,
       },
       monthly_commitment: {
         enabled: monthlyEnabled,
         title: monthlyTitle,
+        title_en: monthlyTitleEn,
         custom_helper_text: monthlyHelper,
+        custom_helper_text_en: monthlyHelperEn,
       },
       features: {
         allow_ai_advisor: allowAi,
@@ -438,6 +460,12 @@ export function AdminHubSettingsModal({
                 onChange={(e) => setBadgeText(e.target.value)}
                 placeholder="يوم جديد. فرصة جديدة"
               />
+              <Input
+                value={badgeTextEn}
+                onChange={(e) => setBadgeTextEn(e.target.value)}
+                placeholder="A new day. A new chance"
+                dir="ltr"
+              />
 
               <div className="space-y-1.5 pt-2">
                 <label className="text-xs font-bold text-gray-200">العنوان الرئيسي المكتوب على الصورة:</label>
@@ -445,6 +473,12 @@ export function AdminHubSettingsModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="ما تزرعه اليوم تحصده غداً"
+                />
+                <Input
+                  value={titleEn}
+                  onChange={(e) => setTitleEn(e.target.value)}
+                  placeholder="What you plant today, you harvest tomorrow"
+                  dir="ltr"
                 />
               </div>
 
@@ -455,6 +489,13 @@ export function AdminHubSettingsModal({
                   onChange={(e) => setSubtitle(e.target.value)}
                   rows={2}
                   placeholder="التخطيط هو الجسر الواصل بين أحلامك وإنجازاتك الحقيقية"
+                />
+                <Textarea
+                  value={subtitleEn}
+                  onChange={(e) => setSubtitleEn(e.target.value)}
+                  rows={2}
+                  placeholder="Planning is the bridge between your dreams and your achievements"
+                  dir="ltr"
                 />
               </div>
             </div>
@@ -491,6 +532,12 @@ export function AdminHubSettingsModal({
                     onChange={(e) => setDailyTitle(e.target.value)}
                     placeholder="الإلتزام اليومي"
                   />
+                  <Input
+                    value={dailyTitleEn}
+                    onChange={(e) => setDailyTitleEn(e.target.value)}
+                    placeholder="Daily commitment"
+                    dir="ltr"
+                  />
                 </div>
 
                 <div className="space-y-1">
@@ -499,6 +546,12 @@ export function AdminHubSettingsModal({
                     value={dailyHelper}
                     onChange={(e) => setDailyHelper(e.target.value)}
                     placeholder="اتركه فارغاً للاعتماد على الحساب التلقائي"
+                  />
+                  <Input
+                    value={dailyHelperEn}
+                    onChange={(e) => setDailyHelperEn(e.target.value)}
+                    placeholder="Leave empty for the automatic calculation"
+                    dir="ltr"
                   />
                 </div>
               </div>
@@ -531,6 +584,12 @@ export function AdminHubSettingsModal({
                     onChange={(e) => setMonthlyTitle(e.target.value)}
                     placeholder="الإلتزام الشهري"
                   />
+                  <Input
+                    value={monthlyTitleEn}
+                    onChange={(e) => setMonthlyTitleEn(e.target.value)}
+                    placeholder="Monthly commitment"
+                    dir="ltr"
+                  />
                 </div>
 
                 <div className="space-y-1">
@@ -539,6 +598,12 @@ export function AdminHubSettingsModal({
                     value={monthlyHelper}
                     onChange={(e) => setMonthlyHelper(e.target.value)}
                     placeholder="اتركه فارغاً للاعتماد على الحساب التلقائي"
+                  />
+                  <Input
+                    value={monthlyHelperEn}
+                    onChange={(e) => setMonthlyHelperEn(e.target.value)}
+                    placeholder="Leave empty for the automatic calculation"
+                    dir="ltr"
                   />
                 </div>
               </div>

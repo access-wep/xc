@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { Crown, Flame, Calendar, Award, CheckCircle2, TrendingUp } from 'lucide-react'
 import { HabitIconRenderer } from './HabitIconRenderer'
 import type { Habit } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface HabitCommitmentGaugeCardProps {
   totalRate: number // Overall monthly commitment %
@@ -28,6 +29,7 @@ export function HabitCommitmentGaugeCard({
   currentStreak,
   topHabits,
 }: HabitCommitmentGaugeCardProps) {
+  const tr = useTr()
   // Circular Progress calculations (Radius = 48, Circumference = 2 * PI * 48 = 301.6)
   const radius = 48
   const circumference = 2 * Math.PI * radius
@@ -41,8 +43,8 @@ export function HabitCommitmentGaugeCard({
           <Crown className="w-4 h-4 fill-amber-300" />
         </div>
         <h3 className="text-base font-black text-white font-cairo">
-          نسبة الالتزام الكلية
-        </h3>
+{tr('نسبة الالتزام الكلية')}
+</h3>
       </div>
 
       {/* Main Circular Gauge Display */}
@@ -89,7 +91,7 @@ export function HabitCommitmentGaugeCard({
             <span className="text-2xl font-black text-white font-cairo drop-shadow-[0_0_10px_rgba(34,211,238,0.5)]">
               {totalRate}%
             </span>
-            <span className="text-[11px] text-cyan-300/80 font-bold font-cairo">الكلية</span>
+            <span className="text-[11px] text-cyan-300/80 font-bold font-cairo">{tr('الكلية')}</span>
           </div>
         </div>
       </div>
@@ -98,12 +100,12 @@ export function HabitCommitmentGaugeCard({
       <div className="grid grid-cols-2 gap-2.5">
         <div className="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between text-right">
           <span className="text-sm font-black text-white font-cairo">{activeHabitsCount}</span>
-          <span className="text-[11px] text-gray-300 font-medium">عادة نشطة</span>
+          <span className="text-[11px] text-gray-300 font-medium">{tr('عادة نشطة')}</span>
         </div>
 
         <div className="p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/30 flex items-center justify-between text-right shadow-[0_0_10px_rgba(16,185,129,0.15)]">
           <span className="text-sm font-black text-emerald-400 font-cairo">{completionDaysCount}</span>
-          <span className="text-[11px] text-gray-300 font-medium">يوم إنجاز</span>
+          <span className="text-[11px] text-gray-300 font-medium">{tr('يوم إنجاز')}</span>
         </div>
 
         <div className="p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/30 flex items-center justify-between text-right shadow-[0_0_10px_rgba(245,158,11,0.15)]">
@@ -111,26 +113,26 @@ export function HabitCommitmentGaugeCard({
             <Flame className="w-3.5 h-3.5 fill-amber-400" />
             <span>{currentStreak}</span>
           </span>
-          <span className="text-[11px] text-gray-300 font-medium">سلسلة متواصلة</span>
+          <span className="text-[11px] text-gray-300 font-medium">{tr('سلسلة متواصلة')}</span>
         </div>
 
         <div className="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between text-right">
           <span className="text-sm font-black text-cyan-400 font-cairo">{remainingDaysCount}</span>
-          <span className="text-[11px] text-gray-300 font-medium">أيام متبقية</span>
+          <span className="text-[11px] text-gray-300 font-medium">{tr('أيام متبقية')}</span>
         </div>
       </div>
 
       {/* Section: أكثر العادات تحقيقاً */}
       <div className="space-y-3 pt-2 border-t border-white/10">
         <div className="flex items-center justify-between text-xs font-bold text-gray-300">
-          <span className="text-[11px] text-cyan-400">نسبة التحقيق</span>
-          <span className="font-cairo">أكثر العادات تحقيقاً</span>
+          <span className="text-[11px] text-cyan-400">{tr('نسبة التحقيق')}</span>
+          <span className="font-cairo">{tr('أكثر العادات تحقيقاً')}</span>
         </div>
 
         {topHabits.length === 0 ? (
           <p className="text-xs text-gray-400 text-center py-2">
-            حدد عاداتك المنجزة لتظهر إحصائياتك هنا
-          </p>
+{tr('حدد عاداتك المنجزة لتظهر إحصائياتك هنا')}
+</p>
         ) : (
           <div className="space-y-2.5">
             {topHabits.slice(0, 3).map((item) => (

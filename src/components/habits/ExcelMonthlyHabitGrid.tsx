@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { HabitIconRenderer } from './HabitIconRenderer'
 import type { Habit } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface ExcelMonthlyHabitGridProps {
   habits: Habit[]
@@ -57,6 +58,7 @@ export function ExcelMonthlyHabitGrid({
   viewMode,
   onChangeViewMode,
 }: ExcelMonthlyHabitGridProps) {
+  const tr = useTr()
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth()
 
@@ -90,7 +92,9 @@ export function ExcelMonthlyHabitGrid({
     'نوفمبر',
     'ديسمبر',
   ]
-
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+  const monthName = (i: number) => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? EN_MONTHS : ARABIC_MONTHS)[i] || ''
+  
   // Month navigation helpers
   const handlePrevMonth = () => {
     onDateChange(new Date(currentYear, currentMonth - 1, 1))
@@ -175,25 +179,25 @@ export function ExcelMonthlyHabitGrid({
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-black text-white font-cairo flex items-center gap-2">
-                <span>متابعة العادات الشهرية</span>
+                <span>{tr('متابعة العادات الشهرية')}</span>
                 {isMonthLocked && (
                   <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center gap-1 font-normal">
                     <Lock className="w-3 h-3" />
-                    <span>مغلق</span>
+                    <span>{tr('مغلق')}</span>
                   </span>
                 )}
               </h2>
               <span className="text-[11px] text-gray-400">
-                جدول التتبع اليومي على مدار الشهر
-              </span>
+{tr('جدول التتبع اليومي على مدار الشهر')}
+</span>
             </div>
           </div>
 
           {/* View Switcher: الأصلي / المطور */}
           <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-white/10">
             <span className="text-[11px] text-gray-400 px-2 font-bold font-cairo">
-              العرض:
-            </span>
+{tr('العرض:')}
+</span>
             <button
               onClick={() => onChangeViewMode('original')}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all font-cairo ${
@@ -202,8 +206,8 @@ export function ExcelMonthlyHabitGrid({
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              الأصلي
-            </button>
+{tr('الأصلي')}
+</button>
             <button
               onClick={() => onChangeViewMode('enhanced')}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all font-cairo ${
@@ -212,8 +216,8 @@ export function ExcelMonthlyHabitGrid({
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              المطور
-            </button>
+{tr('المطور')}
+</button>
           </div>
         </div>
 
@@ -224,17 +228,17 @@ export function ExcelMonthlyHabitGrid({
             <button
               onClick={handlePrevMonth}
               className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
-              title="الشهر السابق"
+              title={tr('الشهر السابق')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
             <span className="text-xs font-bold font-cairo px-2 min-w-[90px] text-center">
-              {ARABIC_MONTHS[currentMonth]} {currentYear}
+              {monthName(currentMonth)} {currentYear}
             </span>
             <button
               onClick={handleNextMonth}
               className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
-              title="الشهر التالي"
+              title={tr('الشهر التالي')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -245,8 +249,8 @@ export function ExcelMonthlyHabitGrid({
             onClick={onOpenYearModal}
             className="px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10 hover:border-cyan-400/40 text-xs font-bold text-gray-300 hover:text-white transition-all font-cairo"
           >
-            سنوي
-          </button>
+{tr('سنوي')}
+</button>
 
           {/* Add Habit Primary CTA */}
           <button
@@ -255,14 +259,14 @@ export function ExcelMonthlyHabitGrid({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 text-slate-950 text-xs font-black shadow-[0_0_20px_rgba(34,211,238,0.5)] hover:shadow-[0_0_30px_rgba(34,211,238,0.8)] hover:scale-105 active:scale-95 transition-all font-cairo disabled:opacity-50"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>إضافة عادة</span>
+            <span>{tr('إضافة عادة')}</span>
           </button>
 
           {/* Templates Library Button */}
           <button
             onClick={onOpenTemplatesModal}
             className="p-2 rounded-xl bg-slate-900 border border-white/10 hover:border-purple-400/40 text-purple-300 hover:text-white transition-all shadow-sm"
-            title="مكتبة القوالب الجاهزة"
+            title={tr('مكتبة القوالب الجاهزة')}
           >
             <Layers className="w-4 h-4" />
           </button>
@@ -271,7 +275,7 @@ export function ExcelMonthlyHabitGrid({
           <button
             onClick={onOpenSettingsModal}
             className="p-2 rounded-xl bg-slate-900 border border-white/10 hover:border-cyan-400/40 text-gray-300 hover:text-white transition-all shadow-sm"
-            title="تخصيص الإعدادات"
+            title={tr('تخصيص الإعدادات')}
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -280,7 +284,7 @@ export function ExcelMonthlyHabitGrid({
           <button
             onClick={onOpenArchiveModal}
             className="p-2 rounded-xl bg-slate-900 border border-white/10 hover:border-amber-400/40 text-amber-300 hover:text-white transition-all shadow-sm"
-            title="الأرشيف والشهور السابقة"
+            title={tr('الأرشيف والشهور السابقة')}
           >
             <FolderArchive className="w-4 h-4" />
           </button>
@@ -299,37 +303,37 @@ export function ExcelMonthlyHabitGrid({
                 colSpan={2}
                 className="p-3 text-right sticky right-0 bg-slate-950 z-20 min-w-[200px] border-l border-white/10 font-cairo"
               >
-                تفاصيل العادة ونسبة الإنجاز
-              </th>
+{tr('تفاصيل العادة ونسبة الإنجاز')}
+</th>
               {/* Weeks Spans: Days 1-7 (Week 1), 8-14 (Week 2), 15-21 (Week 3), 22-28 (Week 4), 29-31 (Week 5) */}
               <th colSpan={7} className="p-2 text-center border-l border-white/10 bg-cyan-950/20 text-cyan-300 font-cairo">
-                الأسبوع الأول
-              </th>
+{tr('الأسبوع الأول')}
+</th>
               <th colSpan={7} className="p-2 text-center border-l border-white/10 bg-indigo-950/20 text-indigo-300 font-cairo">
-                الأسبوع الثاني
-              </th>
+{tr('الأسبوع الثاني')}
+</th>
               <th colSpan={7} className="p-2 text-center border-l border-white/10 bg-purple-950/20 text-purple-300 font-cairo">
-                الأسبوع الثالث
-              </th>
+{tr('الأسبوع الثالث')}
+</th>
               <th colSpan={7} className="p-2 text-center border-l border-white/10 bg-pink-950/20 text-pink-300 font-cairo">
-                الأسبوع الرابع
-              </th>
+{tr('الأسبوع الرابع')}
+</th>
               {daysInMonth > 28 && (
                 <th colSpan={daysInMonth - 28} className="p-2 text-center border-l border-white/10 bg-emerald-950/20 text-emerald-300 font-cairo">
-                  الأسبوع الخامس
-                </th>
+{tr('الأسبوع الخامس')}
+</th>
               )}
-              <th className="p-2 text-center min-w-[70px] font-cairo">إجراءات</th>
+              <th className="p-2 text-center min-w-[70px] font-cairo">{tr('إجراءات')}</th>
             </tr>
 
             {/* Sub-Header: Day Numbers (1, 2, 3, ... 31) */}
             <tr className="bg-slate-900/90 text-gray-300 font-mono text-[11px] border-b border-white/10">
               <th className="p-2.5 text-right sticky right-0 bg-slate-900 z-20 min-w-[140px] font-cairo font-bold">
-                اسم العادة
-              </th>
+{tr('اسم العادة')}
+</th>
               <th className="p-2.5 text-center sticky right-[140px] bg-slate-900 z-20 min-w-[80px] border-l border-white/10 font-cairo font-bold">
-                المجموع %
-              </th>
+{tr('المجموع %')}
+</th>
 
               {daysArray.map((day) => {
                 const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -351,7 +355,7 @@ export function ExcelMonthlyHabitGrid({
                 )
               })}
 
-              <th className="p-2 text-center text-gray-400 font-cairo">إدارة</th>
+              <th className="p-2 text-center text-gray-400 font-cairo">{tr('إدارة')}</th>
             </tr>
           </thead>
 
@@ -364,24 +368,24 @@ export function ExcelMonthlyHabitGrid({
                 >
                   <CalendarDays className="w-10 h-10 mx-auto text-gray-600 mb-2" />
                   <p className="text-sm font-bold text-gray-300 font-cairo">
-                    لا توجد عادات مضافة لهذا الشهر حتى الآن
-                  </p>
+{tr('لا توجد عادات مضافة لهذا الشهر حتى الآن')}
+</p>
                   <p className="text-xs text-gray-500 font-cairo">
-                    ابدأ بإضافة عادة جديدة أو اختر حزمة جاهزة من مكتبة القوالب!
-                  </p>
+{tr('ابدأ بإضافة عادة جديدة أو اختر حزمة جاهزة من مكتبة القوالب!')}
+</p>
                   <div className="flex items-center justify-center gap-3 pt-2">
                     <button
                       onClick={onOpenAddModal}
                       className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs font-cairo hover:bg-cyan-400 transition-colors shadow-lg shadow-cyan-500/20"
                     >
-                      + إضافة أول عادة
-                    </button>
+{tr('+ إضافة أول عادة')}
+</button>
                     <button
                       onClick={onOpenTemplatesModal}
                       className="px-4 py-2 rounded-xl bg-purple-900/50 border border-purple-500/40 text-purple-300 font-bold text-xs font-cairo hover:bg-purple-900 transition-colors"
                     >
-                      استعراض القوالب الجاهزة
-                    </button>
+{tr('استعراض القوالب الجاهزة')}
+</button>
                   </div>
                 </td>
               </tr>
@@ -471,7 +475,7 @@ export function ExcelMonthlyHabitGrid({
                             {isRestDay && !isCompleted ? (
                               <div
                                 className="w-5 h-5 rounded-md border border-white/10 bg-slate-900/60 flex items-center justify-center text-gray-500 hover:text-gray-300 transition-colors"
-                                title="يوم راحة محدد"
+                                title={tr('يوم راحة محدد')}
                               >
                                 <Minus className="w-2.5 h-2.5 stroke-[3]" />
                               </div>
@@ -499,14 +503,14 @@ export function ExcelMonthlyHabitGrid({
                         <button
                           onClick={() => onOpenEditModal(habit)}
                           className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-cyan-300 transition-colors"
-                          title="تعديل العادة"
+                          title={tr('تعديل العادة')}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => onOpenDeleteConfirm(habit)}
                           className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-red-400 transition-colors"
-                          title="حذف العادة"
+                          title={tr('حذف العادة')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

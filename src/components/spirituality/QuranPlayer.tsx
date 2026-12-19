@@ -46,6 +46,7 @@ import {
 } from '@/lib/quranEffects'
 import { cn } from '@/lib/utils'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 const PLAYER_KEY = 'fekrto-quran-player'
 const EFFECTS_KEY = 'fekrto-quran-effects'
@@ -112,6 +113,7 @@ function parseStoredEffects(raw: StoredEffects): QuranEffectsState {
 }
 
 export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange }: QuranPlayerProps) {
+  const tr = useTr()
   const brand = useSiteBrand()
   const [reciterId, setReciterId] = useState(DEFAULT_RECITER_ID)
   const [recitationId, setRecitationId] = useState<string | null>(null)
@@ -340,7 +342,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
       session.metadata = new MediaMetadata({
         title: `سورة ${surahName}`,
         artist: reciter.name,
-        album: `${brand.ar} — ${RECITATION_STYLE_LABEL[recitation.style]}`,
+        album: `${typeof document !== 'undefined' && document.documentElement.lang === 'en' ? brand.en : brand.ar} — ${tr(RECITATION_STYLE_LABEL[recitation.style])}`,
       })
     } catch {
       // تجاهل
@@ -537,7 +539,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
         onError={() => {
           intendToPlay.current = false
           setIsPlaying(false)
-          setError('تعذّر تشغيل التلاوة — جرّب قارئ تاني')
+          setError(tr('تعذّر تشغيل التلاوة — جرّب قارئ تاني'))
         }}
         className="hidden"
       />
@@ -548,7 +550,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
           <div
             ref={trackRef}
             role="slider"
-            aria-label="موضع التلاوة"
+            aria-label={tr('موضع التلاوة')}
             aria-valuemin={0}
             aria-valuemax={Math.round(duration)}
             aria-valuenow={Math.round(time)}
@@ -595,11 +597,11 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
                     STYLE_BADGE[recitation.style]
                   )}
                 >
-                  {RECITATION_STYLE_LABEL[recitation.style]}
+                  {tr(RECITATION_STYLE_LABEL[recitation.style])}
                 </span>
               </div>
               <p className="truncate text-[10.5px] text-slate-400 font-cairo">
-                سورة {surahName} · تشغيل تلقائي للسورة اللي بعدها
+                {tr('سورة')} {surahName} · {tr('تشغيل تلقائي للسورة اللي بعدها')}
               </p>
             </div>
             <button
@@ -607,7 +609,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
               onClick={() => setSheet('reciters')}
               className="flex flex-none items-center gap-1 rounded-full border border-indigo-500/35 bg-indigo-500/20 px-2.5 py-1 text-[9.5px] font-bold text-indigo-200 font-cairo transition-colors hover:bg-indigo-500/30"
             >
-              <span>تغيير القارئ</span>
+              <span>{tr('تغيير القارئ')}</span>
               <ChevronUp className="h-3 w-3" />
             </button>
           </div>
@@ -616,7 +618,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
             <button
               type="button"
               onClick={() => changeSurah(-1)}
-              aria-label="السورة السابقة"
+              aria-label={tr('السورة السابقة')}
               className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-slate-400/10 text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-cyan-300"
             >
               <SkipBack className="h-4 w-4" />
@@ -624,7 +626,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
             <button
               type="button"
               onClick={toggle}
-              aria-label={isPlaying ? 'إيقاف التلاوة' : 'تشغيل التلاوة'}
+              aria-label={isPlaying ? tr('إيقاف التلاوة') : tr('تشغيل التلاوة')}
               className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 text-slate-950 shadow-[0_12px_26px_-10px_rgba(34,211,238,0.85)] transition-transform active:scale-95"
             >
               {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
@@ -632,7 +634,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
             <button
               type="button"
               onClick={() => changeSurah(1)}
-              aria-label="السورة التالية"
+              aria-label={tr('السورة التالية')}
               className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-slate-400/10 text-slate-300 transition-colors hover:border-cyan-400/40 hover:text-cyan-300"
             >
               <SkipForward className="h-4 w-4" />
@@ -654,7 +656,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
             )}
           >
             <EffectIcon className="h-3.5 w-3.5" />
-            <span>المؤثرات: {describeEffects(effects)}</span>
+            <span>{tr('المؤثرات:')} {describeEffects(effects, tr)}</span>
             <ChevronUp className="h-3 w-3 opacity-80" />
           </button>
         </div>
@@ -712,7 +714,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
                       : 'border-white/10 bg-slate-900/60 text-slate-300 hover:border-white/20'
                   )}
                 >
-                  {item.label}
+                  {tr(item.label)}
                 </button>
               ))}
             </div>
@@ -774,7 +776,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
                               STYLE_BADGE[entry.style]
                             )}
                           >
-                            {RECITATION_STYLE_LABEL[entry.style]}
+                            {tr(RECITATION_STYLE_LABEL[entry.style])}
                           </button>
                         ))}
                       </div>
@@ -806,7 +808,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
             <div className="flex items-start gap-2.5">
               <div className="flex-1">
                 <h2 className="text-[16.5px] font-extrabold text-white font-cairo">
-                  المؤثرات الصوتية
+                  {tr('المؤثرات الصوتية')}
                 </h2>
                 <p className="mt-1 text-[11px] leading-6 text-slate-400 font-cairo">
                   تشتغل تحت التلاوة، اختيارية ومقفولة افتراضيًا، وتقدر تشغّل أكتر من مؤثر مع بعض.
@@ -883,7 +885,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
               <div className="flex items-center justify-between text-[12px] font-bold text-slate-200 font-cairo">
                 <span className="flex items-center gap-1.5">
                   <Volume2 className="h-3.5 w-3.5" />
-                  مستوى المؤثرات
+                  {tr('مستوى المؤثرات')}
                 </span>
                 <span className="text-[11px] text-slate-400">{format(Math.round(effectVolume * 100))}٪</span>
               </div>
@@ -894,7 +896,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
                 value={Math.round(effectVolume * 100)}
                 onChange={(event) => changeVolume(Number(event.target.value) / 100)}
                 dir="rtl"
-                aria-label="مستوى صوت المؤثرات"
+                aria-label={tr('مستوى صوت المؤثرات')}
                 className="mt-3 h-1 w-full cursor-pointer appearance-none rounded-full outline-none [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-slate-100 [&::-webkit-slider-thumb]:shadow-md"
                 style={{
                   background: `linear-gradient(to left, #6366f1 ${Math.round(
@@ -904,7 +906,7 @@ export default function QuranPlayer({ pageSurah, format, apiRef, onPlayingChange
               />
               <p className="mt-2 text-[10px] text-slate-500 font-cairo">
                 {activeIds.length
-                  ? 'المستوى ده على كل المؤثرات اللي شغالة'
+                  ? tr('المستوى ده على كل المؤثرات اللي شغالة')
                   : 'اختار مؤثر الأول عشان يشتغل'}
               </p>
             </div>

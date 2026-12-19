@@ -18,6 +18,8 @@ interface LanguageContextValue {
   dir: Direction
   /** Translate a key. Falls back to the default locale, then to the key itself. */
   t: (key: string, vars?: Record<string, string | number>) => string
+  /** Translate a literal source string (Arabic) through the `src:` dictionary; returns it unchanged when there is no entry. */
+  tr: (text: string) => string
   /** Change the site language. Persists on the account when signed in, otherwise on this device. */
   setLocale: (code: string) => void
   /** True when the current choice is stored on the signed-in account. */
@@ -28,6 +30,7 @@ const LanguageContext = createContext<LanguageContextValue>({
   locale: DEFAULT_LOCALE,
   dir: getDirection(DEFAULT_LOCALE),
   t: (key, vars) => translate(DEFAULT_LOCALE, key, vars),
+  tr: (text) => text,
   setLocale: () => {},
   savedOnAccount: false,
 })
@@ -37,6 +40,8 @@ function applyToDocument(code: string) {
   const locale = getLocale(code)
   document.documentElement.lang = locale.code
   document.documentElement.dir = locale.dir
+  const title = translate(code, 'meta.title')
+  if (title && title !== 'meta.title') document.title = title
 }
 
 function writeCookie(code: string) {
@@ -104,6 +109,12 @@ export function LanguageProvider({
       locale,
       dir: getDirection(locale),
       t: (key, vars) => translate(locale, key, vars),
+      tr: (text) => {
+        if (!text) return text
+        const key = `src:${text}`
+        const out = translate(locale, key)
+        return out === key ? text : out
+      },
       setLocale,
       savedOnAccount,
     }),
@@ -120,4 +131,9 @@ export function useLanguage() {
 /** Shorthand: `const t = useT()`. */
 export function useT() {
   return useContext(LanguageContext).t
+}
+
+/** Shorthand: `const tr = useTr()` for translating literal source strings. */
+export function useTr() {
+  return useContext(LanguageContext).tr
 }

@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface DailyScheduleAnalyticsPanelProps {
   todayRate: number
@@ -35,7 +36,9 @@ export function DailyScheduleAnalyticsPanel({
   weeklyRemaining,
   weeklyTotalHours,
 }: DailyScheduleAnalyticsPanelProps) {
+  const tr = useTr()
   const brand = useSiteBrand()
+  const brandName = (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? brand.en : brand.ar
   const radius = 38
   const circ = 2 * Math.PI * radius
   const strokeDashoffset = circ - (todayRate / 100) * circ
@@ -45,8 +48,8 @@ export function DailyScheduleAnalyticsPanel({
       {/* 1. Daily Overview Card (نظرة عامة على اليوم) */}
       <div className="p-5 rounded-2xl sm:rounded-3xl bg-slate-950/70 border border-cyan-500/20 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] space-y-4">
         <h3 className="text-xs font-bold text-gray-400 text-center">
-          نظرة عامة على اليوم
-        </h3>
+{tr('نظرة عامة على اليوم')}
+</h3>
 
         {/* Circular SVG Gauge */}
         <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
@@ -89,12 +92,12 @@ export function DailyScheduleAnalyticsPanel({
             <span className="text-2xl font-black text-cyan-300 drop-shadow-[0_0_12px_rgba(34,211,238,0.4)]">
               {todayRate}%
             </span>
-            <span className="text-[10px] text-gray-400 font-bold">مكتملة</span>
+            <span className="text-[10px] text-gray-400 font-bold">{tr('مكتملة')}</span>
           </div>
         </div>
 
         <p className="text-center text-xs text-gray-300 font-bold">
-          {todayCompleted} مهام من {todayTotal} مكتملة
+          {tr('{done} مهام من {total} مكتملة').replace('{done}', String(todayCompleted)).replace('{total}', String(todayTotal))}
         </p>
 
         {/* 3 Metric Rows */}
@@ -104,7 +107,7 @@ export function DailyScheduleAnalyticsPanel({
               <div className="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-400">
                 <Clock className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs text-gray-400 font-medium">الوقت المستغرق</span>
+              <span className="text-xs text-gray-400 font-medium">{tr('الوقت المستغرق')}</span>
             </div>
             <span className="text-xs font-bold text-white font-mono">
               {timeSpentFormatted}
@@ -116,7 +119,7 @@ export function DailyScheduleAnalyticsPanel({
               <div className="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-400">
                 <Compass className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs text-gray-400 font-medium">المتبقي</span>
+              <span className="text-xs text-gray-400 font-medium">{tr('المتبقي')}</span>
             </div>
             <span className="text-xs font-bold text-white font-mono">
               {timeRemainingFormatted}
@@ -128,7 +131,7 @@ export function DailyScheduleAnalyticsPanel({
               <div className="w-7 h-7 rounded-lg bg-pink-500/15 border border-pink-400/30 flex items-center justify-center text-pink-400">
                 <Flame className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs text-gray-400 font-medium">أعلى أولوية</span>
+              <span className="text-xs text-gray-400 font-medium">{tr('أعلى أولوية')}</span>
             </div>
             <span className="text-xs font-bold text-pink-300">
               {highestPriorityLabel}
@@ -139,11 +142,11 @@ export function DailyScheduleAnalyticsPanel({
 
       {/* 2. Weekly Stats Card (إحصائيات الأسبوع) */}
       <div className="p-5 rounded-2xl sm:rounded-3xl bg-slate-950/70 border border-purple-500/20 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] space-y-3">
-        <h3 className="text-xs font-bold text-purple-300">إحصائيات الأسبوع</h3>
+        <h3 className="text-xs font-bold text-purple-300">{tr('إحصائيات الأسبوع')}</h3>
 
         <div className="space-y-2 text-xs">
           <div className="flex items-center justify-between py-1 border-b border-white/5">
-            <span className="text-gray-400">المهام المكتملة</span>
+            <span className="text-gray-400">{tr('المهام المكتملة')}</span>
             <div className="flex items-center gap-1.5 font-bold text-emerald-400 font-mono">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{weeklyCompleted}</span>
@@ -151,7 +154,7 @@ export function DailyScheduleAnalyticsPanel({
           </div>
 
           <div className="flex items-center justify-between py-1 border-b border-white/5">
-            <span className="text-gray-400">المهام المتبقية</span>
+            <span className="text-gray-400">{tr('المهام المتبقية')}</span>
             <div className="flex items-center gap-1.5 font-bold text-cyan-400 font-mono">
               <Clock className="w-3.5 h-3.5" />
               <span>{weeklyRemaining}</span>
@@ -159,18 +162,18 @@ export function DailyScheduleAnalyticsPanel({
           </div>
 
           <div className="flex items-center justify-between py-1 border-b border-white/5">
-            <span className="text-gray-400">إجمالي الوقت</span>
+            <span className="text-gray-400">{tr('إجمالي الوقت')}</span>
             <div className="flex items-center gap-1.5 font-bold text-purple-300 font-mono">
               <Calendar className="w-3.5 h-3.5" />
-              <span>{weeklyTotalHours} س</span>
+              <span>{weeklyTotalHours} {tr('س')}</span>
             </div>
           </div>
 
           <div className="flex items-center justify-between py-1">
-            <span className="text-gray-400">التميز والالتزام</span>
+            <span className="text-gray-400">{tr('التميز والالتزام')}</span>
             <div className="flex items-center gap-1.5 font-bold text-amber-300">
               <Star className="w-3.5 h-3.5 fill-amber-300" />
-              <span>نجم متألق</span>
+              <span>{tr('نجم متألق')}</span>
             </div>
           </div>
         </div>
@@ -184,13 +187,13 @@ export function DailyScheduleAnalyticsPanel({
 
         <div className="relative z-10 space-y-2">
           <span className="text-[11px] font-bold text-cyan-300 block">
-            الانضباط اليوم هو الحرية غداً
-          </span>
+{tr('الانضباط اليوم هو الحرية غداً')}
+</span>
           <p className="text-[10px] text-gray-400 italic">
-            «خطواتك المنظمة اليوم تمهد لك طريق النجاح المستقبلي»
-          </p>
+{tr('«خطواتك المنظمة اليوم تمهد لك طريق النجاح المستقبلي»')}
+</p>
           <span className="text-[9px] text-gray-500 block font-mono">
-            منصة {brand.ar} v2.0
+            {tr('منصة {brand} v2.0').replace('{brand}', brandName)}
           </span>
         </div>
       </div>

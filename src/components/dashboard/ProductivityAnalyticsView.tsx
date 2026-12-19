@@ -11,12 +11,14 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface ProductivityAnalyticsViewProps {
   analytics: AnalyticsSummary
 }
 
 export function ProductivityAnalyticsView({ analytics }: ProductivityAnalyticsViewProps) {
+  const tr = useTr()
   return (
     <div className="space-y-6">
       {/* 1. Header */}
@@ -140,7 +142,7 @@ export function ProductivityAnalyticsView({ analytics }: ProductivityAnalyticsVi
                       </span>
                     </div>
                     <span className="text-[10px] text-slate-400 whitespace-nowrap">
-                      {wp.weekLabel}
+                      {tr(wp.weekLabel)}
                     </span>
                   </div>
                 ))}
@@ -171,7 +173,7 @@ export function ProductivityAnalyticsView({ analytics }: ProductivityAnalyticsVi
                   </span>
                 </div>
                 <span className="text-[10px] text-slate-400 font-medium">
-                  {mp.monthName}
+                  {tr(mp.monthName)}
                 </span>
               </div>
             ))}

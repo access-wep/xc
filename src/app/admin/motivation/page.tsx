@@ -65,10 +65,13 @@ export default function AdminMotivationPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<MotivationalContent | null>(null)
   const [title, setTitle] = useState('')
+  const [titleEn, setTitleEn] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [category, setCategory] = useState<'nature' | 'cosmic' | 'cinematic' | 'fantasy' | 'mixed'>('cinematic')
   const [quoteAr, setQuoteAr] = useState('')
+  const [quoteEn, setQuoteEn] = useState('')
   const [quoteSubtext, setQuoteSubtext] = useState('')
+  const [quoteSubtextEn, setQuoteSubtextEn] = useState('')
   const [milestoneTrigger, setMilestoneTrigger] = useState<'start_of_day' | 'progress_50' | 'completed_100' | 'streak' | 'returning' | 'all'>('all')
   const [isActive, setIsActive] = useState(true)
   const [sortOrder, setSortOrder] = useState(1)
@@ -142,10 +145,13 @@ export default function AdminMotivationPage() {
   const handleOpenEdit = (item: MotivationalContent) => {
     setEditingItem(item)
     setTitle(item.title)
+    setTitleEn(item.title_en || '')
     setImageUrl(item.image_url)
     setCategory(item.category)
     setQuoteAr(item.quote_ar)
+    setQuoteEn(item.quote_en || '')
     setQuoteSubtext(item.quote_subtext || '')
+    setQuoteSubtextEn(item.quote_subtext_en || '')
     setMilestoneTrigger(item.milestone_trigger)
     setIsActive(item.is_active)
     setSortOrder(item.sort_order)
@@ -165,7 +171,10 @@ export default function AdminMotivationPage() {
             image_url: imageUrl,
             category,
             quote_ar: quoteAr,
+            quote_en: quoteEn || null,
             quote_subtext: quoteSubtext || null,
+            quote_subtext_en: quoteSubtextEn || null,
+            title_en: titleEn || null,
             milestone_trigger: milestoneTrigger,
             is_active: isActive,
             sort_order: Number(sortOrder),
@@ -179,7 +188,10 @@ export default function AdminMotivationPage() {
           image_url: imageUrl,
           category,
           quote_ar: quoteAr,
+          quote_en: quoteEn || null,
           quote_subtext: quoteSubtext || null,
+          quote_subtext_en: quoteSubtextEn || null,
+          title_en: titleEn || null,
           milestone_trigger: milestoneTrigger,
           is_active: isActive,
           sort_order: Number(sortOrder),
@@ -421,6 +433,18 @@ export default function AdminMotivationPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
+              العنوان بالإنجليزي (English title)
+            </label>
+            <Input
+              value={titleEn}
+              onChange={(e) => setTitleEn(e.target.value)}
+              placeholder="Mountain peak at sunrise"
+              dir="ltr"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
               رابط الصورة (Image URL) *
             </label>
             <Input
@@ -481,6 +505,18 @@ export default function AdminMotivationPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
+              الجملة التحفيزية بالإنجليزي (English quote)
+            </label>
+            <Input
+              value={quoteEn}
+              onChange={(e) => setQuoteEn(e.target.value)}
+              placeholder="You are stronger than your excuses"
+              dir="ltr"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
               النص التوضيحي الثانوي
             </label>
             <Textarea
@@ -488,6 +524,19 @@ export default function AdminMotivationPage() {
               onChange={(e) => setQuoteSubtext(e.target.value)}
               placeholder="كل إنجاز صغير يقربك من النسخة التي تحلم بها."
               rows={2}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
+              النص التوضيحي بالإنجليزي (English subtext)
+            </label>
+            <Textarea
+              value={quoteSubtextEn}
+              onChange={(e) => setQuoteSubtextEn(e.target.value)}
+              placeholder="Every small win brings you closer"
+              rows={2}
+              dir="ltr"
             />
           </div>
 

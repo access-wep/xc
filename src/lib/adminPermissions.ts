@@ -82,3 +82,27 @@ export function adminPermissionForPath(pathname: string): AdminPermissionKey | n
 export function permissionLabel(key: string): string {
   return ADMIN_PERMISSIONS.find((p) => p.key === key)?.title || key
 }
+
+// مستوى كل صلاحية: ممنوع، قراءة فقط، أو كامل
+export type AdminLevel = 'none' | 'read' | 'full'
+
+export const ADMIN_LEVEL_LABELS: Record<AdminLevel, string> = {
+  none: 'ممنوع',
+  read: 'قراءة',
+  full: 'كامل',
+}
+
+/** المستوى الفعلي لصلاحية من خريطة المستويات (الافتراضي: ممنوع) */
+export function levelOf(levels: Record<string, string> | null | undefined, key: string): AdminLevel {
+  const value = levels?.[key]
+  return value === 'read' || value === 'full' ? value : 'none'
+}
+
+/** ملخص جملة واحدة لصلاحيات مشرف */
+export function summarizeLevels(levels: Record<string, string> | null | undefined): string {
+  const parts = ADMIN_PERMISSIONS.filter((p) => !p.superOnly).map((p) => {
+    const level = levelOf(levels, p.key)
+    return `${p.title} (${ADMIN_LEVEL_LABELS[level]})`
+  })
+  return parts.join(' · ')
+}

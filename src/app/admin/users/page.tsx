@@ -26,10 +26,16 @@ import {
 import type { Profile } from '@/types/database'
 import {
   ADMIN_PERMISSION_GROUPS,
+  ADMIN_PERMISSIONS,
   ADMIN_PERMISSION_KEYS,
+  ADMIN_LEVEL_LABELS,
+  levelOf,
+  summarizeLevels,
   type AdminPermissionDef,
+  type AdminLevel,
 } from '@/lib/adminPermissions'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 
 // أي دور إداري (مشرف أو مسؤول أعلى) بيتعامل معاملة الأدمن في كل مكان
 const isAdminRole = (role?: string | null) => role === 'admin' || role === 'super_admin'
@@ -115,14 +121,19 @@ export default function AdminUsersPage() {
 
   const [users, setUsers] = useState<Profile[]>([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [filter, setFilter] = useState<'all' | 'admins' | 'users'>('all')
+  const [filter, setFilter] = useState<'all' | 'admins' | 'users' | 'subscribed' | 'free'>('all')
+  const [overview, setOverview] = useState<Record<string, {
+    planName: string | null
+    planIsYearly: boolean | null
+    lastSignInAt: string | null
+  }>>({})
   const [isLoading, setIsLoading] = useState(true)
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [currentRole, setCurrentRole] = useState<string | null>(null)
 
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null)
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
+  const [selectedLevels, setSelectedLevels] = useState<Record<string, AdminLevel>>({})
   const [isLoadingPermissions, setIsLoadingPermissions] = useState(false)
   const [isSavingPermissions, setIsSavingPermissions] = useState(false)
 
@@ -176,6 +187,18 @@ export default function AdminUsersPage() {
       const { data, error } = await query
       if (error) throw error
       setUsers(data || [])
+
+      // Plan + last login come from a security-definer RPC (auth.users is not readable client-side).
+      const { data: rows } = await supabase.rpc('admin_users_overview')
+      const map: Record<string, { planName: string | null; planIsYearly: boolean | null; lastSignInAt: string | null }> = {}
+      for (const row of (rows || []) as any[]) {
+        map[row.id] = {
+          planName: row.plan_name_ar || row.plan_name || null,
+          planIsYearly: row.plan_is_yearly ?? null,
+          lastSignInAt: row.last_sign_in_at ?? null,
+        }
+      }
+      setOverview(map)
     } catch (err) {
       console.error('Error fetching users:', err)
     } finally {
@@ -193,16 +216,25 @@ export default function AdminUsersPage() {
 
   const loadPermissions = async (userId: string) => {
     setIsLoadingPermissions(true)
-    setSelectedPermissions([])
+    setSelectedLevels({})
     try {
       const { data, error } = await supabase
         .from('admin_permissions')
-        .select('permissions')
+        .select('permissions, levels')
         .eq('user_id', userId)
         .maybeSingle()
       if (error) throw error
+      const stored = (data?.levels ?? {}) as Record<string, string>
       const list = Array.isArray(data?.permissions) ? (data?.permissions as string[]) : []
-      setSelectedPermissions(list)
+      const next: Record<string, AdminLevel> = {}
+      for (const permission of ADMIN_PERMISSIONS) {
+        next[permission.key] = stored[permission.key]
+          ? levelOf(stored, permission.key)
+          : list.includes(permission.key)
+            ? 'full'
+            : 'none'
+      }
+      setSelectedLevels(next)
     } catch (err) {
       console.error('Failed to load admin permissions:', err)
     } finally {
@@ -218,14 +250,12 @@ export default function AdminUsersPage() {
     if (isAdminRole(user.role) && user.role !== 'super_admin') {
       loadPermissions(user.id)
     } else {
-      setSelectedPermissions([])
+      setSelectedLevels({})
     }
   }
 
-  const togglePermission = (key: string) => {
-    setSelectedPermissions((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    )
+  const setPermissionLevel = (key: string, level: AdminLevel) => {
+    setSelectedLevels((prev) => ({ ...prev, [key]: level }))
   }
 
   const handleSavePermissions = async () => {
@@ -240,7 +270,8 @@ export default function AdminUsersPage() {
       const { error } = await supabase.from('admin_permissions').upsert(
         {
           user_id: selectedUser.id,
-          permissions: selectedPermissions,
+          levels: selectedLevels,
+          permissions: ADMIN_PERMISSIONS.filter((p) => levelOf(selectedLevels, p.key) !== 'none').map((p) => p.key),
           updated_at: new Date().toISOString(),
           updated_by: currentUserId,
         },
@@ -277,10 +308,12 @@ export default function AdminUsersPage() {
     setIsTogglingRole(true)
     setActionErrorMessage(null)
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ role: nextRole, updated_at: new Date().toISOString() })
-        .eq('id', targetUser.id)
+      // Server-side function: writes profiles.role and the auth metadata together,
+      // and refuses unless the caller is the owner account.
+      const { error } = await supabase.rpc('admin_set_role', {
+        p_user_id: targetUser.id,
+        p_role: nextRole,
+      })
 
       if (error) throw error
 
@@ -289,9 +322,9 @@ export default function AdminUsersPage() {
 
       if (nextRole === 'user') {
         await supabase.from('admin_permissions').delete().eq('user_id', targetUser.id)
-        setSelectedPermissions([])
+        setSelectedLevels({})
       } else {
-        setSelectedPermissions([])
+        setSelectedLevels({})
       }
 
       setActionSuccessMessage(
@@ -473,12 +506,19 @@ export default function AdminUsersPage() {
 
   const adminsCount = useMemo(() => users.filter((u) => isAdminRole(u.role)).length, [users])
   const usersCount = users.length - adminsCount
+  const subscribedCount = useMemo(
+    () => users.filter((u) => !!overview[u.id]?.planName).length,
+    [users, overview]
+  )
+  const freeCount = users.length - subscribedCount
 
   const visibleUsers = useMemo(() => {
     if (filter === 'admins') return users.filter((u) => isAdminRole(u.role))
     if (filter === 'users') return users.filter((u) => !isAdminRole(u.role))
+    if (filter === 'subscribed') return users.filter((u) => !!overview[u.id]?.planName)
+    if (filter === 'free') return users.filter((u) => !overview[u.id]?.planName)
     return users
-  }, [users, filter])
+  }, [users, filter, overview])
 
   const assignableUsers = useMemo(() => {
     const term = assignSearch.trim().toLowerCase()
@@ -555,12 +595,31 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'إجمالي المستخدمين', value: users.length, tone: 'text-gray-900 dark:text-white' },
+          { label: 'مشتركون', value: subscribedCount, tone: 'text-emerald-600 dark:text-emerald-400' },
+          { label: 'باقة مجانية', value: freeCount, tone: 'text-gray-500' },
+          { label: 'أدمن', value: adminsCount, tone: 'text-amber-600 dark:text-amber-400' },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3"
+          >
+            <div className={`text-xl font-black ${stat.tone}`}>{isLoading ? '—' : stat.value}</div>
+            <div className="text-[11px] font-bold text-gray-500 mt-0.5">{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
       {/* Tabs */}
       <div className="flex items-center gap-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
         {[
           { key: 'all' as const, label: 'الكل', count: users.length },
+          { key: 'subscribed' as const, label: 'مشتركون', count: subscribedCount },
+          { key: 'free' as const, label: 'مجاني', count: freeCount },
           { key: 'admins' as const, label: 'مسؤولون', count: adminsCount },
-          { key: 'users' as const, label: 'مستخدمون', count: usersCount },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -591,22 +650,23 @@ export default function AdminUsersPage() {
               const isSelf = u.id === currentUserId
               const canWithdraw = isSuperAdmin && !isSelf && isAdminRole(u.role) && u.role !== 'super_admin'
               return (
-                <div key={u.id} className="flex items-center gap-3 px-4 py-3">
+                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 py-3">
                   <button
                     onClick={() => openUser(u)}
                     className="flex items-center gap-3 flex-1 min-w-0 text-start cursor-pointer"
                   >
-                    <span
-                      className={`w-9 h-9 flex-none rounded-xl grid place-items-center text-xs font-bold ${
+                    <UserAvatar
+                      src={u.avatar_url}
+                      name={u.full_name}
+                      fallback="؟"
+                      className={`w-9 h-9 flex-none rounded-xl text-xs font-bold ${
                         u.role === 'super_admin'
                           ? 'bg-amber-500 text-gray-950'
                           : u.role === 'admin'
                           ? 'bg-indigo-500 text-white'
                           : 'bg-cyan-500 text-gray-950'
                       }`}
-                    >
-                      {(u.full_name || '؟').trim().slice(0, 2)}
-                    </span>
+                    />
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-gray-900 dark:text-white truncate">
@@ -621,10 +681,27 @@ export default function AdminUsersPage() {
                       <span className="block text-[10px] text-gray-400 font-mono truncate" dir="ltr">
                         {u.email}
                       </span>
+                      <span className="block sm:hidden text-[10px] text-gray-400 font-bold mt-0.5">
+                        {overview[u.id]?.lastSignInAt
+                          ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
+                          : 'لم يدخل بعد'}
+                      </span>
                     </span>
                   </button>
 
-                  <div className="flex items-center gap-2 flex-none">
+                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-none sm:ps-0">
+                    <Badge variant={overview[u.id]?.planName ? 'success' : 'outline'} className="text-[10px]">
+                      {overview[u.id]?.planName
+                        ? overview[u.id]?.planIsYearly
+                          ? 'برو سنوي'
+                          : 'برو شهري'
+                        : 'مجاني'}
+                    </Badge>
+                    <span className="text-[10px] text-gray-400 font-bold hidden sm:inline">
+                      {overview[u.id]?.lastSignInAt
+                        ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
+                        : 'لم يدخل بعد'}
+                    </span>
                     {canWithdraw && (
                       <button
                         onClick={() => handleChangeRole(u, 'user')}
@@ -636,9 +713,20 @@ export default function AdminUsersPage() {
                     )}
                     <Badge variant={roleBadgeVariant(u.role) as any}>{roleLabel(u.role)}</Badge>
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
-                      title={u.is_active ? 'نشط' : 'موقوف'}
-                    />
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        u.is_active
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                          : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400'
+                      }`}
+                    >
+                      {u.is_active ? 'نشط' : 'موقوف'}
+                    </span>
+                    <button
+                      onClick={() => openUser(u)}
+                      className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                    >
+                      فتح
+                    </button>
                   </div>
                 </div>
               )
@@ -666,9 +754,33 @@ export default function AdminUsersPage() {
             </div>
 
             <div className="border-y border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
-              <div className="flex items-center justify-between py-2">
-                <span className="text-gray-500">الدور الحالي</span>
-                <Badge variant={roleBadgeVariant(selectedUser.role) as any}>{roleLabel(selectedUser.role)}</Badge>
+              <div className="py-2 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">الدور</span>
+                  <Badge variant={roleBadgeVariant(selectedUser.role) as any}>{roleLabel(selectedUser.role)}</Badge>
+                </div>
+                {isSuperAdmin && !selectedIsSelf && !selectedIsSuperAdmin && (
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
+                    {(['user', 'admin'] as const).map((role) => (
+                      <button
+                        key={role}
+                        type="button"
+                        disabled={isTogglingRole}
+                        onClick={() => {
+                          if (selectedUser.role === role) return
+                          handleChangeRole(selectedUser, role)
+                        }}
+                        className={`flex-1 text-[11px] font-bold py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-60 ${
+                          selectedUser.role === role
+                            ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm'
+                            : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                        }`}
+                      >
+                        {role === 'user' ? 'مستخدم' : 'مشرف'}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex items-center justify-between py-2">
                 <span className="text-gray-500">تاريخ التسجيل</span>
@@ -729,17 +841,47 @@ export default function AdminUsersPage() {
                     {ADMIN_PERMISSION_GROUPS.map((group) => (
                       <div key={group.group}>
                         <p className="text-[10px] font-bold text-gray-400 mt-2 mb-1">{group.group}</p>
-                        {group.items.map((permission) => (
-                          <PermissionSwitch
-                            key={permission.key}
-                            permission={permission}
-                            checked={selectedPermissions.includes(permission.key)}
-                            locked={permission.superOnly || !isSuperAdmin}
-                            onToggle={() => togglePermission(permission.key)}
-                          />
-                        ))}
+                        {group.items.map((permission) => {
+                          const locked = permission.superOnly || !isSuperAdmin
+                          const current = levelOf(selectedLevels, permission.key)
+                          return (
+                            <div
+                              key={permission.key}
+                              className="py-2.5 border-b border-gray-100 dark:border-gray-800 last:border-0"
+                            >
+                              <p className={`text-[11.5px] font-bold ${locked ? 'text-gray-400' : 'text-gray-900 dark:text-white'}`}>
+                                {permission.title}
+                              </p>
+                              <p className="text-[10px] text-gray-500 mt-0.5">{permission.desc}</p>
+                              <div className="flex items-center gap-1 mt-1.5 p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
+                                {(['none', 'read', 'full'] as AdminLevel[]).map((level) => (
+                                  <button
+                                    key={level}
+                                    type="button"
+                                    disabled={locked}
+                                    onClick={() => setPermissionLevel(permission.key, level)}
+                                    className={`flex-1 text-[10.5px] font-bold py-1.5 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                                      current === level
+                                        ? level === 'full'
+                                          ? 'bg-emerald-500 text-white shadow-sm'
+                                          : level === 'read'
+                                            ? 'bg-amber-500 text-gray-950 shadow-sm'
+                                            : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 shadow-sm'
+                                        : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                                    }`}
+                                  >
+                                    {ADMIN_LEVEL_LABELS[level]}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
                     ))}
+                    <p className="text-[10.5px] text-gray-500 leading-relaxed mt-3 p-2 rounded-lg bg-gray-50 dark:bg-gray-900">
+                      {summarizeLevels(selectedLevels)}
+                    </p>
                   </div>
                 )}
 

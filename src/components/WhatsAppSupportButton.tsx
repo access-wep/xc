@@ -5,11 +5,13 @@ import { Headphones } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import { brandText } from '@/lib/siteBrand'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 const supportMessage = 'مرحباً، أود الاستفسار وطلب الدعم الفني بخصوص منصة فكرتو'
 
 export function WhatsAppSupportLink({ className, onClick, tabIndex }: { className?: string; onClick?: () => void; tabIndex?: number }) {
   const brand = useSiteBrand()
+  const tr = useLanguage().tr
   const [href, setHref] = useState<string | null>(null)
   useEffect(() => {
     let current = true
@@ -28,6 +30,6 @@ export function WhatsAppSupportLink({ className, onClick, tabIndex }: { classNam
   }, [brand])
   if (!href) return null
   return <a href={href} target="_blank" rel="noopener noreferrer" className={className} onClick={onClick} tabIndex={tabIndex}>
-    <Headphones aria-hidden="true" className="w-4 h-4 shrink-0" /><span>الدعم الفني</span>
+    <Headphones aria-hidden="true" className="w-4 h-4 shrink-0" /><span>{tr('الدعم الفني')}</span>
   </a>
 }

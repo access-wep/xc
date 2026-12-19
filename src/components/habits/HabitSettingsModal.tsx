@@ -16,6 +16,7 @@ import {
   Check,
 } from 'lucide-react'
 import type { MonthlyHabitSettings } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface HabitSettingsModalProps {
   isOpen: boolean
@@ -30,6 +31,7 @@ export function HabitSettingsModal({
   settings,
   onSaveSettings,
 }: HabitSettingsModalProps) {
+  const tr = useTr()
   const [autoRotate, setAutoRotate] = useState(settings.auto_rotate_images ?? true)
   const [rotateInterval, setRotateInterval] = useState(settings.rotate_interval_seconds ?? 30)
   const [soundEnabled, setSoundEnabled] = useState(settings.sound_enabled ?? false)
@@ -65,13 +67,13 @@ export function HabitSettingsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="إعدادات المستخدم"
+      title={tr('إعدادات المستخدم')}
       size="md"
     >
       <div className="space-y-6 text-right font-cairo">
         {/* Preferred Default View */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-gray-300">طريقة العرض الافتراضية</label>
+          <label className="text-xs font-bold text-gray-300">{tr('طريقة العرض الافتراضية')}</label>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <button
               type="button"
@@ -82,8 +84,8 @@ export function HabitSettingsModal({
                   : 'bg-slate-900 border-white/10 text-gray-400'
               }`}
             >
-              العرض الأصلي (جدول Excel)
-            </button>
+{tr('العرض الأصلي (جدول Excel)')}
+</button>
             <button
               type="button"
               onClick={() => setPreferredView('enhanced')}
@@ -93,8 +95,8 @@ export function HabitSettingsModal({
                   : 'bg-slate-900 border-white/10 text-gray-400'
               }`}
             >
-              العرض المطور (بطاقات ذكية)
-            </button>
+{tr('العرض المطور (بطاقات ذكية)')}
+</button>
           </div>
         </div>
 
@@ -112,15 +114,15 @@ export function HabitSettingsModal({
               htmlFor="autoRotateCheck"
               className="text-xs font-bold text-white cursor-pointer"
             >
-              التغيير التلقائي للصور التحفيزية
-            </label>
+{tr('التغيير التلقائي للصور التحفيزية')}
+</label>
           </div>
 
           {autoRotate && (
             <div className="space-y-2 pt-2 border-t border-white/5">
               <div className="flex items-center justify-between text-xs text-gray-400">
-                <span className="font-mono text-cyan-300">{rotateInterval} ثانية</span>
-                <span>فترة تبديل الصورة:</span>
+                <span className="font-mono text-cyan-300">{rotateInterval} {tr('ثانية')}</span>
+                <span>{tr('فترة تبديل الصورة:')}</span>
               </div>
               <div className="grid grid-cols-4 gap-2 text-xs">
                 {[15, 30, 45, 60].map((sec) => (
@@ -153,8 +155,8 @@ export function HabitSettingsModal({
               className="w-4 h-4 rounded text-emerald-500 focus:ring-0 accent-emerald-400 cursor-pointer"
             />
             <label htmlFor="soundCheck" className="text-xs font-bold text-white cursor-pointer">
-              مؤثرات صوتية هادئة عند إنجاز العادات
-            </label>
+{tr('مؤثرات صوتية هادئة عند إنجاز العادات')}
+</label>
           </div>
 
           {soundEnabled && (
@@ -167,11 +169,11 @@ export function HabitSettingsModal({
                 className="text-xs border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
               >
                 <Volume2 className="w-3.5 h-3.5 ml-1.5" />
-                <span>تجربة الصوت الآن ♫</span>
+                <span>{tr('تجربة الصوت الآن ♫')}</span>
               </Button>
               <span className="text-[11px] text-gray-400">
-                نغمة بلورية لطيفة تعزز شعور الإنجاز
-              </span>
+{tr('نغمة بلورية لطيفة تعزز شعور الإنجاز')}
+</span>
             </div>
           )}
         </div>
@@ -190,19 +192,19 @@ export function HabitSettingsModal({
               htmlFor="reducedMotionCheck"
               className="text-xs font-bold text-white block cursor-pointer"
             >
-              تقليل الحركة والمؤثرات البصرية (Reduced Motion)
-            </label>
+{tr('تقليل الحركة والمؤثرات البصرية (Reduced Motion)')}
+</label>
             <span className="text-[10px] text-gray-400">
-              يقلل من حركات الانتقال والتأثيرات ثلاثية الأبعاد لتوفير الطاقة وزيادة راحة العين
-            </span>
+{tr('يقلل من حركات الانتقال والتأثيرات ثلاثية الأبعاد لتوفير الطاقة وزيادة راحة العين')}
+</span>
           </div>
         </div>
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-            إلغاء
-          </Button>
+{tr('إلغاء')}
+</Button>
           <Button
             type="button"
             onClick={handleSave}

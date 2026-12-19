@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import type { Habit } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface HabitArchiveModalProps {
   isOpen: boolean
@@ -40,6 +41,8 @@ const ARABIC_MONTHS = [
   'نوفمبر',
   'ديسمبر',
 ]
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+const monthName = (i: number) => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? EN_MONTHS : ARABIC_MONTHS)[i] || ''
 
 export function HabitArchiveModal({
   isOpen,
@@ -51,13 +54,14 @@ export function HabitArchiveModal({
   archivedHabits,
   onRestoreHabit,
 }: HabitArchiveModalProps) {
+  const tr = useTr()
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth()
 
   // Full Year 12 Months Matrix
   const yearMonths = Array.from({ length: 12 }, (_, i) => ({
     index: i,
-    name: ARABIC_MONTHS[i],
+    name: monthName(i),
     isCurrent: i === currentMonth,
   }))
 
@@ -65,7 +69,7 @@ export function HabitArchiveModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="أرشيف الشهور والعادات السابقة"
+      title={tr('أرشيف الشهور والعادات السابقة')}
       size="lg"
     >
       <div className="space-y-6 text-right font-cairo">
@@ -79,13 +83,13 @@ export function HabitArchiveModal({
                 <Unlock className="w-4 h-4 text-emerald-400" />
               )}
               <span>
-                حالة شهر {ARABIC_MONTHS[currentMonth]} {currentYear}:{' '}
+                {tr('حالة شهر')} {monthName(currentMonth)} {currentYear}:{' '}
                 {isCurrentMonthLocked ? 'مغلق (محمي من التعديل)' : 'مفتوح وقابل للتعديل'}
               </span>
             </h4>
             <p className="text-[11px] text-gray-400 mt-1">
-              إغلاق الشهر يحمي إنجازاتك التاريخية من التغيير العفوي، ويمكنك إعادة فتحه في أي وقت.
-            </p>
+{tr('إغلاق الشهر يحمي إنجازاتك التاريخية من التغيير العفوي، ويمكنك إعادة فتحه في أي وقت.')}
+</p>
           </div>
 
           <Button
@@ -105,7 +109,7 @@ export function HabitArchiveModal({
         {/* 12 Months Fast Navigation Matrix */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-gray-400">انقر للانتقال المباشر</span>
+            <span className="text-xs text-gray-400">{tr('انقر للانتقال المباشر')}</span>
             <h5 className="text-xs font-bold text-gray-300">
               شهور سنة {currentYear}
             </h5>
@@ -138,18 +142,18 @@ export function HabitArchiveModal({
         <div className="space-y-3 pt-3 border-t border-white/10">
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-400">
-              {archivedHabits.length} عادات في الأرشيف
+              {archivedHabits.length} {tr('عادات')} {tr('في الأرشيف')}
             </span>
             <h5 className="text-xs font-bold text-gray-300 flex items-center gap-2">
               <Archive className="w-4 h-4 text-amber-400" />
-              <span>العادات المؤرشفة</span>
+              <span>{tr('العادات المؤرشفة')}</span>
             </h5>
           </div>
 
           {archivedHabits.length === 0 ? (
             <p className="text-xs text-gray-500 text-center py-4 bg-slate-900/40 rounded-xl border border-white/5">
-              لا توجد عادات مؤرشفة حالياً.
-            </p>
+{tr('لا توجد عادات مؤرشفة حالياً.')}
+</p>
           ) : (
             <div className="space-y-2 max-h-48 overflow-y-auto p-1">
               {archivedHabits.map((habit) => (
@@ -164,7 +168,7 @@ export function HabitArchiveModal({
                     className="text-xs font-bold text-cyan-400 hover:bg-cyan-500/10 border-cyan-500/30"
                   >
                     <RotateCcw className="w-3.5 h-3.5 ml-1.5" />
-                    <span>استعادة للجدول</span>
+                    <span>{tr('استعادة للجدول')}</span>
                   </Button>
 
                   <div className="flex items-center gap-2.5">
@@ -185,8 +189,8 @@ export function HabitArchiveModal({
         {/* Footer */}
         <div className="flex justify-end pt-3 border-t border-white/10">
           <Button variant="outline" onClick={onClose}>
-            إغلاق
-          </Button>
+{tr('إغلاق')}
+</Button>
         </div>
       </div>
     </Modal>

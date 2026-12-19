@@ -3,6 +3,8 @@
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, ChevronRight, ChevronLeft } from 'lucide-react'
+import { useLanguage } from '@/contexts/LanguageContext'
+import { biText } from '@/lib/bilingual'
 import type { MotivationalContent, MonthlyHabitsHubAdminConfig } from '@/types/database'
 
 interface MotivationalHeroBannerProps {
@@ -20,19 +22,20 @@ export function MotivationalHeroBanner({
   onPrev,
   reducedMotion = false,
 }: MotivationalHeroBannerProps) {
+  const { locale, tr } = useLanguage()
   const defaultImage =
     'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2400&q=95'
 
   const activeImage = adminConfig?.image_url || currentContent?.image_url || defaultImage
   const quoteTitle =
-    adminConfig?.title ||
-    currentContent?.quote_ar ||
-    'ما تزرعه اليوم تحصده غداً'
+    biText(locale, adminConfig?.title || currentContent?.quote_ar, adminConfig?.title_en || currentContent?.quote_en) ||
+    (locale === 'en' ? 'What you plant today, you harvest tomorrow' : 'ما تزرعه اليوم تحصده غداً')
   const quoteSub =
-    adminConfig?.subtitle ||
-    currentContent?.quote_subtext ||
-    'التخطيط هو الجسر الواصل بين أحلامك وإنجازاتك الحقيقية'
-  const badgeText = adminConfig?.badge_text || 'يوم جديد. فرصة جديدة'
+    biText(locale, adminConfig?.subtitle || currentContent?.quote_subtext, adminConfig?.subtitle_en || currentContent?.quote_subtext_en) ||
+    (locale === 'en' ? 'Planning is the bridge between your dreams and what you actually achieve' : 'التخطيط هو الجسر الواصل بين أحلامك وإنجازاتك الحقيقية')
+  const badgeText =
+    biText(locale, adminConfig?.badge_text, adminConfig?.badge_text_en) ||
+    (locale === 'en' ? 'A new day. A new chance' : 'يوم جديد. فرصة جديدة')
   const showBadge = adminConfig?.show_badge !== false
 
   const bannerHeight = adminConfig?.height_px || 340
@@ -86,14 +89,14 @@ export function MotivationalHeroBanner({
           <button
             onClick={onPrev}
             className="p-2.5 rounded-xl bg-slate-950/80 border border-white/20 text-white/80 hover:text-white pointer-events-auto backdrop-blur-md transition-all hover:scale-110 shadow-xl"
-            title="الصورة السابقة"
+            title={tr('الصورة السابقة')}
           >
             <ChevronRight className="w-5 h-5" />
           </button>
           <button
             onClick={onNext}
             className="p-2.5 rounded-xl bg-slate-950/80 border border-white/20 text-white/80 hover:text-white pointer-events-auto backdrop-blur-md transition-all hover:scale-110 shadow-xl"
-            title="الصورة التالية"
+            title={tr('الصورة التالية')}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>

@@ -28,6 +28,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 
 interface SidebarProps {
   isOpen?: boolean
@@ -48,7 +49,7 @@ interface NavItem {
 }
 
 export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
   const brand = useSiteBrand()
   const pathname = usePathname()
   const [planOpen, setPlanOpen] = React.useState(true)
@@ -122,7 +123,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             <BrandIcon size={36} className="rounded-xl shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
               <span className="font-black text-lg text-white leading-tight font-cairo">
-                {brand.ar}
+                {locale === 'ar' ? brand.ar : brand.en}
               </span>
               <span className="text-[10px] text-cyan-300 font-bold tracking-wider">{t('dash.tagline')}</span>
             </div>
@@ -141,9 +142,11 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         {/* User Card */}
         <div className="p-4 mx-4 my-3 rounded-2xl bg-slate-900/70 border border-white/10 shadow-inner">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-600 text-slate-950 font-black flex items-center justify-center text-sm shadow-md shadow-cyan-500/20 flex-shrink-0">
-              {profile?.full_name ? profile.full_name.slice(0, 2) : 'ف'}
-            </div>
+            <UserAvatar
+              src={profile?.avatar_url}
+              name={profile?.full_name}
+              className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-600 text-slate-950 font-black text-sm shadow-md shadow-cyan-500/20 flex-shrink-0"
+            />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white truncate font-cairo">
                 {profile?.full_name || user?.email?.split('@')[0] || t('profile.user')}

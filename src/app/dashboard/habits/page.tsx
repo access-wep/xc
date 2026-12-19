@@ -10,10 +10,13 @@ import { MonthlyHabitsTrackerView } from '@/components/dashboard/MonthlyHabitsTr
 import type { Habit, HabitLog } from '@/types/database'
 import { Sparkles, Target, Flame, Award, ChevronRight, ChevronLeft } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { useTr } from '@/contexts/LanguageContext'
 
 export default function HabitsPage() {
+  const tr = useTr()
   const { fmtMonthYear } = useDateFormat()
   const brand = useSiteBrand()
+  const brandName = (typeof document !== 'undefined' && document.documentElement.lang === 'en') ? brand.en : brand.ar
   const { user } = useAuth()
   const { canAccessHabits, isLoading: isPlanLoading } = usePlanFeatures()
   const supabase = createClient()
@@ -146,7 +149,7 @@ export default function HabitsPage() {
   // Delete habit
   const handleDeleteHabit = async (habitId: string) => {
     if (!user) return
-    if (!confirm('هل أنت متأكد من حذف هذه العادة؟')) return
+    if (!confirm(tr('هل أنت متأكد من حذف هذه العادة؟'))) return
 
     try {
       setHabits((prev) => prev.filter((h) => h.id !== habitId))
@@ -164,23 +167,23 @@ export default function HabitsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-white flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-emerald-500" />
-            <span>متابعة العادات الشهرية</span>
+            <span>{tr('متابعة العادات الشهرية')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            ابنِ عادات قوية وثابتة تدعم إنتاجيتك اليومية ونمط حياتك المتوازن
-          </p>
+{tr('ابنِ عادات قوية وثابتة تدعم إنتاجيتك اليومية ونمط حياتك المتوازن')}
+</p>
         </div>
 
         <PaywallLockedCard
-          title="متابعة العادات الشهرية (31 يوماً)"
-          description={`نظام بناء وتتبع العادات اليومية مع مؤشرات الاستمرارية والألوان التمييزية متاح حصرياً لمشتركي ${brand.ar} برو.`}
+          title={tr('متابعة العادات الشهرية (31 يوماً)')}
+          description={tr('نظام بناء وتتبع العادات اليومية مع مؤشرات الاستمرارية والألوان التمييزية متاح حصرياً لمشتركي {brand} برو.').replace('{brand}', brandName)}
           features={[
-            'شبكة تتبع العادات الكاملة (31 يوماً في الشهر)',
-            'إحصائيات الإنجاز الشهري ومعدل الالتزام لكل عادة',
-            'إضافة عدد غير محدود من العادات وتخصيص ألوانها',
-            'التزامن الفوري مع جداولك اليومية والأسبوعية',
+            tr('شبكة تتبع العادات الكاملة (31 يوماً في الشهر)'),
+            tr('إحصائيات الإنجاز الشهري ومعدل الالتزام لكل عادة'),
+            tr('إضافة عدد غير محدود من العادات وتخصيص ألوانها'),
+            tr('التزامن الفوري مع جداولك اليومية والأسبوعية'),
           ]}
         />
       </div>
@@ -192,13 +195,13 @@ export default function HabitsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-2xl font-black text-white flex items-center gap-2">
             <Sparkles className="w-6 h-6 text-emerald-500" />
-            <span>متابعة العادات الشهرية</span>
+            <span>{tr('متابعة العادات الشهرية')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            ابنِ عادات قوية وثابتة تدعم إنتاجيتك اليومية ونمط حياتك المتوازن
-          </p>
+{tr('ابنِ عادات قوية وثابتة تدعم إنتاجيتك اليومية ونمط حياتك المتوازن')}
+</p>
         </div>
 
         {/* Month Navigator */}
@@ -211,7 +214,7 @@ export default function HabitsPage() {
               setCurrentDate(prev)
             }}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-            title="الشهر السابق"
+            title={tr('الشهر السابق')}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -226,7 +229,7 @@ export default function HabitsPage() {
               setCurrentDate(next)
             }}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-            title="الشهر التالي"
+            title={tr('الشهر التالي')}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>

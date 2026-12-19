@@ -30,6 +30,7 @@ import type {
   DailyScheduleAdminConfig,
   TaskExecutionLog,
 } from '@/types/database'
+import { useTr } from '@/contexts/LanguageContext'
 
 const DEFAULT_ADMIN_CONFIG: DailyScheduleAdminConfig = {
   allow_custom_recurrence: true,
@@ -73,6 +74,7 @@ const ARABIC_DAYS_ORDER = [
 ]
 
 export default function TodaySchedulePage() {
+  const tr = useTr()
   const { fmtDate } = useDateFormat()
   const { user, isAdmin } = useAuth()
   const policy = useUserPagesPolicy()
@@ -126,10 +128,31 @@ export default function TodaySchedulePage() {
       const d = new Date(saturday)
       d.setDate(saturday.getDate() + i)
       const dStr = d.toISOString().split('T')[0]
-      const dayName = ARABIC_DAYS_ORDER[i]
+      const dayName = tr(ARABIC_DAYS_ORDER[i])
       const formattedDate = fmtDate(d, { day: 'numeric', month: 'long' })
 
       list.push({ date: d, dateStr: dStr, dayName, formattedDate })
+    }
+    return list
+  }, [activeDate])
+
+  // The day strip shows the whole month of the active date, with the month
+  // before and after attached so scrolling continues into the next month.
+  const stripDays = useMemo(() => {
+    const list: Array<{ date: Date; dateStr: string; dayName: string; formattedDate: string }> = []
+    const monthStart = new Date(activeDate.getFullYear(), activeDate.getMonth(), 1)
+    const first = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1)
+    const last = new Date(monthStart.getFullYear(), monthStart.getMonth() + 2, 0)
+
+    for (let d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
+      const day = new Date(d)
+      const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      list.push({
+        date: day,
+        dateStr,
+        dayName: tr(ARABIC_DAYS_ORDER[(day.getDay() + 1) % 7]),
+        formattedDate: fmtDate(day, { day: 'numeric', month: 'long' }),
+      })
     }
     return list
   }, [activeDate])
@@ -156,7 +179,7 @@ export default function TodaySchedulePage() {
           .from('schedules')
           .insert({
             user_id: user.id,
-            name: 'جدولي اليومي العام',
+            name: tr('جدولي اليومي العام'),
             type: 'daily',
             start_date: activeDateStr,
             end_date: activeDateStr,
@@ -212,12 +235,13 @@ export default function TodaySchedulePage() {
 
       // 4. Ensure schedule_day exists for all 7 days of the active week
       const weekDateStrings = weekDays.map((w) => w.dateStr)
+      const stripDateStrings = stripDays.map((w) => w.dateStr)
 
       let { data: existingDays } = await supabase
         .from('schedule_days')
         .select('id, date, schedule_id')
         .eq('schedule_id', schedId)
-        .in('date', weekDateStrings)
+        .in('date', stripDateStrings)
 
       const existingDateMap = new Map((existingDays || []).map((d) => [d.date, d.id]))
       const missingDays = weekDays.filter((w) => !existingDateMap.has(w.dateStr))
@@ -260,7 +284,7 @@ export default function TodaySchedulePage() {
         .from('task_execution_logs')
         .select('*')
         .eq('user_id', user.id)
-        .in('execution_date', weekDateStrings)
+        .in('execution_date', stripDateStrings)
 
       const logsMap: Record<string, TaskExecutionLog> = {}
       ;(logsData || []).forEach((l) => {
@@ -279,7 +303,7 @@ export default function TodaySchedulePage() {
     } finally {
       setIsLoading(false)
     }
-  }, [user, activeDateStr, weekDays])
+  }, [user, activeDateStr, weekDays, stripDays])
 
   useEffect(() => {
     loadDailyScheduleData()
@@ -288,9 +312,9 @@ export default function TodaySchedulePage() {
   // =========================================================================
   // 2. STATS & PROGRESS COMPUTATIONS
   // =========================================================================
-  // Days progress list for the 7-day bar
+  // Days progress list for the continuous day strip
   const daysProgressList: DayProgress[] = useMemo(() => {
-    return weekDays.map((w) => {
+    return stripDays.map((w) => {
       // Find tasks assigned to this date
       const dayTasks = allWeekTasks.filter((t) => {
         const logKey = `${t.id}_${w.dateStr}`
@@ -329,7 +353,7 @@ export default function TodaySchedulePage() {
         rate,
       }
     })
-  }, [weekDays, allWeekTasks, executionLogs])
+  }, [stripDays, allWeekTasks, executionLogs])
 
   // Active day stats
   const activeDayProgress = useMemo(() => {
@@ -366,17 +390,17 @@ export default function TodaySchedulePage() {
     const formatM = (mins: number) => {
       const h = Math.floor(mins / 60)
       const m = mins % 60
-      if (h > 0 && m > 0) return `${h} س ${m} د`
-      if (h > 0) return `${h} س`
-      return `${m} د`
+      if (h > 0 && m > 0) return `${h} ${tr('س')} ${m} ${tr('د')}`
+      if (h > 0) return `${h} ${tr('س')}`
+      return `${m} ${tr('د')}`
     }
 
     return {
-      spentFormatted: spentMinutes > 0 ? formatM(spentMinutes) : '0 د',
-      remainingFormatted: remainingMinutes > 0 ? formatM(remainingMinutes) : '0 د',
-      highestPriorityLabel: hasHighPriority ? 'عالية' : 'متوسطة',
+      spentFormatted: spentMinutes > 0 ? formatM(spentMinutes) : `0 ${tr('د')}`,
+      remainingFormatted: remainingMinutes > 0 ? formatM(remainingMinutes) : `0 ${tr('د')}`,
+      highestPriorityLabel: hasHighPriority ? tr('عالية') : tr('متوسطة'),
     }
-  }, [tasks])
+  }, [tasks, tr])
 
   // Weekly aggregate metrics
   const weeklyMetrics = useMemo(() => {
@@ -577,23 +601,6 @@ export default function TodaySchedulePage() {
     }
   }
 
-  // Week navigation
-  const handlePrevWeek = () => {
-    setActiveDate((prev) => {
-      const d = new Date(prev)
-      d.setDate(d.getDate() - 7)
-      return d
-    })
-  }
-
-  const handleNextWeek = () => {
-    setActiveDate((prev) => {
-      const d = new Date(prev)
-      d.setDate(d.getDate() + 7)
-      return d
-    })
-  }
-
   if (policy.pause.daily_paused && !isAdmin) {
     return <PagePausedView message={policy.pause.message} />
   }
@@ -609,7 +616,7 @@ export default function TodaySchedulePage() {
         {/* Title & Subtitle */}
         <div>
           <div className="text-[11px] text-gray-400 font-medium mb-1">
-            <span>الرئيسية</span> / <span className="text-cyan-400 font-bold">الجدول اليومي</span>
+            <span>{tr('الرئيسية')}</span> / <span className="text-cyan-400 font-bold">{tr('الجدول اليومي')}</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -618,8 +625,8 @@ export default function TodaySchedulePage() {
             </div>
 
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white">الجدول اليومي</h1>
-              <p className="text-xs text-gray-400 font-medium">خطتك اليومية .. تصنع مستقبلك</p>
+              <h1 className="text-xl sm:text-2xl font-black text-white">{tr('الجدول اليومي')}</h1>
+              <p className="text-xs text-gray-400 font-medium">{tr('خطتك اليومية .. تصنع مستقبلك')}</p>
             </div>
           </div>
         </div>
@@ -633,7 +640,7 @@ export default function TodaySchedulePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/30 text-gray-300 hover:text-white text-xs font-bold transition-all shadow-sm"
           >
             <Settings className="w-4 h-4 text-gray-400" />
-            <span>إعدادات المستخدم</span>
+            <span>{tr('إعدادات المستخدم')}</span>
           </button>
 
           {/* Add New Task Button (Cyan Glowing Pill) */}
@@ -646,7 +653,7 @@ export default function TodaySchedulePage() {
             className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 text-slate-950 font-black text-xs shadow-[0_0_20px_rgba(34,211,238,0.4)] hover:brightness-110 active:scale-95 transition-all"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>إضافة مهمة جديدة</span>
+            <span>{tr('إضافة مهمة جديدة')}</span>
           </button>
         </div>
       </div>
@@ -658,8 +665,6 @@ export default function TodaySchedulePage() {
         days={daysProgressList}
         selectedDate={activeDateStr}
         onSelectDate={(dStr) => setActiveDate(new Date(dStr))}
-        onPrevWeek={handlePrevWeek}
-        onNextWeek={handleNextWeek}
       />
 
       {/* ========================================================================= */}
@@ -682,7 +687,7 @@ export default function TodaySchedulePage() {
             }}
             onDeleteTask={(t) => {
               if (!policy.daily.allow_task_delete && !isAdmin) {
-                alert('حذف المهام متوقف من الإدارة.')
+                alert(tr('حذف المهام متوقف من الإدارة.'))
                 return
               }
               setTaskToDelete(t)
@@ -749,14 +754,14 @@ export default function TodaySchedulePage() {
       <Modal
         isOpen={!!taskToDelete}
         onClose={() => setTaskToDelete(null)}
-        title="تأكيد حذف المهمة"
+        title={tr('تأكيد حذف المهمة')}
         size="sm"
       >
         <div className="space-y-4 text-right font-cairo">
           <div className="flex items-center gap-3 p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
             <p className="text-xs leading-relaxed">
-              هل أنت متأكد من حذف مهمة «{taskToDelete?.title}»؟ لن يتم حذف سجلات إنجازها السابقة.
+              {tr('هل أنت متأكد من حذف مهمة «{title}»؟ لن يتم حذف سجلات إنجازها السابقة.').replace('{title}', taskToDelete?.title || '')}
             </p>
           </div>
 
@@ -767,15 +772,15 @@ export default function TodaySchedulePage() {
               onClick={() => setTaskToDelete(null)}
               disabled={isDeleting}
             >
-              إلغاء
-            </Button>
+{tr('إلغاء')}
+</Button>
             <Button
               type="button"
               onClick={handleDeleteTask}
               disabled={isDeleting}
               className="bg-red-600 hover:bg-red-500 text-white font-bold"
             >
-              {isDeleting ? 'جاري الحذف...' : 'نعم، حذف المهمة'}
+              {isDeleting ? tr('جاري الحذف...') : tr('نعم، حذف المهمة')}
             </Button>
           </div>
         </div>

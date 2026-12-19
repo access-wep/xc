@@ -3,6 +3,7 @@
 import React from 'react'
 import { DayProgress } from './DailyScheduleDaysBar'
 import { Sparkles, ArrowLeft, Layers } from 'lucide-react'
+import { useTr } from '@/contexts/LanguageContext'
 
 interface DailyScheduleWeeklyQuickBarProps {
   days: DayProgress[]
@@ -17,6 +18,7 @@ export function DailyScheduleWeeklyQuickBar({
   onSelectDate,
   onOpenDetails,
 }: DailyScheduleWeeklyQuickBarProps) {
+  const tr = useTr()
   return (
     <div className="w-full rounded-2xl sm:rounded-3xl p-5 bg-slate-950/70 border border-cyan-500/20 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] font-cairo space-y-4">
       {/* Header */}
@@ -24,11 +26,11 @@ export function DailyScheduleWeeklyQuickBar({
         <div>
           <h3 className="text-base font-black text-white flex items-center gap-2">
             <Layers className="w-4 h-4 text-cyan-400" />
-            <span>الجدول الأسبوعي السريع</span>
+            <span>{tr('الجدول الأسبوعي السريع')}</span>
           </h3>
           <p className="text-xs text-gray-400 mt-0.5">
-            لمحة سريعة عن أهم مهام كل يوم في أسبوعك
-          </p>
+{tr('لمحة سريعة عن أهم مهام كل يوم في أسبوعك')}
+</p>
         </div>
 
         {onOpenDetails && (
@@ -37,7 +39,7 @@ export function DailyScheduleWeeklyQuickBar({
             onClick={onOpenDetails}
             className="self-end sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-slate-900/60 hover:bg-slate-800 text-xs font-bold text-gray-300 hover:text-white transition-all shadow-sm"
           >
-            <span>عرض التفاصيل</span>
+            <span>{tr('عرض التفاصيل')}</span>
             <ArrowLeft className="w-3.5 h-3.5" />
           </button>
         )}

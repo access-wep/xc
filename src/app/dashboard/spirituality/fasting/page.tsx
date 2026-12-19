@@ -11,6 +11,7 @@ import {
   useStoredState,
   WEEKDAYS_SHORT,
 } from '@/lib/spiritualityStore'
+import { useTr } from '@/contexts/LanguageContext'
 
 type FastMark = 'done' | 'planned'
 
@@ -38,10 +39,18 @@ interface FastingState {
 
 const EMPTY: FastingState = { fasts: {}, qada: 0, qadaTarget: 30, sunan: {} }
 
-const digits = new Intl.NumberFormat('ar-EG-u-nu-arab')
+const digits = {
+  format: (value: number) =>
+    new Intl.NumberFormat(
+      typeof document !== 'undefined' && document.documentElement.lang === 'en'
+        ? 'en-US'
+        : 'ar-EG-u-nu-arab'
+    ).format(value),
+}
 const n = (value: number) => digits.format(value)
 
 export default function FastingPage() {
+  const tr = useTr()
   const [state, setState, ready] = useStoredState<FastingState>('fasting', EMPTY)
   const today = dateKey()
   const todaySunan = state.sunan[today] ?? {}
@@ -96,7 +105,7 @@ export default function FastingPage() {
         (RAWATIB.every((item) => log[item.id]) ? 1 : 0) + (log.qiyam ? 1 : 0) + (log.witr ? 1 : 0)
       return {
         key,
-        label: WEEKDAYS_SHORT[date.getDay()],
+        label: tr(WEEKDAYS_SHORT[date.getDay()]),
         mark: state.fasts[key],
         sunan: groups,
         isToday: key === today,
@@ -146,8 +155,8 @@ export default function FastingPage() {
     }))
   }
 
-  const fastLabel = (mark?: FastMark) => (mark === 'done' ? 'صمت' : mark === 'planned' ? 'ناوي' : 'لسه')
-  const daysLabel = (count: number) => (count === 1 ? 'يوم' : 'أيام')
+  const fastLabel = (mark?: FastMark) => (mark === 'done' ? tr('صمت') : mark === 'planned' ? tr('ناوي') : tr('لسه'))
+  const daysLabel = (count: number) => (count === 1 ? tr('يوم') : tr('أيام'))
 
   return (
     <div className="pf4 animate-in fade-in duration-300 pb-16 max-w-3xl mx-auto">
@@ -155,17 +164,17 @@ export default function FastingPage() {
 
       <header className="pf4-head">
         <span className="pf4-eyebrow">
-          {hijri.day} {monthName} {hijri.year} هـ
+          {hijri.day} {monthName} {hijri.year} {tr('هـ')}
         </span>
         <h1 className="pf4-title">
           <Sun className="w-5 h-5 text-cyan-400" />
-          <span>الصيام والسنن</span>
+          <span>{tr('الصيام والسنن')}</span>
         </h1>
       </header>
 
       <section className="pf4-today">
         <div className="pf4-line">
-          <span className="pf4-cap">صيام النهارده</span>
+          <span className="pf4-cap">{tr('صيام النهارده')}</span>
           <span className="pf4-tag">{fastLabel(todayMark)}</span>
         </div>
         <div className="pf4-seg">
@@ -175,32 +184,32 @@ export default function FastingPage() {
             className={todayMark === 'done' ? 'on' : ''}
             aria-pressed={todayMark === 'done'}
           >
-            صمت
-          </button>
+{tr('صمت')}
+</button>
           <button
             type="button"
             onClick={() => setFast(today, 'planned')}
             className={todayMark === 'planned' ? 'on' : ''}
             aria-pressed={todayMark === 'planned'}
           >
-            ناوي أصوم
-          </button>
+{tr('ناوي أصوم')}
+</button>
           <button
             type="button"
             onClick={() => setFast(today, undefined)}
             className={!todayMark ? 'on' : ''}
             aria-pressed={!todayMark}
           >
-            لسه
-          </button>
+{tr('لسه')}
+</button>
         </div>
       </section>
 
       <section className="pf4-sunan">
         <div className="pf4-line">
-          <span className="pf4-cap">السنن الرواتب</span>
+          <span className="pf4-cap">{tr('السنن الرواتب')}</span>
           <span className="pf4-val">
-            {n(rakaatDone)} من {n(RAWATIB_TOTAL)} ركعة
+            {n(rakaatDone)} {tr('من')} {n(RAWATIB_TOTAL)} {tr('ركعة')}
           </span>
         </div>
         <div className="pf4-chips">
@@ -220,7 +229,7 @@ export default function FastingPage() {
 
       <details className="pf4-det">
         <summary>
-          <span>أسبوع الصيام</span>
+          <span>{tr('أسبوع الصيام')}</span>
           <b>
             {n(weekDone)} {daysLabel(weekDone)}
           </b>
@@ -245,14 +254,14 @@ export default function FastingPage() {
           ))}
         </div>
         <p className="pf4-hint">
-          إجمالي أيام الصيام المسجلة {n(fastsDone)} {daysLabel(fastsDone)}
+          {tr('إجمالي أيام الصيام المسجلة')} {n(fastsDone)} {daysLabel(fastsDone)}
         </p>
       </details>
 
       <details className="pf4-det">
         <summary>
-          <span>قيام الليل والوتر</span>
-          <b>{extraDone === EXTRA.length ? 'خلصت' : `${n(extraDone)} من ${n(EXTRA.length)}`}</b>
+          <span>{tr('قيام الليل والوتر')}</span>
+          <b>{extraDone === EXTRA.length ? tr('خلصت') : `${n(extraDone)} ${tr('من')} ${n(EXTRA.length)}`}</b>
         </summary>
         <div className="pf4-rows">
           {EXTRA.map((item) => (
@@ -275,9 +284,9 @@ export default function FastingPage() {
 
       <details className="pf4-det">
         <summary>
-          <span>قضاء الصيام</span>
+          <span>{tr('قضاء الصيام')}</span>
           <b>
-            {n(state.qada)} من {n(state.qadaTarget)}
+            {n(state.qada)} {tr('من')} {n(state.qadaTarget)}
           </b>
         </summary>
         <section className="pf4-qada">
@@ -285,14 +294,14 @@ export default function FastingPage() {
             <i style={{ width: `${Math.min(100, (state.qada / Math.max(1, state.qadaTarget)) * 100)}%` }} />
           </span>
           <div className="pf4-qline">
-            <button type="button" className="pf4-rnd accent" onClick={() => setQada(1)} aria-label="زيد يوم قضاء">
+            <button type="button" className="pf4-rnd accent" onClick={() => setQada(1)} aria-label={tr('زيد يوم قضاء')}>
               <Plus className="w-4 h-4" />
             </button>
             <p>
-              فاضل {n(Math.max(0, state.qadaTarget - state.qada))}{' '}
+              {tr('فاضل')} {n(Math.max(0, state.qadaTarget - state.qada))}{' '}
               {daysLabel(Math.max(0, state.qadaTarget - state.qada))}
             </p>
-            <button type="button" className="pf4-rnd" onClick={() => setQada(-1)} aria-label="قلل يوم قضاء">
+            <button type="button" className="pf4-rnd" onClick={() => setQada(-1)} aria-label={tr('قلل يوم قضاء')}>
               <Minus className="w-4 h-4" />
             </button>
           </div>
@@ -302,20 +311,20 @@ export default function FastingPage() {
               className="pf4-reset"
               onClick={() => setState((current) => ({ ...current, qada: 0 }))}
             >
-              صفّر
-            </button>
+{tr('صفّر')}
+</button>
           ) : null}
         </section>
       </details>
 
       <details className="pf4-det">
         <summary>
-          <span>الأيام البيض</span>
+          <span>{tr('الأيام البيض')}</span>
           <b>{whiteDays.length ? whiteDays.map((item) => n(item.day)).join(' · ') : '—'}</b>
         </summary>
         <div className="pf4-whites">
           {whiteDays.length === 0 ? (
-            <p className="pf4-hint">مش ظاهرة دلوقتي</p>
+            <p className="pf4-hint">{tr('مش ظاهرة دلوقتي')}</p>
           ) : (
             whiteDays.map((item) => {
               const mark = state.fasts[item.key]
