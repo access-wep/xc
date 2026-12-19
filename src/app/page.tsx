@@ -317,32 +317,11 @@ export default function FekrtoMasterLanding() {
               </a>
             </div>
 
-            {/* Social Proof (Matching Mockup: 10k+ Users + 5 Stars) */}
-            <div className="flex items-center gap-4 pt-4 border-t border-white/10">
-              <div className="flex -space-x-2 space-x-reverse">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-400 to-cyan-500 border-2 border-slate-950 flex items-center justify-center text-xs font-black text-slate-950">
-                  أ
-                </div>
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-400 to-pink-500 border-2 border-slate-950 flex items-center justify-center text-xs font-black text-white">
-                  س
-                </div>
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 border-2 border-slate-950 flex items-center justify-center text-xs font-black text-slate-950">
-                  م
-                </div>
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 border-2 border-slate-950 flex items-center justify-center text-xs font-black text-white">
-                  ل
-                </div>
-              </div>
-              <div className="text-start">
-                <div className="flex items-center gap-1 text-amber-400 text-xs">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {heroSocial}
-                </p>
-              </div>
+            {/* Honest line only: no invented avatars or star ratings */}
+            <div className="pt-4 border-t border-white/10">
+              <p className="text-xs text-gray-400">
+                {heroSocial}
+              </p>
             </div>
           </div>
 
@@ -887,7 +866,7 @@ export default function FekrtoMasterLanding() {
             {
               key: 'pro',
               name: t('landing.plan.pro.name'),
-              tag: t('landing.plan.pro.popular'),
+              tag: t('landing.plan.pro.tag'),
               desc: t('landing.plan.pro.desc'),
               monthly: currentCountry.plans.proMonthly,
               yearly: currentCountry.plans.proYearly,
