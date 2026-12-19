@@ -323,6 +323,7 @@ function SchedulesContent() {
   if (!hasPlan) {
     return (
       <PaywallLockedCard
+        badge="plan"
         title={tr('نظام إدارة الجداول')}
         description={tr('لازم تشترك الأول: إنشاء الجداول والمهام متاح لمشتركي {brand}، بدءًا من الباقة الأساسية.').replace('{brand}', brand.ar)}
         features={[

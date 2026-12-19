@@ -618,6 +618,7 @@ export default function TodaySchedulePage() {
   if (!hasPlan) {
     return (
       <PaywallLockedCard
+        badge="plan"
         title={tr('الجدول اليومي ومتابعة المهام')}
         description={tr('لازم تشترك الأول: الجدول اليومي والمهام والعادات الشهرية متاحة لمشتركي {brand}، بدءًا من الباقة الأساسية.').replace('{brand}', brand.ar)}
         features={[

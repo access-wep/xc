@@ -759,6 +759,7 @@ export default function MonthlyHabitsPage() {
   if (!hasPlan) {
     return (
       <PaywallLockedCard
+        badge="plan"
         title={tr('متابعة العادات الشهرية')}
         description={tr('لازم تشترك الأول: الجدول اليومي والمهام والعادات الشهرية متاحة لمشتركي {brand}، بدءًا من الباقة الأساسية.').replace('{brand}', brand.ar)}
         features={[
