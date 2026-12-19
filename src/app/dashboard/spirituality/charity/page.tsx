@@ -109,6 +109,7 @@ function PasswordField({
   ariaLabel?: string
   spaced?: boolean
 }) {
+  const tr = useTr()
   return (
     <div className={spaced ? 'ch4-pw ch4-pw-gap' : 'ch4-pw'}>
       <input
@@ -125,7 +126,7 @@ function PasswordField({
         type="button"
         className="ch4-eye"
         onClick={onToggle}
-        aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+        aria-label={visible ? tr('إخفاء كلمة المرور') : tr('إظهار كلمة المرور')}
         aria-pressed={visible}
       >
         {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -236,11 +237,11 @@ export default function CharityPage() {
     event.preventDefault()
     setError('')
     if (password.length < 4) {
-      setError('كلمة المرور قصيرة — ٤ حروف على الأقل')
+      setError(tr('كلمة المرور قصيرة — ٤ حروف على الأقل'))
       return
     }
     if (password !== confirm) {
-      setError('التأكيد مش زي كلمة المرور')
+      setError(tr('التأكيد مش زي كلمة المرور'))
       return
     }
     setBusy(true)
@@ -252,7 +253,7 @@ export default function CharityPage() {
       setHintDraft('')
       setPhase('open')
     } catch {
-      setError('مش قادر أحفظ دلوقتي — جرّب تاني')
+      setError(tr('مش قادر أحفظ دلوقتي — جرّب تاني'))
     } finally {
       setBusy(false)
     }
@@ -266,14 +267,14 @@ export default function CharityPage() {
     try {
       const ok = await checkPassword(password, lock.password_hash)
       if (!ok) {
-        setError('كلمة المرور غلط')
+        setError(tr('كلمة المرور غلط'))
         return
       }
       setPassword('')
       setShowHint(false)
       setPhase('open')
     } catch {
-      setError('حصلت مشكلة — جرّب تاني')
+      setError(tr('حصلت مشكلة — جرّب تاني'))
     } finally {
       setBusy(false)
     }
@@ -312,7 +313,7 @@ export default function CharityPage() {
         autoComplete="new-password"
         visible={revealPassword}
         onToggle={() => setRevealPassword((value) => !value)}
-        ariaLabel="كلمة المرور"
+        ariaLabel={tr('كلمة المرور')}
       />
       <PasswordField
         value={confirm}
@@ -321,7 +322,7 @@ export default function CharityPage() {
         autoComplete="new-password"
         visible={revealConfirm}
         onToggle={() => setRevealConfirm((value) => !value)}
-        ariaLabel="تأكيد كلمة المرور"
+        ariaLabel={tr('تأكيد كلمة المرور')}
         spaced
       />
       <input
@@ -384,7 +385,7 @@ export default function CharityPage() {
               autoComplete="current-password"
               visible={revealUnlock}
               onToggle={() => setRevealUnlock((value) => !value)}
-              ariaLabel="كلمة المرور"
+              ariaLabel={tr('كلمة المرور')}
             />
             {error ? <p className="ch4-err">{error}</p> : null}
             <button type="submit" className="ch4-btn ch4-full" disabled={busy || !password}>
@@ -395,7 +396,7 @@ export default function CharityPage() {
 {tr('نسيت كلمة المرور؟')}
 </button>
           {showHint ? (
-            <p className="ch4-hint">{lock?.hint ? `التلميح: ${lock.hint}` : 'مفيش تلميح محفوظ'}</p>
+            <p className="ch4-hint">{lock?.hint ? `${tr('التلميح:')} ${lock.hint}` : tr('مفيش تلميح محفوظ')}</p>
           ) : null}
         </section>
       ) : null}
@@ -406,7 +407,7 @@ export default function CharityPage() {
             <Lock className="w-5 h-5" />
           </span>
           <p className="ch4-locktitle">{tr('غيّر كلمة المرور والتلميح')}</p>
-          {passwordFields('احفظ', () => {
+          {passwordFields(tr('احفظ'), () => {
             setPassword('')
             setConfirm('')
             setHintDraft('')
@@ -471,7 +472,7 @@ export default function CharityPage() {
 
           <div className="ch4-stitle">
             <h2>{tr('آخر الصدقات')}</h2>
-            {entries.length > 0 ? <span>{n(entries.length)} صدقة</span> : null}
+            {entries.length > 0 ? <span>{n(entries.length)} {tr('صدقة')}</span> : null}
           </div>
 
           {sorted.length === 0 ? (
@@ -481,7 +482,7 @@ export default function CharityPage() {
               {sorted.map((entry) => (
                 <div key={entry.id} className="ch4-row">
                   <span className="ch4-txt">
-                    <strong>{n(entry.amount)} ج.م</strong>
+                    <strong>{n(entry.amount)} {tr('ج.م')}</strong>
                     <em>
                       {formatDateLong(new Date(`${entry.date}T00:00:00`))}
                       {entry.note ? ` • ${entry.note}` : ''}

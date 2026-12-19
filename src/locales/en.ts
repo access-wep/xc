@@ -1032,6 +1032,15 @@ const en: Locale = {
     'src:خميس': 'Thu',
     'src:جمعة': 'Fri',
     'src:سبت': 'Sat',
+    'src:كلمة المرور قصيرة — ٤ حروف على الأقل': 'The password is short — at least 4 characters',
+    'src:التأكيد مش زي كلمة المرور': 'The confirmation does not match the password',
+    'src:مش قادر أحفظ دلوقتي — جرّب تاني': 'Cannot save right now — try again',
+    'src:كلمة المرور غلط': 'Wrong password',
+    'src:حصلت مشكلة — جرّب تاني': 'Something went wrong — try again',
+    'src:التلميح:': 'Hint:',
+    'src:مفيش تلميح محفوظ': 'No saved hint',
+    'src:احفظ': 'Save',
+    'src:صدقة': 'charity entries',
   },
 }
 
