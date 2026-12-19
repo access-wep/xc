@@ -115,7 +115,12 @@ export default function AdminUsersPage() {
 
   const [users, setUsers] = useState<Profile[]>([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [filter, setFilter] = useState<'all' | 'admins' | 'users'>('all')
+  const [filter, setFilter] = useState<'all' | 'admins' | 'users' | 'subscribed' | 'free'>('all')
+  const [overview, setOverview] = useState<Record<string, {
+    planName: string | null
+    planIsYearly: boolean | null
+    lastSignInAt: string | null
+  }>>({})
   const [isLoading, setIsLoading] = useState(true)
 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
@@ -176,6 +181,18 @@ export default function AdminUsersPage() {
       const { data, error } = await query
       if (error) throw error
       setUsers(data || [])
+
+      // Plan + last login come from a security-definer RPC (auth.users is not readable client-side).
+      const { data: rows } = await supabase.rpc('admin_users_overview')
+      const map: Record<string, { planName: string | null; planIsYearly: boolean | null; lastSignInAt: string | null }> = {}
+      for (const row of (rows || []) as any[]) {
+        map[row.id] = {
+          planName: row.plan_name_ar || row.plan_name || null,
+          planIsYearly: row.plan_is_yearly ?? null,
+          lastSignInAt: row.last_sign_in_at ?? null,
+        }
+      }
+      setOverview(map)
     } catch (err) {
       console.error('Error fetching users:', err)
     } finally {
@@ -473,12 +490,19 @@ export default function AdminUsersPage() {
 
   const adminsCount = useMemo(() => users.filter((u) => isAdminRole(u.role)).length, [users])
   const usersCount = users.length - adminsCount
+  const subscribedCount = useMemo(
+    () => users.filter((u) => !!overview[u.id]?.planName).length,
+    [users, overview]
+  )
+  const freeCount = users.length - subscribedCount
 
   const visibleUsers = useMemo(() => {
     if (filter === 'admins') return users.filter((u) => isAdminRole(u.role))
     if (filter === 'users') return users.filter((u) => !isAdminRole(u.role))
+    if (filter === 'subscribed') return users.filter((u) => !!overview[u.id]?.planName)
+    if (filter === 'free') return users.filter((u) => !overview[u.id]?.planName)
     return users
-  }, [users, filter])
+  }, [users, filter, overview])
 
   const assignableUsers = useMemo(() => {
     const term = assignSearch.trim().toLowerCase()
@@ -555,12 +579,31 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      {/* Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'إجمالي المستخدمين', value: users.length, tone: 'text-gray-900 dark:text-white' },
+          { label: 'مشتركون', value: subscribedCount, tone: 'text-emerald-600 dark:text-emerald-400' },
+          { label: 'باقة مجانية', value: freeCount, tone: 'text-gray-500' },
+          { label: 'أدمن', value: adminsCount, tone: 'text-amber-600 dark:text-amber-400' },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3"
+          >
+            <div className={`text-xl font-black ${stat.tone}`}>{isLoading ? '—' : stat.value}</div>
+            <div className="text-[11px] font-bold text-gray-500 mt-0.5">{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
       {/* Tabs */}
       <div className="flex items-center gap-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
         {[
           { key: 'all' as const, label: 'الكل', count: users.length },
+          { key: 'subscribed' as const, label: 'مشتركون', count: subscribedCount },
+          { key: 'free' as const, label: 'مجاني', count: freeCount },
           { key: 'admins' as const, label: 'مسؤولون', count: adminsCount },
-          { key: 'users' as const, label: 'مستخدمون', count: usersCount },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -591,7 +634,7 @@ export default function AdminUsersPage() {
               const isSelf = u.id === currentUserId
               const canWithdraw = isSuperAdmin && !isSelf && isAdminRole(u.role) && u.role !== 'super_admin'
               return (
-                <div key={u.id} className="flex items-center gap-3 px-4 py-3">
+                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 py-3">
                   <button
                     onClick={() => openUser(u)}
                     className="flex items-center gap-3 flex-1 min-w-0 text-start cursor-pointer"
@@ -621,10 +664,25 @@ export default function AdminUsersPage() {
                       <span className="block text-[10px] text-gray-400 font-mono truncate" dir="ltr">
                         {u.email}
                       </span>
+                      <span className="block sm:hidden text-[10px] text-gray-400 font-bold mt-0.5">
+                        {overview[u.id]?.lastSignInAt
+                          ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
+                          : 'لم يدخل بعد'}
+                      </span>
                     </span>
                   </button>
 
-                  <div className="flex items-center gap-2 flex-none">
+                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-none ps-12 sm:ps-0">
+                    <Badge variant={overview[u.id]?.planName ? 'success' : 'outline'} className="text-[10px]">
+                      {overview[u.id]?.planName
+                        ? `${overview[u.id]?.planName}${overview[u.id]?.planIsYearly ? ' · سنوي' : ''}`
+                        : 'مجاني'}
+                    </Badge>
+                    <span className="text-[10px] text-gray-400 font-bold hidden sm:inline">
+                      {overview[u.id]?.lastSignInAt
+                        ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
+                        : 'لم يدخل بعد'}
+                    </span>
                     {canWithdraw && (
                       <button
                         onClick={() => handleChangeRole(u, 'user')}
@@ -636,9 +694,20 @@ export default function AdminUsersPage() {
                     )}
                     <Badge variant={roleBadgeVariant(u.role) as any}>{roleLabel(u.role)}</Badge>
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-gray-400'}`}
-                      title={u.is_active ? 'نشط' : 'موقوف'}
-                    />
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        u.is_active
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                          : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400'
+                      }`}
+                    >
+                      {u.is_active ? 'نشط' : 'موقوف'}
+                    </span>
+                    <button
+                      onClick={() => openUser(u)}
+                      className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                    >
+                      فتح
+                    </button>
                   </div>
                 </div>
               )
