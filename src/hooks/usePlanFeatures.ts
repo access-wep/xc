@@ -130,6 +130,7 @@ export function usePlanFeatures() {
 
   // Admins keep everything; otherwise the plan's tier decides, not the mere
   // existence of a subscription.
+  const hasPlan = isAdmin || tier !== 'none'
   const isPro = isAdmin || tier === 'pro'
   const currentLimits = isPro
     ? featureConfig.pro
@@ -139,6 +140,7 @@ export function usePlanFeatures() {
 
   return {
     isPro,
+    hasPlan,
     hasActiveSub,
     tier,
     isAdmin,

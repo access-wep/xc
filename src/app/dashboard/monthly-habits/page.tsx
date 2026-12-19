@@ -1,6 +1,8 @@
 'use client'
 
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { usePlanFeatures } from '@/hooks/usePlanFeatures'
+import { PaywallLockedCard } from '@/components/dashboard/PaywallLockedCard'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { brandText } from '@/lib/siteBrand'
 
@@ -262,6 +264,7 @@ export default function MonthlyHabitsPage() {
   const { user, isAdmin } = useAuth()
   const supabase = createClient()
   const policy = useUserPagesPolicy()
+  const { hasPlan, isLoading: isPlanLoading } = usePlanFeatures()
 
   // Main Data States
   const [habits, setHabits] = useState<Habit[]>([])
@@ -742,6 +745,29 @@ export default function MonthlyHabitsPage() {
     if (newTpl) {
       setTemplates((prev) => [newTpl, ...prev])
     }
+  }
+
+  if (isPlanLoading) {
+    return (
+      <div className="py-20 text-center text-slate-400">
+        <div className="w-10 h-10 border-4 border-teal-500/20 border-t-teal-500 rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-xs font-medium">{tr('جاري التحميل...')}</p>
+      </div>
+    )
+  }
+
+  if (!hasPlan) {
+    return (
+      <PaywallLockedCard
+        title={tr('متابعة العادات الشهرية')}
+        description={tr('لازم تشترك الأول: الجدول اليومي والمهام والعادات الشهرية متاحة لمشتركي {brand}، بدءًا من الباقة الأساسية.').replace('{brand}', brand.ar)}
+        features={[
+          tr('الجدول اليومي الكامل والمهام'),
+          tr('متابعة العادات الشهرية'),
+          tr('إحصائيات الأداء ومعدل الاستمرارية'),
+        ]}
+      />
+    )
   }
 
   if (policy.pause.monthly_paused && !isAdmin) {

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { usePlanFeatures } from '@/hooks/usePlanFeatures'
+import { PaywallLockedCard } from '@/components/dashboard/PaywallLockedCard'
 import { createClient } from '@/lib/supabase/client'
 import { Button, Input, Card, Modal, Select, Textarea, Badge } from '@/components/ui'
 import {
@@ -30,7 +31,7 @@ function SchedulesContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user } = useAuth()
-  const { isPro, maxSchedules } = usePlanFeatures()
+  const { isPro, hasPlan, maxSchedules, isLoading: planLoading } = usePlanFeatures()
   const supabase = createClient()
 
   const [schedules, setSchedules] = useState<Schedule[]>([])
@@ -308,6 +309,29 @@ function SchedulesContent() {
     setEndDate(schedule.end_date)
     setColor(schedule.color || '#4f46e5')
     setIsCreateModalOpen(true)
+  }
+
+  if (planLoading) {
+    return (
+      <div className="py-20 text-center text-slate-400">
+        <div className="w-10 h-10 border-4 border-teal-500/20 border-t-teal-500 rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-xs font-medium">{tr('جاري التحميل...')}</p>
+      </div>
+    )
+  }
+
+  if (!hasPlan) {
+    return (
+      <PaywallLockedCard
+        title={tr('نظام إدارة الجداول')}
+        description={tr('لازم تشترك الأول: إنشاء الجداول والمهام متاح لمشتركي {brand}، بدءًا من الباقة الأساسية.').replace('{brand}', brand.ar)}
+        features={[
+          tr('الجدول اليومي الكامل والمهام'),
+          tr('متابعة العادات الشهرية'),
+          tr('إحصائيات الأداء ومعدل الاستمرارية'),
+        ]}
+      />
+    )
   }
 
   return (

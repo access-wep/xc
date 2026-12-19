@@ -30,6 +30,9 @@ import type {
   DailyScheduleAdminConfig,
   TaskExecutionLog,
 } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { usePlanFeatures } from '@/hooks/usePlanFeatures'
+import { PaywallLockedCard } from '@/components/dashboard/PaywallLockedCard'
 import { useTr } from '@/contexts/LanguageContext'
 
 const DEFAULT_ADMIN_CONFIG: DailyScheduleAdminConfig = {
@@ -78,6 +81,8 @@ export default function TodaySchedulePage() {
   const { fmtDate } = useDateFormat()
   const { user, isAdmin } = useAuth()
   const policy = useUserPagesPolicy()
+  const brand = useSiteBrand()
+  const { hasPlan, isLoading: isPlanLoading } = usePlanFeatures()
   const supabase = createClient()
 
   // Active Date & Week State
@@ -599,6 +604,29 @@ export default function TodaySchedulePage() {
     } catch (err) {
       console.error('Failed to save daily schedule settings:', err)
     }
+  }
+
+  if (isPlanLoading) {
+    return (
+      <div className="py-20 text-center text-slate-400">
+        <div className="w-10 h-10 border-4 border-teal-500/20 border-t-teal-500 rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-xs font-medium">{tr('جاري التحميل...')}</p>
+      </div>
+    )
+  }
+
+  if (!hasPlan) {
+    return (
+      <PaywallLockedCard
+        title={tr('الجدول اليومي ومتابعة المهام')}
+        description={tr('لازم تشترك الأول: الجدول اليومي والمهام والعادات الشهرية متاحة لمشتركي {brand}، بدءًا من الباقة الأساسية.').replace('{brand}', brand.ar)}
+        features={[
+          tr('الجدول اليومي الكامل والمهام'),
+          tr('متابعة العادات الشهرية'),
+          tr('إحصائيات الأداء ومعدل الاستمرارية'),
+        ]}
+      />
+    )
   }
 
   if (policy.pause.daily_paused && !isAdmin) {
