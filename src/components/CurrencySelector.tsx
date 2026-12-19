@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { useCurrency, ARAB_COUNTRIES, type ArabCountry } from '@/contexts/CurrencyContext'
 import { ChevronDown, Globe, Check, Search, X } from 'lucide-react'
 import { useTr } from '@/contexts/LanguageContext'
@@ -16,6 +16,9 @@ export function CurrencySelector({ compact = false, className = '' }: CurrencySe
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  // Horizontal nudge that keeps the open panel fully inside the screen.
+  const [shift, setShift] = useState(0)
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -30,6 +33,28 @@ export function CurrencySelector({ compact = false, className = '' }: CurrencySe
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
+  }, [isOpen])
+
+  // The panel is anchored to the trigger, which sits close to the screen edge on
+  // phones; nudge it back inside the viewport instead of letting it get clipped.
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setShift(0)
+      return
+    }
+    const place = () => {
+      const panel = panelRef.current
+      if (!panel) return
+      const rect = panel.getBoundingClientRect()
+      const margin = 8
+      let dx = 0
+      if (rect.left < margin) dx = margin - rect.left
+      else if (rect.right > window.innerWidth - margin) dx = window.innerWidth - margin - rect.right
+      setShift(dx)
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
   }, [isOpen])
 
   const filteredCountries = countriesList.filter(
@@ -70,7 +95,11 @@ export function CurrencySelector({ compact = false, className = '' }: CurrencySe
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full mt-2 left-0 sm:left-auto sm:right-0 z-[100] w-72 sm:w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-950/20 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden">
+        <div
+          ref={panelRef}
+          style={{ translate: `${shift}px` }}
+          className="absolute top-full mt-2 left-0 sm:left-auto sm:right-0 z-[100] w-72 sm:w-80 max-w-[calc(100vw-1rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl shadow-slate-950/20 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 overflow-hidden"
+        >
           {/* Header */}
           <div className="p-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/70">
             <div className="flex items-center justify-between mb-2">
