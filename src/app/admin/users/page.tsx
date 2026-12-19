@@ -294,10 +294,12 @@ export default function AdminUsersPage() {
     setIsTogglingRole(true)
     setActionErrorMessage(null)
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ role: nextRole, updated_at: new Date().toISOString() })
-        .eq('id', targetUser.id)
+      // Server-side function: writes profiles.role and the auth metadata together,
+      // and refuses unless the caller is the owner account.
+      const { error } = await supabase.rpc('admin_set_role', {
+        p_user_id: targetUser.id,
+        p_role: nextRole,
+      })
 
       if (error) throw error
 
@@ -737,9 +739,33 @@ export default function AdminUsersPage() {
             </div>
 
             <div className="border-y border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
-              <div className="flex items-center justify-between py-2">
-                <span className="text-gray-500">الدور الحالي</span>
-                <Badge variant={roleBadgeVariant(selectedUser.role) as any}>{roleLabel(selectedUser.role)}</Badge>
+              <div className="py-2 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">الدور</span>
+                  <Badge variant={roleBadgeVariant(selectedUser.role) as any}>{roleLabel(selectedUser.role)}</Badge>
+                </div>
+                {isSuperAdmin && !selectedIsSelf && !selectedIsSuperAdmin && (
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
+                    {(['user', 'admin'] as const).map((role) => (
+                      <button
+                        key={role}
+                        type="button"
+                        disabled={isTogglingRole}
+                        onClick={() => {
+                          if (selectedUser.role === role) return
+                          handleChangeRole(selectedUser, role)
+                        }}
+                        className={`flex-1 text-[11px] font-bold py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-60 ${
+                          selectedUser.role === role
+                            ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm'
+                            : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                        }`}
+                      >
+                        {role === 'user' ? 'مستخدم' : 'مشرف'}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex items-center justify-between py-2">
                 <span className="text-gray-500">تاريخ التسجيل</span>
