@@ -183,7 +183,7 @@ export function MotivationalCarouselRow({
           </div>
 
           <div className="pt-1 border-t border-white/10 text-[9px] text-gray-500 text-center">
-            {brand.ar} 2.0
+            {document.documentElement.lang === 'en' ? brand.en : brand.ar} 2.0
           </div>
         </div>
       </div>
