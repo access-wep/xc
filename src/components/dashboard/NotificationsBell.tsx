@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDateFormat } from '@/contexts/DateFormatContext'
@@ -63,18 +63,23 @@ export function NotificationsBell() {
   const { user } = useAuth()
   const { t } = useLanguage()
   const { fmtDate } = useDateFormat()
-  const supabase = createClient()
+  // One client per mount: a fresh client on every render would rebuild `load` and refetch in a loop.
+  const supabase = useMemo(() => createClient(), [])
 
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<NotifItem[]>([])
   const [loading, setLoading] = useState(false)
   const wrapRef = useRef<HTMLDivElement | null>(null)
 
+  const inFlight = useRef(false)
+
   const load = useCallback(async () => {
     if (!user) {
       setItems([])
       return
     }
+    if (inFlight.current) return
+    inFlight.current = true
     setLoading(true)
     try {
       const seen = readSeen(user.id)
@@ -200,6 +205,7 @@ export function NotificationsBell() {
       next.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
       setItems(next)
     } finally {
+      inFlight.current = false
       setLoading(false)
     }
   }, [user, supabase, t, fmtDate])
