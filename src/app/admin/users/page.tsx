@@ -35,6 +35,7 @@ import {
   type AdminLevel,
 } from '@/lib/adminPermissions'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 
 // أي دور إداري (مشرف أو مسؤول أعلى) بيتعامل معاملة الأدمن في كل مكان
 const isAdminRole = (role?: string | null) => role === 'admin' || role === 'super_admin'
@@ -654,17 +655,18 @@ export default function AdminUsersPage() {
                     onClick={() => openUser(u)}
                     className="flex items-center gap-3 flex-1 min-w-0 text-start cursor-pointer"
                   >
-                    <span
-                      className={`w-9 h-9 flex-none rounded-xl grid place-items-center text-xs font-bold ${
+                    <UserAvatar
+                      src={u.avatar_url}
+                      name={u.full_name}
+                      fallback="؟"
+                      className={`w-9 h-9 flex-none rounded-xl text-xs font-bold ${
                         u.role === 'super_admin'
                           ? 'bg-amber-500 text-gray-950'
                           : u.role === 'admin'
                           ? 'bg-indigo-500 text-white'
                           : 'bg-cyan-500 text-gray-950'
                       }`}
-                    >
-                      {(u.full_name || '؟').trim().slice(0, 2)}
-                    </span>
+                    />
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-gray-900 dark:text-white truncate">

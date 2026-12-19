@@ -28,6 +28,7 @@ import {
   BarChart3,
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 
 export default function AdminLayout({
   children,
@@ -149,9 +150,12 @@ export default function AdminLayout({
 
         {/* Admin info badge */}
         <div className="p-4 mx-4 my-3 rounded-xl bg-gray-800/60 border border-gray-700/60 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center text-xs">
-            {profile?.full_name?.slice(0, 2) || 'أد'}
-          </div>
+          <UserAvatar
+            src={profile?.avatar_url}
+            name={profile?.full_name}
+            fallback="أد"
+            className="w-9 h-9 rounded-full bg-amber-500/20 text-amber-400 font-bold text-xs"
+          />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white truncate">
               {profile?.full_name || 'مسؤول النظام'}

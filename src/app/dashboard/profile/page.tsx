@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Badge } from '@/components/ui'
 import { SettingsSections } from '@/components/settings/LanguageSection'
+import { AvatarUploader } from '@/components/profile/AvatarUploader'
 import { useLanguage } from '@/contexts/LanguageContext'
 import {
   User,
@@ -176,9 +177,7 @@ export default function ProfilePage() {
       {/* Account Overview Card */}
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row items-center gap-5">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold text-2xl flex items-center justify-center shadow-lg shadow-indigo-500/25">
-            {profile?.full_name ? profile.full_name.slice(0, 2) : 'ف'}
-          </div>
+          <AvatarUploader />
           <div className="text-center sm:text-start flex-1">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">

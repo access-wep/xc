@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { PaymentRequest, Profile } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 
 export default function AdminOverviewPage() {
   const { fmtDate } = useDateFormat()
@@ -244,9 +245,12 @@ export default function AdminOverviewPage() {
             {recentUsers.map((u) => (
               <div key={u.id} className="py-3 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 font-bold flex items-center justify-center text-xs">
-                    {u.full_name?.slice(0, 2) || 'م'}
-                  </div>
+                  <UserAvatar
+                    src={u.avatar_url}
+                    name={u.full_name}
+                    fallback="م"
+                    className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 font-bold text-xs"
+                  />
                   <div>
                     <p className="text-xs font-bold text-gray-900 dark:text-white">
                       {u.full_name}

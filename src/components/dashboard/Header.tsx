@@ -8,6 +8,7 @@ import { CurrencySelector } from '@/components/CurrencySelector'
 import Link from 'next/link'
 import { Menu, Calendar as CalendarIcon, Sparkles } from 'lucide-react'
 import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -62,9 +63,11 @@ export function Header({ onMenuClick, title }: HeaderProps) {
           title={t('profile.title')}
           className="flex items-center gap-2.5 ps-2 border-s border-white/10 rounded-xl transition-opacity hover:opacity-85 active:opacity-70"
         >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-600 text-slate-950 font-black text-xs flex items-center justify-center shadow-md shadow-cyan-500/20">
-            {profile?.full_name ? profile.full_name.slice(0, 2) : 'ف'}
-          </div>
+          <UserAvatar
+            src={profile?.avatar_url}
+            name={profile?.full_name}
+            className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-600 text-slate-950 font-black text-xs shadow-md shadow-cyan-500/20"
+          />
           <span className="hidden md:inline-block text-xs sm:text-sm font-bold text-white font-cairo">
             {profile?.full_name?.split(' ')[0] || t('profile.user')}
           </span>
