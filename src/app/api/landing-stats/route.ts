@@ -12,42 +12,32 @@ export async function GET() {
     // Create client for public aggregate counts
     const supabase = createClient(supabaseUrl, supabaseKey)
 
-    // Parallel aggregate count queries (fast & safe - no private data returned)
-    const [
-      usersResult,
-      tasksResult,
-      habitsResult,
-      subsResult,
-      templatesResult,
-      cmsResult,
-      plansResult,
-    ] = await Promise.allSettled([
-      supabase.from('profiles').select('*', { count: 'exact', head: true }),
-      supabase.from('tasks').select('*', { count: 'exact', head: true }).eq('is_completed', true),
-      supabase.from('habits').select('*', { count: 'exact', head: true }).eq('is_active', true),
-      supabase.from('subscriptions').select('*', { count: 'exact', head: true }).eq('status', 'active'),
-      supabase.from('schedule_templates').select('*', { count: 'exact', head: true }),
-      supabase.from('site_settings').select('value').eq('key', 'landing_page_content').maybeSingle(),
-      supabase.from('subscription_plans').select('*').eq('is_active', true).order('price_monthly', { ascending: true }),
-    ])
+    // Totals come from a security-definer function: RLS hides other people's rows
+    // from an anonymous visitor, so a direct count would always be zero.
+    const statsResult = await supabase.rpc('landing_public_stats')
+    const totals = (statsResult.data || {}) as Record<string, number>
+
+    const cmsResult = await supabase
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'landing_page_content')
+      .maybeSingle()
+    const plansResult = await supabase
+      .from('subscription_plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('price_monthly', { ascending: true })
 
     const realStats = {
-      total_users: usersResult.status === 'fulfilled' ? usersResult.value.count || 0 : 0,
-      completed_tasks: tasksResult.status === 'fulfilled' ? tasksResult.value.count || 0 : 0,
-      tracked_habits: habitsResult.status === 'fulfilled' ? habitsResult.value.count || 0 : 0,
-      active_subscriptions: subsResult.status === 'fulfilled' ? subsResult.value.count || 0 : 0,
-      available_templates: templatesResult.status === 'fulfilled' ? templatesResult.value.count || 0 : 0,
+      total_users: Number(totals.total_users || 0),
+      completed_tasks: Number(totals.completed_tasks || 0),
+      tracked_habits: Number(totals.tracked_habits || 0),
+      active_subscriptions: Number(totals.active_subscriptions || 0),
+      available_templates: Number(totals.available_templates || 0),
     }
 
-    const cmsContent =
-      cmsResult.status === 'fulfilled' && cmsResult.value?.data?.value
-        ? cmsResult.value.data.value
-        : null
-
-    const plans =
-      plansResult.status === 'fulfilled' && plansResult.value?.data
-        ? plansResult.value.data
-        : []
+    const cmsContent = cmsResult.data?.value ?? null
+    const plans = plansResult.data ?? []
 
     return NextResponse.json(
       {

@@ -908,128 +908,77 @@ export default function FekrtoMasterLanding() {
           </div>
         </div>
 
-        {/* 3 Pricing Cards (Matching Top-Right of Mockup) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-          
-          {/* Plan 1: الباقة الأساسية (مجانية) */}
-          <div className="p-7 rounded-3xl bg-slate-900/60 border border-white/10 backdrop-blur-2xl flex flex-col justify-between space-y-6">
-            <div>
-              <span className="text-sm font-bold text-gray-400 block">{t('landing.plan.free.name')}</span>
-              <div className="mt-2 text-3xl font-black text-white">{t('landing.plan.free.price')}</div>
-              <p className="text-xs text-gray-400 mt-2">{t('landing.plan.free.desc')}</p>
-              
-              <ul className="space-y-3 mt-6 text-xs text-gray-300">
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>{t('landing.plan.free.f1')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>{t('landing.plan.free.f2')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>{t('landing.plan.free.f3')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  <span>{t('landing.plan.free.f4')}</span>
-                </li>
-              </ul>
-            </div>
+        {/* Two plans only: basic and pro, priced for the visitor's country */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch max-w-4xl mx-auto">
+          {([
+            {
+              key: 'basic',
+              name: t('landing.plan.basic.name'),
+              tag: t('landing.plan.basic.tag'),
+              desc: t('landing.plan.basic.desc'),
+              monthly: currentCountry.plans.basicMonthly,
+              yearly: currentCountry.plans.basicYearly,
+              accent: 'emerald',
+              href: '/dashboard/subscription',
+              cta: t('landing.plan.basic.cta'),
+            },
+            {
+              key: 'pro',
+              name: t('landing.plan.pro.name'),
+              tag: t('landing.plan.pro.popular'),
+              desc: t('landing.plan.pro.desc'),
+              monthly: currentCountry.plans.proMonthly,
+              yearly: currentCountry.plans.proYearly,
+              accent: 'indigo',
+              href: '/dashboard/subscription',
+              cta: t('landing.plan.pro.cta'),
+            },
+          ] as const).map((plan) => {
+            const isPro = plan.key === 'pro'
+            const price = isYearlyBilling ? plan.yearly : plan.monthly
+            const fullPrice = isYearlyBilling ? plan.monthly * 12 : null
+            return (
+              <div
+                key={plan.key}
+                className={`p-7 rounded-3xl backdrop-blur-2xl flex flex-col justify-between space-y-6 relative ${
+                  isPro
+                    ? 'bg-gradient-to-b from-emerald-950/40 via-slate-900/80 to-slate-950 border-2 border-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.3)]'
+                    : 'bg-slate-900/60 border border-white/10'
+                }`}
+              >
+                <div>
+                  <span className={`text-sm font-black block ${isPro ? 'text-emerald-300' : 'text-gray-300'}`}>{plan.name}</span>
+                  <div className="mt-2 flex items-baseline gap-1.5 flex-wrap">
+                    <span className="text-3xl font-black text-white">{formatPrice(price)}</span>
+                    <span className="text-xs text-gray-400">
+                      {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
+                    </span>
+                    {fullPrice != null && (
+                      <span className="text-xs text-gray-500 line-through">{formatPrice(fullPrice)}</span>
+                    )}
+                  </div>
+                  {isYearlyBilling && (
+                    <p className="text-[11px] font-bold text-amber-400 mt-1">{t('landing.pricing.saveTwoMonths')}</p>
+                  )}
+                  <p className="text-xs text-gray-400 mt-2">{plan.desc}</p>
+                  <span className="inline-block mt-3 text-[10px] font-bold px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-300">
+                    {plan.tag}
+                  </span>
+                </div>
 
-            <Link
-              href="/auth/register"
-              className="w-full py-3 rounded-xl bg-slate-950 border border-white/15 text-white font-bold text-xs text-center hover:bg-slate-800 transition-colors block"
-            >{t('landing.start')}</Link>
-          </div>
-
-          {/* Plan 2: الباقة الاحترافية (الأكثر شعبية - المميزة بإطار زمردي) */}
-          <div className="p-7 rounded-3xl bg-gradient-to-b from-emerald-950/40 via-slate-900/80 to-slate-950 border-2 border-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.3)] backdrop-blur-2xl flex flex-col justify-between space-y-6 relative scale-105 z-20">
-            <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">{t('landing.plan.pro.popular')}</div>
-
-            <div>
-              <span className="text-sm font-black text-emerald-300 block">{t('landing.plan.pro.name')}</span>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-4xl font-black text-white font-mono">
-                  {formatPrice(isYearlyBilling ? 390 : 49)}
-                </span>
-                <span className="text-xs text-gray-400">
-                  {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
-                </span>
+                <Link
+                  href={plan.href}
+                  className={`w-full py-3 rounded-xl font-bold text-xs text-center transition-colors block ${
+                    isPro
+                      ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                      : 'bg-slate-950 border border-white/15 text-white hover:bg-slate-800'
+                  }`}
+                >
+                  {plan.cta}
+                </Link>
               </div>
-              <p className="text-xs text-emerald-200/80 mt-2">{t('landing.plan.pro.desc')}</p>
-
-              <ul className="space-y-3 mt-6 text-xs text-gray-100 font-medium">
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>{t('landing.plan.pro.f1')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>{t('landing.plan.pro.f2')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>{t('landing.plan.pro.f3')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>{t('landing.plan.pro.f4')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                  <span>{t('landing.plan.pro.f5')}</span>
-                </li>
-              </ul>
-            </div>
-
-            <Link
-              href="/dashboard/subscription"
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs text-center shadow-[0_0_20px_rgba(16,185,129,0.5)] hover:shadow-[0_0_30px_rgba(16,185,129,0.7)] hover:scale-105 active:scale-95 transition-all block"
-            >{t('landing.plan.pro.cta')}</Link>
-          </div>
-
-          {/* Plan 3: الباقة المميزة */}
-          <div className="p-7 rounded-3xl bg-slate-900/60 border border-white/10 backdrop-blur-2xl flex flex-col justify-between space-y-6">
-            <div>
-              <span className="text-sm font-bold text-purple-300 block">{t('landing.plan.elite.name')}</span>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-4xl font-black text-white font-mono">
-                  {formatPrice(isYearlyBilling ? 790 : 99)}
-                </span>
-                <span className="text-xs text-gray-400">
-                  {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
-                </span>
-              </div>
-              <p className="text-xs text-gray-400 mt-2">{t('landing.plan.elite.desc')}</p>
-
-              <ul className="space-y-3 mt-6 text-xs text-gray-300">
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>{t('landing.plan.elite.f1')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>{t('landing.plan.elite.f2')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>{t('landing.plan.elite.f3')}</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-purple-400" />
-                  <span>{t('landing.plan.elite.f4')}</span>
-                </li>
-              </ul>
-            </div>
-
-            <Link
-              href="/dashboard/subscription"
-              className="w-full py-3 rounded-xl bg-slate-950 border border-white/15 text-white font-bold text-xs text-center hover:bg-slate-800 transition-colors block"
-            >{t('landing.plan.elite.cta')}</Link>
-          </div>
-
+            )
+          })}
         </div>
       </section>
 

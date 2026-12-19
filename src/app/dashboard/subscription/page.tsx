@@ -54,6 +54,8 @@ export default function SubscriptionPage() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null)
   const [isYearly, setIsYearly] = useState(false)
+  // Two plans only: the basic plan (daily schedule + monthly habits) and pro (+ spirituality).
+  const [selectedTier, setSelectedTier] = useState<'basic' | 'pro'>('pro')
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null)
 
   // Coupon State
@@ -79,9 +81,10 @@ export default function SubscriptionPage() {
         .select('*')
         .eq('is_active', true)
 
-      setPlans(plansData || [])
-      if (plansData && plansData.length > 0) {
-        setSelectedPlan(plansData[0])
+      const activePlans = (plansData || []).slice().sort((a: any, b: any) => Number(a.price_monthly) - Number(b.price_monthly))
+      setPlans(activePlans)
+      if (activePlans.length > 0) {
+        setSelectedPlan(selectedTier === 'pro' ? activePlans[activePlans.length - 1] : activePlans[0])
       }
 
       // 2. Fetch Active Payment Methods
@@ -126,9 +129,16 @@ export default function SubscriptionPage() {
     loadSubscriptionData()
   }, [user])
 
+  useEffect(() => {
+    if (plans.length === 0) return
+    const sorted = plans.slice().sort((a: any, b: any) => Number(a.price_monthly) - Number(b.price_monthly))
+    setSelectedPlan(selectedTier === 'pro' ? sorted[sorted.length - 1] : sorted[0])
+  }, [selectedTier, plans])
+
   // Price Calculation tailored to user's Arab country with Coupon
-  const countryMonthly = currentCountry.monthlyPrice
-  const countryYearly = currentCountry.yearlyPrice
+  const tierPlans = currentCountry.plans
+  const countryMonthly = selectedTier === 'pro' ? tierPlans.proMonthly : tierPlans.basicMonthly
+  const countryYearly = selectedTier === 'pro' ? tierPlans.proYearly : tierPlans.basicYearly
   const rawPrice = isYearly ? countryYearly : countryMonthly
 
   let discountAmount = 0
@@ -360,116 +370,122 @@ export default function SubscriptionPage() {
         </Card>
       )}
 
-      {/* Plans Pricing Grid */}
+      {/* Billing period toggle */}
+      <div className="flex justify-center">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-900/70 border border-white/10">
+          <button
+            type="button"
+            onClick={() => setIsYearly(false)}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              !isYearly ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            {tr('شهري')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsYearly(true)}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-2 ${
+              isYearly ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            {tr('سنوي')}
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black">
+              {tr('شهرين هدية')}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Two plans: basic and pro */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-        {/* Monthly Plan Option */}
-        <Card className="p-8 flex flex-col justify-between border-2 border-transparent hover:border-indigo-500 transition-all">
-          <div>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white">
-{tr('الاشتراك الشهري')}
-</h3>
-              <Badge variant="info">{tr('مرونة شهرية')}</Badge>
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">
-{tr('خطة مرنة تناسب المتابعة المستمرة بدون التزام طويل الأجل')}
-</p>
+        {([
+          {
+            key: 'basic' as const,
+            name: tr('الباقة الأساسية'),
+            tag: tr('لتنظيم يومك'),
+            desc: tr('الجدول اليومي والعادات الشهرية'),
+            monthly: tierPlans.basicMonthly,
+            yearly: tierPlans.basicYearly,
+            features: [
+              tr('الجدول اليومي الكامل'),
+              tr('العادات الشهرية'),
+              tr('إحصائيات الأداء ومعدل الاستمرارية'),
+            ],
+          },
+          {
+            key: 'pro' as const,
+            name: tr('باقة برو'),
+            tag: tr('كل حاجة + الروحانيات'),
+            desc: tr('كل مميزات الأساسية مع الروحانيات كاملة'),
+            monthly: tierPlans.proMonthly,
+            yearly: tierPlans.proYearly,
+            features: [
+              tr('كل مميزات الباقة الأساسية'),
+              tr('الروحانيات كاملة (القرآن، الأذكار، الورد، الصيام، الصدقة)'),
+              tr('أولوية في الدعم الفني'),
+            ],
+          },
+        ]).map((tier) => {
+          const price = isYearly ? tier.yearly : tier.monthly
+          const fullPrice = isYearly ? tier.monthly * 12 : null
+          const isPro = tier.key === 'pro'
+          return (
+            <Card
+              key={tier.key}
+              className={`p-8 flex flex-col justify-between border-2 transition-all ${
+                isPro ? 'border-indigo-600 relative shadow-xl' : 'border-transparent hover:border-indigo-500'
+              }`}
+            >
+              {isPro && (
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-l from-indigo-600 to-purple-600 text-white text-[11px] font-bold shadow-md">
+                  {tr('الأكثر شمولاً')}
+                </div>
+              )}
+              <div>
+                <div className="flex justify-between items-center mb-4 mt-1">
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">{tier.name}</h3>
+                  <Badge variant={isPro ? 'success' : 'info'}>{tier.tag}</Badge>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">{tier.desc}</p>
 
-            <div className="flex items-baseline gap-1 mb-6">
-              <span className="text-4xl font-black text-gray-900 dark:text-white">
-                {formatPrice(countryMonthly)}
-              </span>
-              <span className="text-sm text-gray-500">{tr('/ شهرياً')}</span>
-            </div>
-
-            <ul className="space-y-3 text-xs text-gray-700 dark:text-gray-200 mb-8">
-              {[
-                tr('إنشاء جداول غير محدودة'),
-                tr('مهام تفصيلية غير محدودة لكل يوم'),
-                tr('نظام احتساب إنجاز متطور ودقيق'),
-                tr('تقويم تفاعلي كامل'),
-                tr('إحصائيات الأداء ومعدل الاستمرارية'),
-              ].map((feature, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <Button
-            variant="outline"
-            fullWidth
-            onClick={() => {
-              setIsYearly(false)
-              setSubmissionSuccess(false)
-              setIsCheckoutOpen(true)
-            }}
-          >
-{tr('اختيار الاشتراك الشهري')}
-</Button>
-        </Card>
-
-        {/* Yearly Plan Option */}
-        <Card className="p-8 flex flex-col justify-between border-2 border-indigo-600 bg-white relative shadow-xl">
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-l from-indigo-600 to-purple-600 text-white text-[11px] font-bold shadow-md">
-{tr('الأكثر توفيرًا (وفّر 42%)')}
-</div>
-
-          <div>
-            <div className="flex justify-between items-center mb-4 mt-1">
-              <h3 className="text-xl font-bold text-gray-900">
-{tr('الاشتراك السنوي')}
-</h3>
-              <Badge variant="success">{tr('أفضل قيمة')}</Badge>
-            </div>
-            <p className="text-xs text-gray-600 mb-6">
-{tr('سنة كاملة من التنظيم والإنتاجية مع أولوية الدعم الفني')}
-</p>
-
-            <div className="flex items-baseline gap-1 mb-6">
-              <span className="text-4xl font-black text-gray-900">
-                {formatPrice(countryYearly)}
-              </span>
-              <span className="text-sm font-bold text-gray-600">{tr('/ سنوياً')}</span>
-              <span className="text-xs text-gray-400 line-through ms-2">
-                {formatPrice(
-                  selectedPlan?.price_original_yearly != null
-                    ? convertFromBaseUSD(Number(selectedPlan.price_original_yearly))
-                    : countryMonthly * 12
+                <div className="flex items-baseline gap-1 mb-2">
+                  <span className="text-4xl font-black text-gray-900 dark:text-white">{formatPrice(price)}</span>
+                  <span className="text-sm text-gray-500">{isYearly ? tr('/ سنوياً') : tr('/ شهرياً')}</span>
+                  {fullPrice != null && (
+                    <span className="text-xs text-gray-400 line-through ms-2">{formatPrice(fullPrice)}</span>
+                  )}
+                </div>
+                {isYearly && (
+                  <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mb-4">
+                    {tr('توفير شهرين')}
+                  </p>
                 )}
-              </span>
-            </div>
 
-            <ul className="space-y-3 text-xs text-gray-700 mb-8">
-              {[
-                tr('كل مميزات الاشتراك الشهري بالكامل'),
-                tr('خصم استثنائي يعادل 5 أشهر مجانية'),
-                tr('أولوية مطلقة في الدعم الفني'),
-                tr('تقارير تحليلية ومؤشرات متقدمة'),
-                tr('تحديثات وميزات حصرية مبكرة'),
-              ].map((feature, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-600 flex-shrink-0" />
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+                <ul className="space-y-3 text-xs text-gray-700 dark:text-gray-200 mb-8 mt-4">
+                  {tier.features.map((feature, i) => (
+                    <li key={i} className="flex items-center gap-2">
+                      <CheckCircle2 className={`w-4 h-4 flex-shrink-0 ${isPro ? 'text-indigo-600' : 'text-emerald-500'}`} />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={() => {
-              setIsYearly(true)
-              setSubmissionSuccess(false)
-              setIsCheckoutOpen(true)
-            }}
-          >
-{tr('اختيار الاشتراك السنوي')}
-</Button>
-        </Card>
+              <Button
+                variant={isPro ? 'primary' : 'outline'}
+                fullWidth
+                onClick={() => {
+                  setSelectedTier(tier.key)
+                  setSubmissionSuccess(false)
+                  setIsCheckoutOpen(true)
+                }}
+              >
+                {tr('اختيار')} {tier.name}
+              </Button>
+            </Card>
+          )
+        })}
       </div>
 
       {/* Payment Requests History */}
