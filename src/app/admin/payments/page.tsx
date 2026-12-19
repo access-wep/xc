@@ -43,32 +43,46 @@ export default function AdminPaymentsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(true)
 
-  // Safe proof URL resolver - strictly defends against script injection & untrusted schemes
-  const resolveProofUrl = (url: string | null) => {
-    if (!url) return null
-    const clean = url.trim()
-    const lower = clean.toLowerCase()
-    if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:text/')) {
-      return null
-    }
-    if (
-      clean.startsWith('data:image/jpeg') ||
-      clean.startsWith('data:image/png') ||
-      clean.startsWith('data:image/webp') ||
-      clean.startsWith('https://') ||
-      clean.startsWith('http://')
-    ) {
-      return clean
-    }
-    if (!clean.startsWith('local_proof_')) {
-      const { data } = supabase.storage.from('payment_proofs').getPublicUrl(clean)
-      if (data?.publicUrl) return data.publicUrl
-    }
-    return null
-  }
+  // Proof images live in a private bucket: resolve them through a short-lived
+  // signed URL instead of a public one.
+  const [proofDisplayUrl, setProofDisplayUrl] = useState<string | null>(null)
 
-  // Review & Action Modal
+  // Review & Action Modal  // Review & Action Modal
   const [selectedRequest, setSelectedRequest] = useState<any | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const resolve = async () => {
+      const raw: string | null = selectedRequest?.proof_url ?? null
+      if (!raw) {
+        setProofDisplayUrl(null)
+        return
+      }
+      const clean = raw.trim()
+      const lower = clean.toLowerCase()
+      if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:text/')) {
+        setProofDisplayUrl(null)
+        return
+      }
+      if (clean.startsWith('data:image/') || (clean.startsWith('http') && !clean.includes('/payment_proofs/'))) {
+        setProofDisplayUrl(clean)
+        return
+      }
+      if (clean.startsWith('local_proof_')) {
+        setProofDisplayUrl(null)
+        return
+      }
+      const marker = '/payment_proofs/'
+      const at = clean.indexOf(marker)
+      const path = decodeURIComponent((at >= 0 ? clean.slice(at + marker.length) : clean).split('?')[0])
+      const { data } = await supabase.storage.from('payment_proofs').createSignedUrl(path, 3600)
+      if (!cancelled) setProofDisplayUrl(data?.signedUrl ?? null)
+    }
+    resolve()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedRequest])
   const [rejectionReason, setRejectionReason] = useState('')
   const [adminNote, setAdminNote] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
@@ -800,7 +814,7 @@ export default function AdminPaymentsPage() {
               </label>
 
               {(() => {
-                const displayUrl = resolveProofUrl(selectedRequest.proof_url)
+                const displayUrl = proofDisplayUrl
                 const isLocalMock = selectedRequest.proof_url?.startsWith('local_proof_')
 
                 if (!displayUrl || isLocalMock) {
