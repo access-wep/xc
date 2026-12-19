@@ -39,6 +39,7 @@ export default function ProfilePage() {
   }, [profile])
 
   // Password Change State
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false)
@@ -101,9 +102,39 @@ export default function ProfilePage() {
       return
     }
 
+    if (!currentPassword) {
+      setPasswordMessage({
+        type: 'error',
+        text: t('profile.currentPasswordRequired'),
+      })
+      return
+    }
+
+    if (!user?.email) {
+      setPasswordMessage({
+        type: 'error',
+        text: t('profile.passwordError'),
+      })
+      return
+    }
+
     setIsUpdatingPassword(true)
 
     try {
+      // Re-authenticate with the current password before allowing a change.
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      })
+
+      if (verifyError) {
+        setPasswordMessage({
+          type: 'error',
+          text: t('profile.currentPasswordWrong'),
+        })
+        return
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       })
@@ -113,6 +144,7 @@ export default function ProfilePage() {
         type: 'success',
         text: t('profile.passwordChanged'),
       })
+      setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch (err: any) {
@@ -129,11 +161,11 @@ export default function ProfilePage() {
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
           <User className="w-6 h-6 text-indigo-600" />
           <span>{t('profile.title')}</span>
         </h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        <p className="text-sm text-gray-400 mt-1">
           {t('profile.subtitle')}
         </p>
       </div>
@@ -252,6 +284,16 @@ export default function ProfilePage() {
         )}
 
         <form onSubmit={handleUpdatePassword} className="space-y-4">
+          <Input
+            label={t('profile.currentPassword')}
+            type="password"
+            required
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            placeholder="••••••••"
+            icon={<Lock className="w-4 h-4" />}
+          />
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label={t('profile.newPassword')}
