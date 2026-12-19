@@ -80,7 +80,6 @@ export function DailyScheduleDaysBar({
     const el = scrollerRef.current
     if (!el) return
     dragState.current = { startX: event.clientX, startLeft: el.scrollLeft, moved: false }
-    el.setPointerCapture(event.pointerId)
   }
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -88,14 +87,22 @@ export function DailyScheduleDaysBar({
     const state = dragState.current
     if (!el || !state) return
     const dx = event.clientX - state.startX
-    if (Math.abs(dx) > 4) state.moved = true
-    el.scrollLeft = state.startLeft - dx
+    if (!state.moved && Math.abs(dx) > 6) {
+      // Only capture once it is a real drag, so a plain click still reaches the card.
+      state.moved = true
+      el.setPointerCapture(event.pointerId)
+    }
+    if (state.moved) el.scrollLeft = state.startLeft - dx
   }
 
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const el = scrollerRef.current
     if (el && el.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId)
-    dragState.current = null
+    // Keep the "moved" flag for the click that follows a drag, then clear it.
+    const moved = dragState.current?.moved ?? false
+    window.setTimeout(() => {
+      dragState.current = null
+    }, moved ? 250 : 0)
   }
 
   const handleCardClick = (date: string) => {
