@@ -902,7 +902,10 @@ export default function AdminSubscriptionsManagementPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {subscriptions.map((s) => (
+                {subscriptions.map((s) => {
+                  // An active row whose end date has passed is not active any more.
+                  const isActiveNow = s.status === 'active' && new Date(s.end_date).getTime() > Date.now()
+                  return (
                   <tr key={s.id}>
                     <td className="py-3 px-3">
                       <p className="font-bold text-gray-900 dark:text-white">
@@ -919,12 +922,13 @@ export default function AdminSubscriptionsManagementPage() {
                       {fmtDate(new Date(s.end_date))}
                     </td>
                     <td className="py-3 px-3">
-                      <Badge variant={s.status === 'active' ? 'success' : 'outline'}>
-                        {s.status === 'active' ? 'نشط' : 'منتهي'}
+                      <Badge variant={isActiveNow ? 'success' : 'outline'}>
+                        {isActiveNow ? 'نشط' : 'منتهي'}
                       </Badge>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
