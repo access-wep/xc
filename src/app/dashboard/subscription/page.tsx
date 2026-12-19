@@ -249,7 +249,7 @@ export default function SubscriptionPage() {
       // 2. Attempt Supabase Storage upload as primary if bucket exists
       try {
         const fileExt = proofFile.name.split('.').pop() || 'jpg'
-        const fileName = `${user.id}_${Date.now()}.${fileExt}`
+        const fileName = `${user.id}/${Date.now()}.${fileExt}`
 
         const { data: uploadData, error: uploadErr } = await supabase.storage
           .from('payment_proofs')
