@@ -41,26 +41,26 @@ export function PaywallLockedCard({
         <Lock className="w-8 h-8" />
       </div>
 
-      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-xs font-bold mb-3">
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/60 text-emerald-300 text-xs font-bold mb-3">
         <Sparkles className="w-3.5 h-3.5" />
         <span>{badge === 'plan' ? tr('محتاجة اشتراك نشط') : tr('ميزة حصرية لمشتركي {brand} برو').replace('{brand}', brandName)}</span>
       </div>
 
-      <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2">
+      <h2 className="text-2xl font-black text-white mb-2">
         {title}
       </h2>
 
-      <p className="text-sm text-gray-600 dark:text-gray-400 max-w-lg mx-auto mb-8 leading-relaxed">
+      <p className="text-sm text-gray-300 max-w-lg mx-auto mb-8 leading-relaxed">
         {description}
       </p>
 
       {/* Included Features Bullet Points */}
-      <div className="p-5 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 text-start max-w-md mx-auto mb-8 space-y-2.5">
-        <p className="text-xs font-bold text-gray-800 dark:text-gray-200 mb-2">
+      <div className="p-5 rounded-2xl bg-slate-900/70 border border-white/10 text-start max-w-md mx-auto mb-8 space-y-2.5">
+        <p className="text-xs font-bold text-gray-100 mb-2">
 {tr('ما ستحصل عليه فور الترقية:')}
 </p>
         {features.map((feat, idx) => (
-          <div key={idx} className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+          <div key={idx} className="flex items-center gap-2 text-xs text-gray-300">
             <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
             <span>{tr(feat)}</span>
           </div>
