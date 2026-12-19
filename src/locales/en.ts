@@ -1176,6 +1176,7 @@ const en: Locale = {
     'src:تابعت من آخر صفحة وقفت عندها: صفحة': 'Resumed from the last page you stopped at: page',
     'src:مكية': 'Meccan',
     'src:مدنية': 'Medinan',
+    'src:وردك وعباداتك اليومية في مكان واحد': 'Your daily wird and worship in one place',
   },
 }
 
