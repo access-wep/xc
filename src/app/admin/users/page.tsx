@@ -126,6 +126,7 @@ export default function AdminUsersPage() {
     planName: string | null
     planIsYearly: boolean | null
     lastSignInAt: string | null
+    trialEndsAt: string | null
   }>>({})
   const [isLoading, setIsLoading] = useState(true)
 
@@ -159,6 +160,14 @@ export default function AdminUsersPage() {
   const selectedIsSuperAdmin = selectedUser?.role === 'super_admin'
   const selectedIsSelf = !!selectedUser && selectedUser.id === currentUserId
 
+  // الأيام الباقية من التجربة المجانية: null معناها إن الحساب مالوش تجربة،
+  // وصفر أو أقل معناها إن التجربة خلصت.
+  const trialDaysLeft = (userId: string): number | null => {
+    const endsAt = overview[userId]?.trialEndsAt
+    if (!endsAt) return null
+    return Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86400000)
+  }
+
   const loadCurrentUser = async () => {
     const { data } = await supabase.auth.getUser()
     const authUser = data?.user
@@ -190,12 +199,13 @@ export default function AdminUsersPage() {
 
       // Plan + last login come from a security-definer RPC (auth.users is not readable client-side).
       const { data: rows } = await supabase.rpc('admin_users_overview')
-      const map: Record<string, { planName: string | null; planIsYearly: boolean | null; lastSignInAt: string | null }> = {}
+      const map: Record<string, { planName: string | null; planIsYearly: boolean | null; lastSignInAt: string | null; trialEndsAt: string | null }> = {}
       for (const row of (rows || []) as any[]) {
         map[row.id] = {
           planName: row.plan_name_ar || row.plan_name || null,
           planIsYearly: row.plan_is_yearly ?? null,
           lastSignInAt: row.last_sign_in_at ?? null,
+          trialEndsAt: row.trial_ends_at ?? null,
         }
       }
       setOverview(map)
@@ -697,6 +707,15 @@ export default function AdminUsersPage() {
                           : 'برو شهري'
                         : 'مجاني'}
                     </Badge>
+                    {(() => {
+                      const left = trialDaysLeft(u.id)
+                      if (left === null || left <= 0) return null
+                      return (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                          تجربة {left} {left === 1 ? 'يوم' : 'أيام'}
+                        </span>
+                      )
+                    })()}
                     <span className="text-[10px] text-gray-400 font-bold hidden sm:inline">
                       {overview[u.id]?.lastSignInAt
                         ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
@@ -787,6 +806,31 @@ export default function AdminUsersPage() {
                 <span className="font-bold text-gray-900 dark:text-white">
                   {fmtDate(new Date(selectedUser.created_at))}
                 </span>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-gray-500">الفترة المجانية</span>
+                {(() => {
+                  const left = trialDaysLeft(selectedUser.id)
+                  if (left === null) {
+                    return <span className="text-[11px] text-gray-400">مفيش تجربة</span>
+                  }
+                  if (left <= 0) {
+                    return <span className="font-bold text-gray-400">خلصت</span>
+                  }
+                  return (
+                    <span className="flex items-center gap-2">
+                      <span className="h-1.5 w-20 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
+                        <span
+                          className="block h-full rounded-full bg-amber-500"
+                          style={{ width: `${Math.min(100, Math.round((left / 7) * 100))}%` }}
+                        />
+                      </span>
+                      <span className="font-bold text-amber-600 dark:text-amber-400">
+                        فاضل {left} {left === 1 ? 'يوم' : 'أيام'}
+                      </span>
+                    </span>
+                  )
+                })()}
               </div>
               <div className="flex items-center justify-between py-2">
                 <span className="text-gray-500">الحالة</span>
