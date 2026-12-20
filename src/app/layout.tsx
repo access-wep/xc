@@ -10,8 +10,16 @@ import { getSiteConfig } from "@/lib/siteBrand.server";
 import { resolveRequestLocale } from "@/lib/locale.server";
 import { getDirection, getLocale } from "@/locales";
 import { CosmicBackground } from "@/components/ui/CosmicBackground";
+import { PwaRegister } from "@/components/PwaRegister";
 
 export const runtime = 'edge';
+
+export const viewport = {
+  themeColor: "#059669",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const { brand, defaultLocale } = await getSiteConfig();
@@ -31,6 +39,20 @@ export async function generateMetadata(): Promise<Metadata> {
       brand.en,
     ],
     authors: [{ name: `${brand.en} Team` }],
+    manifest: "/manifest.webmanifest",
+    applicationName: brand.ar,
+    appleWebApp: {
+      capable: true,
+      title: brand.ar,
+      statusBarStyle: "black-translucent",
+    },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    },
     openGraph: {
       title: `${brand.ar} - نظّم وقتك، حقق أهدافك`,
       description:
@@ -74,6 +96,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans relative">
         <CosmicBackground />
+        <PwaRegister />
         <SiteBrandProvider brand={brand}>
           <CurrencyProvider>
             <AuthProvider>

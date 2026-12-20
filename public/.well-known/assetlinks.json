@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.nezami.twa",
+      "sha256_cert_fingerprints": [
+        "C5:78:86:CF:C6:1E:2A:BE:D8:BB:E7:F7:4A:C7:7C:D9:31:C3:88:C7:56:F4:64:0D:3D:1F:C9:86:10:DC:35:9E"
+      ]
+    }
+  }
+]
