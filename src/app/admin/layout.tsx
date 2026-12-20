@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import { UserAvatar } from '@/components/ui/UserAvatar'
+import { NotificationsBell } from '@/components/dashboard/NotificationsBell'
 
 export default function AdminLayout({
   children,
@@ -238,6 +239,7 @@ export default function AdminLayout({
 
           <div className="flex items-center gap-3 text-xs text-gray-500">
             <span>مرحبًا، {profile?.full_name?.split(' ')[0]}</span>
+            <NotificationsBell />
           </div>
         </header>
 
