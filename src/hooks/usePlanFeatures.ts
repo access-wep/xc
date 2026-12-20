@@ -58,6 +58,7 @@ export function usePlanFeatures() {
 
   const [hasActiveSub, setHasActiveSub] = useState<boolean>(false)
   const [tier, setTier] = useState<PlanTier>('none')
+  const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null)
   const [featureConfig, setFeatureConfig] = useState<{
     basic: PlanFeatureLimits
     free: PlanFeatureLimits
@@ -90,7 +91,23 @@ export function usePlanFeatures() {
           })
         }
 
-        // 2. Fetch the user's active subscription with the tier of its plan, so
+        // 2. The free 7-day Pro trial, granted once at signup.
+        if (user) {
+          const { data: trialData } = await supabase
+            .from('user_trials')
+            .select('ends_at')
+            .eq('user_id', user.id)
+            .maybeSingle()
+
+          const trialEnd = trialData?.ends_at ?? null
+          if (isMounted) {
+            setTrialEndsAt(trialEnd && new Date(trialEnd).getTime() > Date.now() ? trialEnd : null)
+          }
+        } else if (isMounted) {
+          setTrialEndsAt(null)
+        }
+
+        // 3. Fetch the user's active subscription with the tier of its plan, so
         //    Basic and Pro are told apart instead of "any subscription = Pro".
         if (user) {
           const { data: subData } = await supabase
@@ -130,11 +147,17 @@ export function usePlanFeatures() {
 
   // Admins keep everything; otherwise the plan's tier decides, not the mere
   // existence of a subscription.
-  const hasPlan = isAdmin || tier !== 'none'
-  const isPro = isAdmin || tier === 'pro'
+  const trialActive = !!trialEndsAt
+  const effectiveTier: PlanTier = tier !== 'none' ? tier : trialActive ? 'pro' : 'none'
+  const trialDaysLeft = trialActive
+    ? Math.max(1, Math.ceil((new Date(trialEndsAt as string).getTime() - Date.now()) / 86400000))
+    : 0
+
+  const hasPlan = isAdmin || effectiveTier !== 'none'
+  const isPro = isAdmin || effectiveTier === 'pro'
   const currentLimits = isPro
     ? featureConfig.pro
-    : tier === 'basic'
+    : effectiveTier === 'basic'
       ? featureConfig.basic
       : featureConfig.free
 
@@ -142,7 +165,10 @@ export function usePlanFeatures() {
     isPro,
     hasPlan,
     hasActiveSub,
-    tier,
+    tier: effectiveTier,
+    isTrial: trialActive && tier === 'none',
+    trialEndsAt,
+    trialDaysLeft,
     isAdmin,
     isLoading,
     limits: currentLimits,

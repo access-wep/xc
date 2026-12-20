@@ -33,7 +33,7 @@ export function ActivationEntry({ endDate }: { endDate?: string | null }) {
           <div>
             <p className="text-sm font-bold text-gray-900 dark:text-white">{tr('تفعيل الاشتراك عن طريق المحفظة')}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-{tr('حوّل على رقم المحفظة، واكتب بيانات التحويل، والتفعيل بيتم تلقائيًا.')}
+{tr('حوّل على رقم المحفظة، واكتب بيانات التحويل، وفريق المراجعة بيتأكد من التحويل ويفعّل اشتراكك.')}
 </p>
           </div>
         </div>

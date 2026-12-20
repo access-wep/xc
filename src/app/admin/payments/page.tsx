@@ -227,7 +227,15 @@ export default function AdminPaymentsPage() {
     setIsProcessing(true)
 
     try {
-      const startDate = new Date()
+      // Trial days are a gift on top: if the customer is still inside the free
+      // trial, the paid period starts when the trial ends.
+      const { data: trialRow } = await supabase
+        .from('user_trials')
+        .select('ends_at')
+        .eq('user_id', selectedRequest.user_id)
+        .maybeSingle()
+      const trialEnd = trialRow?.ends_at ? new Date(trialRow.ends_at) : null
+      const startDate = trialEnd && trialEnd.getTime() > Date.now() ? trialEnd : new Date()
       const endDate = new Date(startDate)
       if (selectedRequest.is_yearly) {
         endDate.setFullYear(endDate.getFullYear() + 1)
@@ -375,7 +383,14 @@ export default function AdminPaymentsPage() {
         .limit(1)
         .maybeSingle()
 
-      const startDate = new Date()
+      // Same rule as approval: a paid period starts after the trial ends.
+      const { data: trialRow } = await supabase
+        .from('user_trials')
+        .select('ends_at')
+        .eq('user_id', targetProfile.id)
+        .maybeSingle()
+      const trialEnd = trialRow?.ends_at ? new Date(trialRow.ends_at) : null
+      const startDate = trialEnd && trialEnd.getTime() > Date.now() ? trialEnd : new Date()
       const endDate = new Date(startDate)
       if (manualPlanType === 'yearly') {
         endDate.setFullYear(endDate.getFullYear() + 1)

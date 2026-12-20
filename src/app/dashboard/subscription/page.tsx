@@ -35,13 +35,17 @@ import type {
   Subscription,
   Coupon,
 } from '@/types/database'
-import { useTr } from '@/contexts/LanguageContext'
+import { useLanguage, useTr } from '@/contexts/LanguageContext'
+import { usePlanFeatures } from '@/hooks/usePlanFeatures'
 
 export default function SubscriptionPage() {
   const tr = useTr()
+  const { locale } = useLanguage()
+  const dayNumber = (n: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en').format(n)
   const { fmtDate } = useDateFormat()
   const { user } = useAuth()
   const { currentCountry, formatPrice, convertFromBaseUSD } = useCurrency()
+  const { isTrial, trialDaysLeft, trialEndsAt, hasPlan } = usePlanFeatures()
   const supabase = createClient()
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
@@ -362,12 +366,35 @@ export default function SubscriptionPage() {
           </div>
         </Card>
       ) : (
-        <Card className="p-5 bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 flex items-center gap-3 text-amber-800 dark:text-amber-300">
-          <Clock className="w-5 h-5 flex-shrink-0" />
-          <p className="text-xs sm:text-sm">
-{tr('أنت تستخدم حاليًا الباقة التجريبية المجانية. قم بالترقية الآن للاستمتاع بكافة الميزات غير المحدودة!')}
-</p>
-        </Card>
+        isTrial ? (
+          <Card className="p-6 bg-gradient-to-l from-indigo-600 to-purple-700 text-white shadow-lg shadow-indigo-500/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-6 h-6 text-indigo-200" />
+                  <h3 className="text-lg font-bold">{tr('أنت في تجربة برو المجانية')}</h3>
+                </div>
+                <p className="text-sm text-indigo-100 mt-1">
+                  {tr('فاضل')} <strong>{dayNumber(trialDaysLeft)}</strong> {trialDaysLeft === 1 ? tr('يوم') : tr('أيام')}
+                  {trialEndsAt ? ` — ${tr('تنتهي في')} ${fmtDate(new Date(trialEndsAt))}` : ''}
+                </p>
+                <p className="text-xs text-indigo-200 mt-1.5">
+                  {tr('بعد كده تختار باقتك (٣٠ أو ٥٠ ج.م) — مفيش تجديد أوتوماتيك ومفيش أي خصم من غير موافقتك.')}
+                </p>
+              </div>
+              <Badge variant="outline" className="bg-white/20 text-white border-white/40 self-start sm:self-auto whitespace-nowrap">
+                {tr('٧ أيام برو مجانًا')}
+              </Badge>
+            </div>
+          </Card>
+        ) : (
+          <Card className="p-5 bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 flex items-start gap-3 text-amber-800 dark:text-amber-300">
+            <Clock className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <p className="text-xs sm:text-sm leading-relaxed">
+              {tr('مفيش اشتراك نشط على حسابك دلوقتي. اختار باقتك من تحت (الأساسية ٣٠ ج.م أو برو ٥٠ ج.م) والروحانيات والجداول هتفتح فور التفعيل.')}
+            </p>
+          </Card>
+        )
       )}
 
       {/* Billing period toggle */}
@@ -561,7 +588,7 @@ export default function SubscriptionPage() {
 {tr('تم استلام إيصال التحويل بنجاح!')}
 </h3>
             <p className="text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
-{tr('طلبك الآن قيد المراجعة لدى فريق الإدارة. سيتم مطابقة الإيصال وتفعيل اشتراكك تلقائيًا خلال وقت وجيز.')}
+{tr('طلبك الآن قيد المراجعة لدى فريق الإدارة. بنراجع الإيصال يدويًا وبعدها بنفعّل اشتراكك، ومش بنخصم أي حاجة قبل التأكد.')}
 </p>
             <Button variant="primary" onClick={() => setIsCheckoutOpen(false)}>
 {tr('تم، العودة إلى لوحة التحكم')}

@@ -2,6 +2,7 @@
 
 import { BrandIcon } from '@/components/BrandIcon'
 
+import { Sparkles } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import React, { useState } from 'react'
 import Link from 'next/link'
@@ -132,6 +133,10 @@ export default function RegisterPage() {
             <span className="text-2xl font-black text-white">{brand.ar} {brand.en}</span>
           </Link>
           <h2 className="text-2xl font-black text-white">{t('auth.register.title')}</h2>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 text-[11px] font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{t('auth.register.trialBadge')}</span>
+          </div>
           <p className="text-xs text-gray-400">
             {t('auth.register.haveAccount')}{' '}
             <Link
