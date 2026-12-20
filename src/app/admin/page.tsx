@@ -506,589 +506,276 @@ export default function AdminUsersPage() {
         `تم تفعيل اشتراك برو بنجاح للمستخدم ${targetUser.full_name} لمدة ${isYearly ? 'سنة كاملة' : 'شهر واحد'}!`
       )
       setTimeout(() => setActionSuccessMessage(null), 4000)
-    } catch (err: any) {
-      console.error('Failed to gift subscription:', err)
-      setActionErrorMessage(err?.message || 'حدث خطأ أثناء إهداء الاشتراك.')
+
+import React, { useEffect, useState } from 'react'
+import { useDateFormat } from '@/contexts/DateFormatContext'
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase/client'
+import { Card, Badge, Button } from '@/components/ui'
+import {
+  Users,
+  CreditCard,
+  FileCheck2,
+  DollarSign,
+  ArrowUpRight,
+  Clock,
+  ShieldCheck,
+  AlertTriangle,
+} from 'lucide-react'
+import type { PaymentRequest, Profile } from '@/types/database'
+import { useSiteBrand } from '@/contexts/SiteBrandContext'
+import { UserAvatar } from '@/components/ui/UserAvatar'
+
+export default function AdminOverviewPage() {
+  const { fmtDate } = useDateFormat()
+  const brand = useSiteBrand()
+  const supabase = createClient()
+  const [stats, setStats] = useState({
+    usersCount: 0,
+    pendingPaymentsCount: 0,
+    activeSubsCount: 0,
+    totalRevenue: 0,
+  })
+  const [pendingRequests, setPendingRequests] = useState<PaymentRequest[]>([])
+  const [recentUsers, setRecentUsers] = useState<Profile[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  const loadAdminStats = async () => {
+    setIsLoading(true)
+    try {
+      // 1. Total users
+      const { count: usersCount } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+
+      // 2. Pending payments
+      const { count: pendingCount, data: pendingData } = await supabase
+        .from('payment_requests')
+        .select('*', { count: 'exact' })
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(5)
+
+      // 3. Active subscriptions
+      const { count: activeCount } = await supabase
+        .from('subscriptions')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'active')
+
+      // 4. Approved payments sum (revenue)
+      const { data: approvedPayments } = await supabase
+        .from('payment_requests')
+        .select('amount')
+        .eq('status', 'approved')
+
+      const revenue = (approvedPayments || []).reduce((acc, p) => acc + (p.amount || 0), 0)
+
+      // 5. Recent registered users
+      const { data: usersData } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(5)
+
+      setStats({
+        usersCount: usersCount || 0,
+        pendingPaymentsCount: pendingCount || 0,
+        activeSubsCount: activeCount || 0,
+        totalRevenue: revenue,
+      })
+
+      setPendingRequests(pendingData || [])
+      setRecentUsers(usersData || [])
+    } catch (err) {
+      console.error('Error loading admin stats:', err)
     } finally {
-      setIsGifting(false)
+      setIsLoading(false)
     }
   }
 
-  const adminsCount = useMemo(() => users.filter((u) => isAdminRole(u.role)).length, [users])
-  const usersCount = users.length - adminsCount
-  const subscribedCount = useMemo(
-    () => users.filter((u) => !!overview[u.id]?.planName).length,
-    [users, overview]
-  )
-  const freeCount = users.length - subscribedCount
-
-  const visibleUsers = useMemo(() => {
-    if (filter === 'admins') return users.filter((u) => isAdminRole(u.role))
-    if (filter === 'users') return users.filter((u) => !isAdminRole(u.role))
-    if (filter === 'subscribed') return users.filter((u) => !!overview[u.id]?.planName)
-    if (filter === 'free') return users.filter((u) => !overview[u.id]?.planName)
-    return users
-  }, [users, filter, overview])
-
-  const assignableUsers = useMemo(() => {
-    const term = assignSearch.trim().toLowerCase()
-    return users
-      .filter((u) => u.role === 'user')
-      .filter(
-        (u) =>
-          !term ||
-          (u.full_name || '').toLowerCase().includes(term) ||
-          (u.email || '').toLowerCase().includes(term)
-      )
-  }, [users, assignSearch])
+  useEffect(() => {
+    loadAdminStats()
+  }, [])
 
   return (
-    <div className="space-y-5">
-      {actionSuccessMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <span>{actionSuccessMessage}</span>
-          </div>
-          <button
-            onClick={() => setActionSuccessMessage(null)}
-            className="text-xs underline cursor-pointer"
-          >
-            إغلاق
-          </button>
-        </div>
-      )}
-
-      {actionErrorMessage && (
-        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 text-red-800 dark:text-red-300 text-xs font-bold flex items-center justify-between">
-          <span>{actionErrorMessage}</span>
-          <button onClick={() => setActionErrorMessage(null)} className="text-xs underline cursor-pointer">
-            إغلاق
-          </button>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col gap-3">
+    <div className="space-y-8">
+      {/* Top Welcome */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-amber-500" />
-            <span>إدارة المستخدمين</span>
+          <h1 className="text-2xl font-black text-gray-900 dark:text-white">
+            لوحة الإحصائيات والإدارة العامة
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            الأدوار والصلاحيات: المسؤول الأعلى هو اللي يعيّن ويشيل، وهو اللي يحدد كل مشرف يتحكم في إيه.
+            متابعة المشتركين والمدفوعات ومعدلات النمو في منصة {brand.ar}
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2">
+        <Button
+          onClick={loadAdminStats}
+          variant="outline"
+          size="sm"
+          className="self-start sm:self-auto"
+        >
+          تحديث البيانات
+        </Button>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* Total Users */}
+        <Card className="p-5 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center flex-shrink-0">
+            <Users className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 font-medium">إجمالي المستخدمين</p>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+              {stats.usersCount}
+            </h3>
+          </div>
+        </Card>
+
+        {/* Pending Payments Alert */}
+        <Card className="p-5 flex items-center gap-4 border-amber-300 dark:border-amber-700 bg-amber-50/20">
+          <div className="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center flex-shrink-0">
+            <Clock className="w-6 h-6" />
+          </div>
           <div className="flex-1">
-            <Input
-              placeholder="ابحث بالاسم أو الإيميل…"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              icon={<Search className="w-4 h-4" />}
-            />
+            <p className="text-xs text-gray-600 font-medium">طلبات دفع معلقة</p>
+            <div className="flex items-center justify-between">
+              <h3 className="text-2xl font-black text-amber-600 mt-0.5">
+                {stats.pendingPaymentsCount}
+              </h3>
+              {stats.pendingPaymentsCount > 0 && (
+                <Link
+                  href="/admin/payments"
+                  className="text-xs text-amber-700 font-bold hover:underline"
+                >
+                  مراجعة الآن
+                </Link>
+              )}
+            </div>
           </div>
-          {isSuperAdmin && (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setAssignSearch('')
-                setIsAssignOpen(true)
-              }}
-              className="text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-600 text-gray-950"
+        </Card>
+
+        {/* Active Subscriptions */}
+        <Card className="p-5 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center flex-shrink-0">
+            <ShieldCheck className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 font-medium">الاشتراكات النشطة</p>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+              {stats.activeSubsCount}
+            </h3>
+          </div>
+        </Card>
+
+        {/* Revenue */}
+        <Card className="p-5 flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center flex-shrink-0">
+            <DollarSign className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 font-medium">إجمالي الإيرادات</p>
+            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+              {stats.totalRevenue.toLocaleString()} <span className="text-xs text-gray-400">ر.س</span>
+            </h3>
+          </div>
+        </Card>
+      </div>
+
+      {/* Main Grid: Pending Payment Requests & Recent Users */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Pending Payments Table Card */}
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <FileCheck2 className="w-5 h-5 text-amber-500" />
+              <span>طلبات الدفع المعلقة (تتطلب مراجعة)</span>
+            </h3>
+            <Link
+              href="/admin/payments"
+              className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1"
             >
-              <Plus className="w-4 h-4" />
-              <span>تعيين أدمن جديد</span>
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: 'إجمالي المستخدمين', value: users.length, tone: 'text-gray-900 dark:text-white' },
-          { label: 'مشتركون', value: subscribedCount, tone: 'text-emerald-600 dark:text-emerald-400' },
-          { label: 'باقة مجانية', value: freeCount, tone: 'text-gray-500' },
-          { label: 'أدمن', value: adminsCount, tone: 'text-amber-600 dark:text-amber-400' },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3"
-          >
-            <div className={`text-xl font-black ${stat.tone}`}>{isLoading ? '—' : stat.value}</div>
-            <div className="text-[11px] font-bold text-gray-500 mt-0.5">{stat.label}</div>
+              <span>عرض الكل</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </Link>
           </div>
-        ))}
-      </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-4 border-b border-gray-200 dark:border-gray-800 overflow-x-auto">
-        {[
-          { key: 'all' as const, label: 'الكل', count: users.length },
-          { key: 'subscribed' as const, label: 'مشتركون', count: subscribedCount },
-          { key: 'free' as const, label: 'مجاني', count: freeCount },
-          { key: 'admins' as const, label: 'مسؤولون', count: adminsCount },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setFilter(tab.key)}
-            className={`flex items-center gap-1.5 pb-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${
-              filter === tab.key
-                ? 'text-gray-900 dark:text-white border-amber-500'
-                : 'text-gray-500 border-transparent hover:text-gray-700 dark:hover:text-gray-300'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
-              {tab.count}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* Users list */}
-      <Card className="overflow-hidden">
-        {isLoading ? (
-          <div className="text-center py-14 text-xs text-gray-500">جاري تحميل قائمة المستخدمين…</div>
-        ) : visibleUsers.length === 0 ? (
-          <div className="text-center py-14 text-xs text-gray-500">مفيش مستخدمين مطابقين.</div>
-        ) : (
-          <div className="divide-y divide-gray-100 dark:divide-gray-800">
-            {visibleUsers.map((u) => {
-              const isSelf = u.id === currentUserId
-              const canWithdraw = isSuperAdmin && !isSelf && isAdminRole(u.role) && u.role !== 'super_admin'
-              return (
-                <div key={u.id} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 px-4 py-3">
-                  <button
-                    onClick={() => openUser(u)}
-                    className="flex items-center gap-3 flex-1 min-w-0 text-start cursor-pointer"
-                  >
-                    <UserAvatar
-                      src={u.avatar_url}
-                      name={u.full_name}
-                      fallback="؟"
-                      className={`w-9 h-9 flex-none rounded-xl text-xs font-bold ${
-                        u.role === 'super_admin'
-                          ? 'bg-amber-500 text-gray-950'
-                          : u.role === 'admin'
-                          ? 'bg-indigo-500 text-white'
-                          : 'bg-cyan-500 text-gray-950'
-                      }`}
-                    />
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-gray-900 dark:text-white truncate">
-                          {u.full_name || 'بدون اسم'}
-                        </span>
-                        {isSelf && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
-                            أنت
-                          </span>
-                        )}
-                      </span>
-                      <span className="block text-[10px] text-gray-400 font-mono truncate" dir="ltr">
-                        {u.email}
-                      </span>
-                      <span className="block sm:hidden text-[10px] text-gray-400 font-bold mt-0.5">
-                        {overview[u.id]?.lastSignInAt
-                          ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
-                          : 'لم يدخل بعد'}
-                      </span>
-                    </span>
-                  </button>
-
-                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-none sm:ps-0">
-                    <Badge variant={overview[u.id]?.planName ? 'success' : 'outline'} className="text-[10px]">
-                      {overview[u.id]?.planName
-                        ? overview[u.id]?.planIsYearly
-                          ? 'برو سنوي'
-                          : 'برو شهري'
-                        : 'مجاني'}
-                    </Badge>
-                    {(() => {
-                      const left = trialDaysLeft(u.id)
-                      if (left === null || left <= 0) return null
-                      return (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                          تجربة {left} {left === 1 ? 'يوم' : 'أيام'}
-                        </span>
-                      )
-                    })()}
-                    <span className="text-[10px] text-gray-400 font-bold hidden sm:inline">
-                      {overview[u.id]?.lastSignInAt
-                        ? `آخر دخول ${fmtDate(new Date(overview[u.id]!.lastSignInAt as string))}`
-                        : 'لم يدخل بعد'}
-                    </span>
-                    {canWithdraw && (
-                      <button
-                        onClick={() => handleChangeRole(u, 'user')}
-                        disabled={isTogglingRole}
-                        className="text-[10px] font-bold px-2 py-1 rounded-md border border-red-300 text-red-600 dark:border-red-900 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-50 cursor-pointer"
-                      >
-                        سحب الإدارة
-                      </button>
-                    )}
-                    <Badge variant={roleBadgeVariant(u.role) as any}>{roleLabel(u.role)}</Badge>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                        u.is_active
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                          : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400'
-                      }`}
-                    >
-                      {u.is_active ? 'نشط' : 'موقوف'}
-                    </span>
-                    <button
-                      onClick={() => openUser(u)}
-                      className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                    >
-                      فتح
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </Card>
-
-      {/* User detail + permissions */}
-      <Modal isOpen={!!selectedUser} onClose={() => setSelectedUser(null)} title="بيانات المستخدم وصلاحياته">
-        {selectedUser && (
-          <div className="space-y-4 text-xs">
-            <div>
-              <p className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                {selectedUser.full_name}
-                {selectedIsSelf && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-cyan-100 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
-                    أنت
-                  </span>
-                )}
-              </p>
-              <p className="text-[10px] text-gray-400 font-mono mt-0.5" dir="ltr">
-                {selectedUser.email}
-              </p>
-            </div>
-
-            <div className="border-y border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
-              <div className="py-2 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-500">الدور</span>
-                  <Badge variant={roleBadgeVariant(selectedUser.role) as any}>{roleLabel(selectedUser.role)}</Badge>
-                </div>
-                {isSuperAdmin && !selectedIsSelf && !selectedIsSuperAdmin && (
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
-                    {(['user', 'admin'] as const).map((role) => (
-                      <button
-                        key={role}
-                        type="button"
-                        disabled={isTogglingRole}
-                        onClick={() => {
-                          if (selectedUser.role === role) return
-                          handleChangeRole(selectedUser, role)
-                        }}
-                        className={`flex-1 text-[11px] font-bold py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-60 ${
-                          selectedUser.role === role
-                            ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm'
-                            : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                        }`}
-                      >
-                        {role === 'user' ? 'مستخدم' : 'مشرف'}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-gray-500">تاريخ التسجيل</span>
-                <span className="font-bold text-gray-900 dark:text-white">
-                  {fmtDate(new Date(selectedUser.created_at))}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-gray-500">الفترة المجانية</span>
-                {(() => {
-                  const left = trialDaysLeft(selectedUser.id)
-                  if (left === null) {
-                    return <span className="text-[11px] text-gray-400">مفيش تجربة</span>
-                  }
-                  if (left <= 0) {
-                    return <span className="font-bold text-gray-400">خلصت</span>
-                  }
-                  return (
-                    <span className="flex items-center gap-2">
-                      <span className="h-1.5 w-20 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
-                        <span
-                          className="block h-full rounded-full bg-amber-500"
-                          style={{ width: `${Math.min(100, Math.round((left / 7) * 100))}%` }}
-                        />
-                      </span>
-                      <span className="font-bold text-amber-600 dark:text-amber-400">
-                        فاضل {left} {left === 1 ? 'يوم' : 'أيام'}
-                      </span>
-                    </span>
-                  )
-                })()}
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-gray-500">الحالة</span>
-                <span className={`font-bold ${selectedUser.is_active ? 'text-emerald-600' : 'text-red-500'}`}>
-                  {selectedUser.is_active ? 'نشط' : 'موقوف'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between py-2">
-                <span className="text-gray-500">الاشتراك</span>
-                {isLoadingSub ? (
-                  <span className="text-[11px] text-gray-400">جاري التحميل…</span>
-                ) : selectedSub ? (
-                  <span className="font-bold text-emerald-600 text-end">
-                    {selectedSub.is_yearly ? 'برو سنوي' : 'برو شهري'}
-                    <span className="block text-[10px] font-normal text-gray-500">
-                      ينتهي في {fmtDate(new Date(selectedSub.end_date))}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="font-bold text-gray-500">مفيش اشتراك</span>
-                )}
-              </div>
-            </div>
-
-            {selectedIsSuperAdmin ? (
-              <div className="space-y-3">
-                <div className="p-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-[11px] font-bold text-gray-600 dark:text-gray-300 leading-relaxed">
-                  {selectedIsSelf
-                    ? 'أنت المالك. كل الصلاحيات مفعّلة دايمًا على حسابك، ومفيش حد يقدر يسحبها منك.'
-                    : 'المسؤول الأعلى عنده كل الصلاحيات تلقائيًا، ومفيش حد يقدر يغيّرها.'}
-                </div>
-                <div>
-                  {ADMIN_PERMISSION_GROUPS.map((group) => (
-                    <div key={group.group}>
-                      <p className="text-[10px] font-bold text-gray-400 mt-2 mb-1">{group.group}</p>
-                      {group.items.map((permission) => (
-                        <PermissionSwitch key={permission.key} permission={permission} checked locked />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : selectedIsAdmin ? (
-              <div className="space-y-3">
-                <p className="text-[11px] text-gray-500 leading-relaxed">
-                  فعّل اللي تحبه، وأي حاجة مش مفعّلة بتتقفل عليه في لوحة التحكم.
-                </p>
-                {isLoadingPermissions ? (
-                  <p className="text-[11px] text-gray-500 py-6 text-center">جاري تحميل الصلاحيات…</p>
-                ) : (
+          {pendingRequests.length === 0 ? (
+            <p className="text-xs text-gray-500 text-center py-8">
+              لا توجد طلبات دفع جديدة بانتظار المراجعة.
+            </p>
+          ) : (
+            <div className="divide-y divide-gray-100 dark:divide-gray-800">
+              {pendingRequests.map((req) => (
+                <div key={req.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
-                    {ADMIN_PERMISSION_GROUPS.map((group) => (
-                      <div key={group.group}>
-                        <p className="text-[10px] font-bold text-gray-400 mt-2 mb-1">{group.group}</p>
-                        {group.items.map((permission) => {
-                          const locked = permission.superOnly || !isSuperAdmin
-                          const current = levelOf(selectedLevels, permission.key)
-                          return (
-                            <div
-                              key={permission.key}
-                              className="py-2.5 border-b border-gray-100 dark:border-gray-800 last:border-0"
-                            >
-                              <p className={`text-[11.5px] font-bold ${locked ? 'text-gray-400' : 'text-gray-900 dark:text-white'}`}>
-                                {permission.title}
-                              </p>
-                              <p className="text-[10px] text-gray-500 mt-0.5">{permission.desc}</p>
-                              <div className="flex items-center gap-1 mt-1.5 p-1 rounded-xl bg-gray-100 dark:bg-gray-800">
-                                {(['none', 'read', 'full'] as AdminLevel[]).map((level) => (
-                                  <button
-                                    key={level}
-                                    type="button"
-                                    disabled={locked}
-                                    onClick={() => setPermissionLevel(permission.key, level)}
-                                    className={`flex-1 text-[10.5px] font-bold py-1.5 rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
-                                      current === level
-                                        ? level === 'full'
-                                          ? 'bg-emerald-500 text-white shadow-sm'
-                                          : level === 'read'
-                                            ? 'bg-amber-500 text-gray-950 shadow-sm'
-                                            : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 shadow-sm'
-                                        : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                                    }`}
-                                  >
-                                    {ADMIN_LEVEL_LABELS[level]}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    ))}
-                    <p className="text-[10.5px] text-gray-500 leading-relaxed mt-3 p-2 rounded-lg bg-gray-50 dark:bg-gray-900">
-                      {summarizeLevels(selectedLevels)}
+                    <p className="text-xs font-bold text-gray-900 dark:text-white">
+                      مبلغ: {req.amount} ر.س ({req.is_yearly ? 'سنوي' : 'شهري'})
+                    </p>
+                    <p className="text-[11px] text-gray-400">
+                      التاريخ: {fmtDate(new Date(req.created_at))}
                     </p>
                   </div>
-                )}
 
-                {isSuperAdmin ? (
-                  <Button
-                    variant="primary"
-                    isLoading={isSavingPermissions}
-                    onClick={handleSavePermissions}
-                    className="w-full text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-600 text-gray-950"
+                  <Link
+                    href={`/admin/payments?id=${req.id}`}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 text-gray-950 font-bold text-xs hover:bg-amber-400 transition-colors"
                   >
-                    <Check className="w-4 h-4" />
-                    <span>حفظ الصلاحيات</span>
-                  </Button>
-                ) : (
-                  <p className="text-[11px] text-gray-500 text-center py-2">
-                    تعديل الصلاحيات متاح للمسؤول الأعلى بس.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-[11px] text-gray-500 leading-relaxed">
-                  مستخدم عادي: مفيش وصول للوحة التحكم. لو عيّنته مشرف هتقدر تحدد صلاحياته.
-                </p>
-                {isSuperAdmin && (
-                  <Button
-                    variant="outline"
-                    isLoading={isTogglingRole}
-                    onClick={() => handleChangeRole(selectedUser, 'admin')}
-                    className="w-full text-xs font-bold gap-1.5"
-                  >
-                    <Crown className="w-4 h-4 text-amber-500" />
-                    <span>تعيين كمشرف (Admin)</span>
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {!selectedIsSelf && (
-              <div className="space-y-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-                <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-white">
-                  <Gift className="w-4 h-4 text-amber-600" />
-                  <span>إهداء اشتراك برو</span>
+                    مراجعة الإيصال
+                  </Link>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isLoading={isGifting}
-                    onClick={() => handleGiftSubscription(selectedUser, 1)}
-                    className="text-[11px] gap-1"
-                  >
-                    <Gift className="w-3.5 h-3.5" />
-                    <span>شهر برو</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isLoading={isGifting}
-                    onClick={() => handleGiftSubscription(selectedUser, 12)}
-                    className="text-[11px] gap-1"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>سنة برو</span>
-                  </Button>
-                </div>
-
-                {selectedSub && (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    isLoading={isCancellingSub}
-                    onClick={() => handleCancelSubscription(selectedUser)}
-                    className="w-full text-[11px] gap-1"
-                  >
-                    <XCircle className="w-3.5 h-3.5" />
-                    <span>إلغاء الاشتراك</span>
-                  </Button>
-                )}
-
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-[11px] text-gray-500">
-                    {selectedUser.is_active ? 'الحساب نشط' : 'الحساب موقوف'}
-                  </span>
-                  <Button
-                    variant={selectedUser.is_active ? 'danger' : 'secondary'}
-                    size="sm"
-                    isLoading={isTogglingStatus}
-                    onClick={() => handleToggleActive(selectedUser)}
-                    className="text-[11px] gap-1"
-                  >
-                    {selectedUser.is_active ? (
-                      <>
-                        <UserX className="w-3.5 h-3.5" />
-                        <span>تعطيل الحساب</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>تفعيل الحساب</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            <div className="flex justify-end pt-3 border-t border-gray-100 dark:border-gray-800">
-              <Button variant="outline" onClick={() => setSelectedUser(null)}>
-                إغلاق
-              </Button>
+              ))}
             </div>
-          </div>
-        )}
-      </Modal>
+          )}
+        </Card>
 
-      {/* Assign new admin */}
-      <Modal isOpen={isAssignOpen} onClose={() => setIsAssignOpen(false)} title="تعيين أدمن جديد">
-        <div className="space-y-3 text-xs">
-          <p className="text-[11px] text-gray-500 leading-relaxed">
-            اختار مستخدم وعيّنه مشرف، وبعدها حدد له الصلاحيات من صفحته.
-          </p>
-          <Input
-            placeholder="ابحث بالاسم أو الإيميل…"
-            value={assignSearch}
-            onChange={(e) => setAssignSearch(e.target.value)}
-            icon={<Search className="w-4 h-4" />}
-          />
-          <div className="max-h-80 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800">
-            {assignableUsers.length === 0 ? (
-              <p className="text-[11px] text-gray-500 py-6 text-center">مفيش مستخدمين مطابقين.</p>
-            ) : (
-              assignableUsers.map((u) => (
-                <div key={u.id} className="flex items-center gap-2 py-2.5">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
-                      {u.full_name || 'بدون اسم'}
+        {/* Recent Registered Users */}
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Users className="w-5 h-5 text-blue-500" />
+              <span>أحدث المستخدمين المسجلين</span>
+            </h3>
+            <Link
+              href="/admin/users"
+              className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1"
+            >
+              <span>إدارة المستخدمين</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-gray-100 dark:divide-gray-800">
+            {recentUsers.map((u) => (
+              <div key={u.id} className="py-3 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <UserAvatar
+                    src={u.avatar_url}
+                    name={u.full_name}
+                    fallback="م"
+                    className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 font-bold text-xs"
+                  />
+                  <div>
+                    <p className="text-xs font-bold text-gray-900 dark:text-white">
+                      {u.full_name}
                     </p>
-                    <p className="text-[10px] text-gray-400 font-mono truncate" dir="ltr">
-                      {u.email}
+                    <p className="text-[11px] text-gray-400">
+                      {u.email} | العمر: {u.age}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    isLoading={isTogglingRole}
-                    onClick={() => handleChangeRole(u, 'admin')}
-                    className="text-[10px] gap-1 flex-none"
-                  >
-                    <Crown className="w-3 h-3 text-amber-500" />
-                    <span>تعيين أدمن</span>
-                  </Button>
                 </div>
-              ))
-            )}
+
+                <Badge variant={u.is_active ? 'success' : 'danger'}>
+                  {u.is_active ? 'مفعل' : 'موقوف'}
+                </Badge>
+              </div>
+            ))}
           </div>
-          <div className="flex justify-end">
-            <Button variant="outline" onClick={() => setIsAssignOpen(false)}>
-              إغلاق
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        </Card>
+      </div>
     </div>
   )
 }
