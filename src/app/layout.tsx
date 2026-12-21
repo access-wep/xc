@@ -109,8 +109,9 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
     },
     openGraph: {
-      title: `${brand.ar} - نظّم وقتك، حقق أهدافك`,
-      description: SITE_DESCRIPTION,
+      // Share-card copy: no dashes or separators, so WhatsApp does not break the line.
+      title: `${brand.ar}: نظّم وقتك وحقق أهدافك`,
+      description: `${brand.ar} ينظّم يومك وعاداتك ووردك في مكان واحد. ابدأ مجانًا.`,
       type: "website",
       locale: defaultLocale === "ar" ? "ar_SA" : defaultLocale,
       siteName: brand.ar,
