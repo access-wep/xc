@@ -11,6 +11,7 @@ import { resolveRequestLocale } from "@/lib/locale.server";
 import { getDirection, getLocale } from "@/locales";
 import { CosmicBackground } from "@/components/ui/CosmicBackground";
 import { PwaRegister } from "@/components/PwaRegister";
+import { SITE_URL, siteUrl } from "@/app/seo";
 
 export const runtime = 'edge';
 
@@ -21,15 +22,69 @@ export const viewport = {
   viewportFit: "cover",
 };
 
+const SITE_DESCRIPTION =
+  "نظامي منصة عربية لتنظيم الوقت والمهام: جدول يومي، عادات شهرية، جداول وقوالب جاهزة، ورد قرآن، وتقارير إنجاز — ابدأ مجانًا.";
+
+/** Site-level structured data so search engines read «نظامي» as one product. */
+function siteStructuredData(brand: { ar: string; en: string }) {
+  const organizationId = siteUrl("/#organization");
+  const websiteId = siteUrl("/#website");
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: brand.ar,
+        alternateName: brand.en,
+        url: siteUrl("/"),
+        logo: {
+          "@type": "ImageObject",
+          url: siteUrl("/icons/icon-512.png"),
+          width: 512,
+          height: 512,
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": websiteId,
+        url: siteUrl("/"),
+        name: brand.ar,
+        alternateName: brand.en,
+        inLanguage: "ar",
+        publisher: { "@id": organizationId },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": siteUrl("/#app"),
+        name: brand.ar,
+        alternateName: brand.en,
+        applicationCategory: "ProductivityApplication",
+        applicationSubCategory: "Time management",
+        operatingSystem: "Web",
+        url: siteUrl("/"),
+        inLanguage: "ar",
+        description: SITE_DESCRIPTION,
+        publisher: { "@id": organizationId },
+        isPartOf: { "@id": websiteId },
+      },
+    ],
+  };
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const { brand, defaultLocale } = await getSiteConfig();
   return {
+    metadataBase: new URL(SITE_URL),
     title: {
       default: `${brand.ar} - نظّم وقتك، حقق أهدافك`,
       template: `%s | ${brand.ar}`,
     },
-    description:
-      "منصة احترافية لتنظيم الوقت والمهام. أنشئ جداول مخصصة، تابع إنجازاتك، وحقق أهدافك بكفاءة.",
+    // Relative canonical: every page points at itself on the main domain, so the
+    // pages.dev address is treated as a duplicate instead of a second site.
+    alternates: { canonical: "./" },
+    robots: { index: true, follow: true },
+    description: SITE_DESCRIPTION,
     keywords: [
       "تنظيم الوقت",
       "إدارة المهام",
@@ -55,11 +110,16 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     openGraph: {
       title: `${brand.ar} - نظّم وقتك، حقق أهدافك`,
-      description:
-        "منصة احترافية لتنظيم الوقت والمهام. أنشئ جداول مخصصة، تابع إنجازاتك، وحقق أهدافك بكفاءة.",
+      description: SITE_DESCRIPTION,
       type: "website",
       locale: defaultLocale === "ar" ? "ar_SA" : defaultLocale,
       siteName: brand.ar,
+      url: "./",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${brand.ar} - نظّم وقتك، حقق أهدافك`,
+      description: SITE_DESCRIPTION,
     },
   };
 }
@@ -80,6 +140,12 @@ export default async function RootLayout({
           rel="preconnect"
           href="https://fonts.gstatic.com"
           crossOrigin="anonymous"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(siteStructuredData(brand)),
+          }}
         />
         <script
           dangerouslySetInnerHTML={{
