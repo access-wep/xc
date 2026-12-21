@@ -34,24 +34,21 @@ interface GroupMeta {
   sections: SectionMeta[]
 }
 
-const ACCENT: Record<Accent, { tile: string; dot: string; heading: string; rule: string }> = {
+const ACCENT: Record<Accent, { tile: string; dot: string; heading: string }> = {
   cyan: {
     tile: 'bg-cyan-500/10 border-cyan-500/25 text-cyan-300',
     dot: 'bg-cyan-400',
     heading: 'text-cyan-300',
-    rule: 'border-cyan-500/25',
   },
   emerald: {
     tile: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300',
     dot: 'bg-emerald-400',
     heading: 'text-emerald-300',
-    rule: 'border-emerald-500/25',
   },
   indigo: {
     tile: 'bg-indigo-500/10 border-indigo-500/25 text-indigo-300',
     dot: 'bg-indigo-400',
     heading: 'text-indigo-300',
-    rule: 'border-indigo-500/25',
   },
 }
 
@@ -246,7 +243,7 @@ export default function GuidePage() {
                         <h3 className={cn('mt-5 mb-1.5 text-[11px] font-black font-cairo', tone.heading)}>
                           {t('guide.related')}
                         </h3>
-                        <ul className={cn('rounded-xl border-e-2 ps-3 space-y-2.5 py-1', tone.rule)}>
+                        <ul className="space-y-2.5">
                           {body.related.map(link => (
                             <li key={link.section}>
                               <p className="text-xs font-bold text-slate-200 font-cairo">{sectionTitles[link.section]}</p>
