@@ -26,6 +26,7 @@ import {
   PlusCircle,
   Route,
   ChevronDown,
+  Compass,
 } from 'lucide-react'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import { UserAvatar } from '@/components/ui/UserAvatar'
@@ -93,6 +94,11 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       title: t('dash.profile'),
       href: '/dashboard/profile',
       icon: User,
+    },
+    {
+      title: t('dash.guide'),
+      href: '/dashboard/guide',
+      icon: Compass,
     },
   ]
 
