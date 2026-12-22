@@ -8,14 +8,16 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { createClient } from '@/lib/supabase/client'
 import {
   Bell,
+  BellRing,
   CalendarClock,
   CreditCard,
   Info,
   ListTodo,
+  Settings2,
   X,
 } from 'lucide-react'
 
-type Kind = 'subscription' | 'task' | 'payment' | 'info'
+type Kind = 'subscription' | 'task' | 'payment' | 'info' | 'reminder'
 
 interface NotifItem {
   id: string
@@ -57,6 +59,7 @@ const ICON_BY_KIND: Record<Kind, React.ComponentType<{ className?: string }>> = 
   task: ListTodo,
   payment: CreditCard,
   info: Info,
+  reminder: BellRing,
 }
 
 export function NotificationsBell() {
@@ -85,7 +88,7 @@ export function NotificationsBell() {
       const seen = readSeen(user.id)
       const next: NotifItem[] = []
 
-      const [notifRes, subRes, dayRes, reqRes] = await Promise.all([
+      const [notifRes, subRes, dayRes, reqRes, reminderRes] = await Promise.all([
         supabase
           .from('notifications')
           .select('id,title,message,type,is_read,action_url,created_at')
@@ -111,6 +114,12 @@ export function NotificationsBell() {
           .in('status', ['pending', 'rejected'])
           .order('created_at', { ascending: false })
           .limit(3),
+        supabase
+          .from('reminder_inbox')
+          .select('id,section,title,body,href,fire_at,read_at')
+          .eq('user_id', user.id)
+          .order('fire_at', { ascending: false })
+          .limit(8),
       ])
 
       // 1. Stored notifications written for this user.
@@ -202,6 +211,20 @@ export function NotificationsBell() {
         })
       }
 
+      // 5. Reminders that actually fired, so nothing is lost when push is blocked.
+      for (const row of reminderRes.data ?? []) {
+        const id = `rem:${row.id}`
+        next.push({
+          id,
+          kind: 'reminder',
+          title: row.title,
+          body: row.body,
+          href: row.href ?? `/dashboard/profile/notifications/${row.section}`,
+          at: row.fire_at,
+          unread: !row.read_at,
+        })
+      }
+
       next.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
       setItems(next)
     } finally {
@@ -249,6 +272,15 @@ export function NotificationsBell() {
     if (storedIds.length > 0) {
       await supabase.from('notifications').update({ is_read: true }).in('id', storedIds)
     }
+    const reminderIds = items
+      .filter(item => item.id.startsWith('rem:') && item.unread)
+      .map(item => item.id.slice('rem:'.length))
+    if (reminderIds.length > 0) {
+      await supabase
+        .from('reminder_inbox')
+        .update({ read_at: new Date().toISOString() })
+        .in('id', reminderIds)
+    }
   }, [items, user, supabase])
 
   const toggle = () => {
@@ -282,7 +314,7 @@ export function NotificationsBell() {
         <div
           role="dialog"
           aria-label={t('dash.notifications')}
-          className="absolute end-0 top-full mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-950 border border-white/10 shadow-2xl shadow-black/60 z-50 overflow-hidden"
+          className="absolute end-0 top-full mt-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl bg-slate-950 border border-white/10 shadow-2xl shadow-black/60 z-50 overflow-hidden max-sm:fixed max-sm:inset-x-3 max-sm:top-[4.25rem] max-sm:w-auto max-sm:max-w-none"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
             <h3 className="text-sm font-bold text-white font-cairo">{t('dash.notifications')}</h3>
@@ -339,6 +371,14 @@ export function NotificationsBell() {
               </ul>
             )}
           </div>
+          <Link
+            href="/dashboard/profile/notifications"
+            onClick={() => setOpen(false)}
+            className="flex items-center justify-center gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] font-bold text-cyan-300 hover:bg-white/5"
+          >
+            <Settings2 className="w-3.5 h-3.5" />
+            {t('notif.manage')}
+          </Link>
           {loading && items.length === 0 && (
             <div className="px-4 pb-3 text-[11px] text-slate-500">{t('dash.notif.loading')}</div>
           )}

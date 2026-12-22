@@ -7,6 +7,7 @@ import {
   Layers,
   PlusCircle,
   BookOpen,
+  Bell,
   BarChart3,
   CreditCard,
   User,
@@ -77,6 +78,7 @@ export default function GuidePage() {
       analytics: t('dash.analytics'),
       subscription: t('dash.subscription'),
       profile: t('dash.profile'),
+      notifications: t('dash.notificationsSettings'),
     }),
     [t]
   )
@@ -104,6 +106,7 @@ export default function GuidePage() {
         { id: 'analytics', icon: BarChart3, accent: 'indigo' },
         { id: 'subscription', icon: CreditCard, accent: 'indigo' },
         { id: 'profile', icon: User, accent: 'indigo' },
+        { id: 'notifications', icon: Bell, accent: 'indigo' },
       ],
     },
   ]

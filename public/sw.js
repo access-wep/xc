@@ -68,3 +68,66 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+/* ---------------------------------------------------------------------------
+ * Reminders.
+ *
+ * The site sends a push for every reminder that fires. This handler shows it
+ * even when no tab is open, and the click brings the user back to the section
+ * that owns it. The payload is written by the send-reminders function:
+ * { title, body, url, tag, inboxId, section }
+ * ------------------------------------------------------------------------- */
+self.addEventListener('push', (event) => {
+  let payload = {}
+  try {
+    payload = event.data ? event.data.json() : {}
+  } catch {
+    payload = { title: 'نظامي', body: event.data ? event.data.text() : '' }
+  }
+
+  const title = payload.title || 'نظامي'
+  const options = {
+    body: payload.body || '',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag: payload.tag || 'nezami-reminder',
+    renotify: true,
+    requireInteraction: false,
+    dir: 'rtl',
+    lang: 'ar',
+    // «الصوت» off in the profile card arrives as a silent notification.
+    silent: payload.silent === true,
+    vibrate: payload.silent === true ? [] : [80, 40, 80],
+    data: {
+      url: payload.url || '/dashboard/profile/notifications',
+      inboxId: payload.inboxId || null,
+      section: payload.section || null,
+    },
+  }
+
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.url) || '/dashboard'
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const client of windows) {
+        if ('focus' in client) {
+          try {
+            await client.focus()
+            if ('navigate' in client) await client.navigate(target)
+            client.postMessage({ type: 'nezami-reminder-opened', url: target })
+          } catch {
+            /* a closed window is fine; fall through to openWindow */
+          }
+          return
+        }
+      }
+      await self.clients.openWindow(target)
+    })()
+  )
+})

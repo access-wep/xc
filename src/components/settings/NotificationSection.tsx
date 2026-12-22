@@ -1,19 +1,21 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Bell, BellOff, ChevronLeft, ChevronRight, ShieldCheck, Volume2 } from 'lucide-react'
+import { Card } from '@/components/ui'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { Card } from '@/components/ui'
-import { reminderEngine } from '@/lib/reminderEngine'
-import {
-  DEFAULT_NOTIFICATION_PREFS,
-  LEAD_OPTIONS,
-  readNotificationPrefs,
-  writeNotificationPrefs,
-  type NotificationPrefs,
-} from '@/lib/notificationPrefs'
-import { Bell, CheckCircle2, ShieldAlert, Volume2 } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
+import { loadReminders, loadSettings, saveSettings, type ReminderSettings } from '@/lib/remindersApi'
+import { readPermission, type PushPermission } from '@/lib/pushClient'
+import { num } from '@/lib/reminderFormat'
 
+/**
+ * The shortcut inside «الملف الشخصي»: the real switches live on their own page,
+ * one screen per section, so nothing here duplicates them.
+ */
+/** The old switch, kept exactly as it looked on this card. */
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
@@ -35,47 +37,41 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   )
 }
 
+const LEAD_CHOICES = [10, 30, 60, 120]
+
 export function NotificationSection() {
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
   const { user } = useAuth()
-  const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS)
-  const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('default')
-  const [tested, setTested] = useState(false)
+  const supabase = useMemo(() => createClient(), [])
+  const [permission, setPermission] = useState<PushPermission>('default')
+  const [count, setCount] = useState(0)
+  const [open, setOpen] = useState(0)
+  const [settings, setSettings] = useState<ReminderSettings | null>(null)
 
   useEffect(() => {
-    setPrefs(readNotificationPrefs())
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      setPermission('unsupported')
-    } else {
-      setPermission(Notification.permission)
-    }
-  }, [])
-
-  const update = (patch: Partial<NotificationPrefs>) => {
-    const next = { ...prefs, ...patch }
-    setPrefs(next)
-    writeNotificationPrefs(next)
-    reminderEngine.configure({ enabled: next.enabled, sound: next.sound })
-    if (user) {
-      // Stored on the account so the choice follows the user between devices.
-      void import('@/lib/supabase/client').then(({ createClient }) =>
-        createClient().auth.updateUser({ data: { notifications: next } }).catch(() => {})
+    setPermission(readPermission())
+    if (!user) return
+    void (async () => {
+      const [settings, reminders] = await Promise.all([
+        loadSettings(supabase, user.id),
+        loadReminders(supabase, user.id),
+      ])
+      setSettings(settings)
+      setCount(reminders.length)
+      setOpen(
+        reminders.filter(reminder => {
+          if (!reminder.enabled) return false
+          const value = settings.sections?.[reminder.section]
+          return settings.master_enabled !== false && value !== false
+        }).length
       )
-    }
-  }
+    })()
+  }, [user, supabase])
 
-  const requestPermission = async () => {
-    const granted = await reminderEngine.requestPermission()
-    setPermission(granted ? 'granted' : 'denied')
-  }
-
-  const sendTest = () => {
-    setTested(true)
-    reminderEngine.triggerNotification('test', t('settings.notifications.testTask'), t('settings.notifications.testTiming'), {
-      soundEnabled: prefs.sound,
-      quietHours: undefined,
-    })
-    setTimeout(() => setTested(false), 4000)
+  const updateSettings = async (patch: { sound_enabled?: boolean; default_lead_minutes?: number }) => {
+    if (!user) return
+    setSettings(current => (current ? { ...current, ...patch } : current))
+    await saveSettings(supabase, user.id, patch)
   }
 
   return (
@@ -85,46 +81,56 @@ export function NotificationSection() {
           <Bell className="w-5 h-5 text-[var(--brand-600)]" />
         </div>
         <div className="flex-1">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white">{t('settings.notifications.title')}</h3>
+          <h3 className="text-base font-bold text-gray-900 dark:text-white">{t('notif.title')}</h3>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('settings.notifications.desc')}</p>
         </div>
       </div>
 
+      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-1.5 font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-200">
+          {permission === 'granted' ? (
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+          ) : (
+            <BellOff className="w-3.5 h-3.5 text-amber-500" />
+          )}
+          {permission === 'granted' ? t('notif.permissionOn') : t('notif.permissionOff')}
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-1.5 font-semibold text-gray-700 dark:border-gray-700 dark:text-gray-200">
+          {t('notif.shortcutCount', { open: num(open, locale), total: num(count, locale) })}
+        </span>
+      </div>
+
       <div className="mt-5 space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('settings.notifications.enable')}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{t('settings.notifications.enableHint')}</p>
-          </div>
-          <Toggle checked={prefs.enabled} onChange={v => update({ enabled: v })} label={t('settings.notifications.enable')} />
-        </div>
-
-        <div className="flex items-center justify-between gap-4">
           <div className="flex items-start gap-2">
-            <Volume2 className="w-4 h-4 text-gray-400 mt-0.5" />
+            <Volume2 className="mt-0.5 h-4 w-4 text-gray-400" />
             <div>
               <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('settings.notifications.sound')}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400">{t('settings.notifications.soundHint')}</p>
             </div>
           </div>
-          <Toggle checked={prefs.sound} onChange={v => update({ sound: v })} label={t('settings.notifications.sound')} />
+          <Toggle
+            checked={settings?.sound_enabled !== false}
+            onChange={value => void updateSettings({ sound_enabled: value })}
+            label={t('settings.notifications.sound')}
+          />
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-gray-900 dark:text-white mb-2">{t('settings.notifications.lead')}</p>
+          <p className="mb-2 text-sm font-semibold text-gray-900 dark:text-white">{t('settings.notifications.lead')}</p>
           <div className="flex flex-wrap gap-2">
-            {LEAD_OPTIONS.map(minutes => {
-              const active = prefs.leadMinutes === minutes
+            {LEAD_CHOICES.map(minutes => {
+              const active = (settings?.default_lead_minutes ?? 60) === minutes
               return (
                 <button
                   key={minutes}
                   type="button"
-                  onClick={() => update({ leadMinutes: minutes })}
+                  onClick={() => void updateSettings({ default_lead_minutes: minutes })}
                   aria-pressed={active}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? 'border-[var(--brand-600)] text-gray-900 dark:text-white'
-                      : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-[var(--brand-500)]'
+                      : 'border-gray-200 text-gray-600 hover:border-[var(--brand-500)] dark:border-gray-700 dark:text-gray-300'
                   }`}
                 >
                   {t('settings.notifications.minutes', { count: minutes })}
@@ -132,53 +138,28 @@ export function NotificationSection() {
               )
             })}
           </div>
-        </div>
-
-        <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-start gap-2">
-              <ShieldAlert className="w-4 h-4 text-gray-400 mt-0.5" />
-              <div>
-                <p className="text-sm font-semibold text-gray-900 dark:text-white">{t('settings.notifications.permission')}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {permission === 'granted'
-                    ? t('settings.notifications.permissionGranted')
-                    : permission === 'denied'
-                      ? t('settings.notifications.permissionDenied')
-                      : permission === 'unsupported'
-                        ? t('settings.notifications.permissionUnsupported')
-                        : t('settings.notifications.permissionDefault')}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {permission !== 'granted' && permission !== 'unsupported' && (
-                <button
-                  type="button"
-                  onClick={requestPermission}
-                  className="rounded-xl bg-[var(--brand-600)] px-3 py-2 text-xs font-bold text-white hover:bg-[var(--brand-700)]"
-                >
-                  {t('settings.notifications.allow')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={sendTest}
-                disabled={!prefs.enabled || permission !== 'granted'}
-                className="rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 disabled:opacity-40"
-              >
-                {t('settings.notifications.test')}
-              </button>
-            </div>
-          </div>
-          {tested && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {t('settings.notifications.testSent')}
-            </p>
-          )}
+          <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">{t('notif.leadDefaultHint')}</p>
         </div>
       </div>
+
+      <Link
+        href="/dashboard/profile/notifications"
+        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[var(--brand-600)] to-[var(--brand-500)] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/20"
+      >
+        {t('notif.openSettings')}
+        {locale === 'en' ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+      </Link>
+
+      <Link
+        href="/dashboard/profile/notifications"
+        className="mt-3 flex w-full items-center justify-between gap-2 rounded-2xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-800 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-white/5"
+      >
+        <span className="flex items-center gap-2">
+          <Bell className="w-4 h-4 text-[var(--brand-600)]" />
+          {t('notif.settingsRow')}
+        </span>
+        {locale === 'en' ? <ChevronRight className="w-4 h-4 text-gray-400" /> : <ChevronLeft className="w-4 h-4 text-gray-400" />}
+      </Link>
     </Card>
   )
 }

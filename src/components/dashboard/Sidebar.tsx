@@ -18,6 +18,7 @@ import {
   BarChart3,
   CreditCard,
   User,
+  Bell,
   LogOut,
   Sun,
   Moon,
@@ -94,6 +95,11 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       title: t('dash.profile'),
       href: '/dashboard/profile',
       icon: User,
+    },
+    {
+      title: t('dash.notificationsSettings'),
+      href: '/dashboard/profile/notifications',
+      icon: Bell,
     },
     {
       title: t('dash.guide'),

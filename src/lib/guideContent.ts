@@ -16,6 +16,7 @@ export type GuideSectionId =
   | 'analytics'
   | 'subscription'
   | 'profile'
+  | 'notifications'
 
 export type GuideMode = 'simple' | 'formal'
 
@@ -182,6 +183,25 @@ const ar: GuideContent = {
         { section: 'spirituality', text: 'الروحانيات كاملة جزء من باقة برو.' },
       ],
     },
+    notifications: {
+      intro: 'التذكير في نظامي بيوصلك لوحده حتى لو الموقع مقفول، بعد ما تسمح بالإشعارات مرة واحدة من المتصفح.',
+      items: [
+        { name: 'الإشعارات والتذكير', text: 'من ☰ → الإشعارات والتذكير، أو من كارت الإشعارات في الملف الشخصي. اضغط «اسمح» ووافق من المتصفح، وبعدها هتلاقي سطر «الإشعارات مسموحة».' },
+        { name: 'مفتاح كل قسم', text: 'كل قسم ليه مفتاح لوحده، ومفتاح «إشعارات كل الأقسام» بيوقف الكل مرة واحدة.' },
+        { name: 'تذكير جديد', text: 'من صفحة القسم اضغط «تذكير جديد»: اختار المهمة أو العادة، وحدد «قبلها بـ» (١٠ د / ٣٠ د / ساعة / ساعتين) أو «وقت محدد».' },
+        { name: 'التكرار', text: 'كل يوم، أيام محددة، كل أسبوع، كل شهر، أو كل كام ساعة — ومفيش حد أقصى لعدد التذكيرات في اليوم.' },
+        { name: 'الصوت والتقديم الافتراضي', text: 'من الملف الشخصي: «الصوت» بيخلي الإشعار يوصلك بصوت أو صامت، و«التذكير قبل المهمة بـ» هو اللي شيت التذكير بيبدأ بيه.' },
+        { name: 'لو الإشعارات مقفولة', text: 'التذكير بيفضل مستني في جرس نظامي جوّه الموقع، وتقدر تسمح بالإشعارات من إعدادات الموقع في المتصفح في أي وقت.' },
+      ],
+      effects: [
+        'التذكير بيوصل والتطبيق مقفول، بعد السماح بالإشعارات مرة واحدة.',
+        'كل تذكير بيتسجل كمان في جرس الموقع، فمفيش حاجة بتضيع.',
+      ],
+      related: [
+        { section: 'daily', text: 'تذكيرات مهام اليوم من الجدول اليومي.' },
+        { section: 'monthlyHabits', text: 'تذكيرات العادات من متابعة العادات الشهرية.' },
+      ],
+    },
     profile: {
       intro:
         'هنا بياناتك انت: اسمك وصورتك، ولغة الموقع، وشكل الصفحة، والتنبيهات، وكلمة السر.',
@@ -343,6 +363,25 @@ const ar: GuideContent = {
       related: [
         { section: 'profile', text: 'بيانات الحساب وإعداداته في الملف الشخصي.' },
         { section: 'spirituality', text: 'الروحانيات كاملة جزء من باقة برو.' },
+      ],
+    },
+    notifications: {
+      intro: 'نظام التذكير يعمل على مرحلتين: المتصفح يسمح بالإشعارات مرة واحدة، والخادم يرسل التذكير في وقته حتى لو كان الموقع مغلقاً.',
+      items: [
+        { name: 'الإشعارات والتذكير', text: 'الصفحة الرئيسية للتذكيرات: حالة الإذن، المفتاح العام، ومفاتيح الأقسام مع عدد التذكيرات وأقرب موعد لكل قسم.' },
+        { name: 'مفتاح كل قسم', text: 'كل قسم مستقل: إيقاف قسم لا يوقف باقي الأقسام، ومفتاح «إشعارات كل الأقسام» يوقفها جميعاً.' },
+        { name: 'تذكير جديد', text: 'يُحدَّد العنصر (مهمة أو عادة أو غير ذلك)، ثم التوقيت: قبل الموعد بمدة محددة أو في وقت ثابت.' },
+        { name: 'التكرار', text: 'يومي، أيام محددة، أسبوعي، شهري، أو كل عدد ساعات. لا يوجد حد أقصى لعدد التذكيرات اليومية.' },
+        { name: 'الصوت والتقديم الافتراضي', text: 'يُحفظان على الحساب: الصوت يحدد إن كان الإشعار يصلك بصوت أو صامتاً، والتقديم الافتراضي هو ما يبدأ به شيت التذكير.' },
+        { name: 'لو الإشعارات مقفولة', text: 'يبقى التذكير في جرس الموقع، ويمكن السماح بالإشعارات من إعدادات الموقع في المتصفح لاحقاً دون فقدان أي تذكير.' },
+      ],
+      effects: [
+        'وصول التذكير والتطبيق مغلق بعد منح الإذن.',
+        'نسخة من كل تذكير محفوظة في جرس الموقع.',
+      ],
+      related: [
+        { section: 'daily', text: 'ربط التذكير بمهام الجدول اليومي.' },
+        { section: 'monthlyHabits', text: 'ربط التذكير بعادات الشهر.' },
       ],
     },
     profile: {
@@ -511,6 +550,25 @@ const en: GuideContent = {
         { section: 'spirituality', text: 'The full spirituality section is part of the Pro plan.' },
       ],
     },
+    notifications: {
+      intro: 'A reminder reaches you on its own, even with the site closed, once you allow notifications in the browser.',
+      items: [
+        { name: 'Notifications and reminders', text: 'From the menu, or from the notifications card in your profile. Tap «Allow» and accept in the browser; the line then reads that notifications are allowed.' },
+        { name: 'One switch per section', text: 'Every section has its own switch, and the master switch turns them all off at once.' },
+        { name: 'A new reminder', text: 'From the section page tap «New reminder», pick the task or habit, then choose a lead before it (10m / 30m / an hour / two hours) or a fixed time.' },
+        { name: 'Repeat', text: 'Daily, chosen weekdays, weekly, monthly, or every N hours. There is no daily cap.' },
+        { name: 'Sound and the default lead', text: 'In your profile: sound decides whether a reminder arrives with sound or silently, and the default lead is what a new reminder starts with.' },
+        { name: 'When notifications are blocked', text: 'The reminder waits in the site bell, and you can allow notifications from the browser site settings at any time.' },
+      ],
+      effects: [
+        'A reminder arrives with the app closed, after allowing notifications once.',
+        'Every reminder is also kept in the site bell, so nothing is lost.',
+      ],
+      related: [
+        { section: 'daily', text: 'Reminders for the daily schedule tasks.' },
+        { section: 'monthlyHabits', text: 'Reminders for monthly habits.' },
+      ],
+    },
     profile: {
       intro:
         'This is your own account: your name and photo, the site language, how the page looks, your reminders and your password.',
@@ -672,6 +730,25 @@ const en: GuideContent = {
       related: [
         { section: 'profile', text: 'Account details and settings are held in the profile.' },
         { section: 'spirituality', text: 'The full spirituality section forms part of the Pro plan.' },
+      ],
+    },
+    notifications: {
+      intro: 'Reminders work in two stages: the browser grants notification permission once, and the server sends each reminder at its time even when the site is closed.',
+      items: [
+        { name: 'Notifications and reminders', text: 'The main reminders page: permission state, the master switch, and a switch per section with its reminder count and nearest time.' },
+        { name: 'One switch per section', text: 'Sections are independent: turning one off leaves the rest running, and the master switch stops them all.' },
+        { name: 'A new reminder', text: 'The item is chosen (task, habit, or another subject), then the timing: a lead before its time, or a fixed time.' },
+        { name: 'Repeat', text: 'Daily, chosen weekdays, weekly, monthly, or every N hours. No daily cap applies.' },
+        { name: 'Sound and the default lead', text: 'Both are stored on the account: sound decides silent or audible delivery, and the default lead is what the reminder sheet starts with.' },
+        { name: 'When notifications are blocked', text: 'The reminder stays in the site bell, and permission can be granted later from the browser site settings without losing anything.' },
+      ],
+      effects: [
+        'Delivery with the application closed, once permission is granted.',
+        'A copy of every reminder is kept in the site bell.',
+      ],
+      related: [
+        { section: 'daily', text: 'Ties reminders to the daily schedule.' },
+        { section: 'monthlyHabits', text: 'Ties reminders to the month habits.' },
       ],
     },
     profile: {
