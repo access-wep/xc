@@ -1,7 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import React, { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -18,10 +17,6 @@ interface SheetProps {
  * Bottom sheet on a phone, centred dialog on a laptop — the shape both mocks use.
  */
 export function Sheet({ open, onClose, title, subtitle, children, className }: SheetProps) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => setMounted(true), [])
-
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
@@ -36,17 +31,17 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
     }
   }, [open, onClose])
 
-  if (!open || !mounted) return null
+  if (!open) return null
 
-  return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center pt-16 sm:items-center sm:px-6 sm:pb-6 sm:pt-16">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'relative w-full max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-[#070b1a]/98 p-5 text-white shadow-[0_-20px_60px_rgba(0,0,0,0.6)] sm:max-w-xl sm:rounded-3xl sm:p-6',
+          'relative w-full max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-t-3xl border border-white/10 bg-[#070b1a]/98 p-5 text-white shadow-[0_-20px_60px_rgba(0,0,0,0.6)] sm:max-w-xl sm:rounded-3xl sm:p-6',
           className
         )}
       >
@@ -68,7 +63,5 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
         {children}
       </div>
     </div>
-  ),
-    document.body
   )
 }
