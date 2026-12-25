@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { ActivationQueue } from '@/components/admin/ActivationQueue'
+import { SubscriptionsOffBanner } from '@/components/admin/SubscriptionsOffBanner'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { createClient } from '@/lib/supabase/client'
 import { Card, Button, Input, Select, Badge, Modal } from '@/components/ui'
@@ -386,6 +387,8 @@ export default function AdminSubscriptionsManagementPage() {
           تعديل الأسعار الشهرية والسنوية، إنشاء أكواد الخصم، ومتابعة اشتراكات العملاء
         </p>
       </div>
+
+      <SubscriptionsOffBanner what="الأسعار والتعديلات هنا مش بتأثر على حد دلوقتي." />
 
       {/* Pricing Configuration Card */}
       {/* طلبات تفعيل المحفظة: مطابقة آلية + قايمة صغيرة للحالات غير المتطابقة */}

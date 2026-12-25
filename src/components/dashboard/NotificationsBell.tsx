@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { createClient } from '@/lib/supabase/client'
+import { SUBSCRIPTIONS_MASTER_KEY, mergeSubscriptionsMaster } from '@/lib/subscriptionsPolicy'
 import {
   Bell,
   BellRing,
@@ -88,7 +89,7 @@ export function NotificationsBell() {
       const seen = readSeen(user.id)
       const next: NotifItem[] = []
 
-      const [notifRes, subRes, dayRes, reqRes, reminderRes] = await Promise.all([
+      const [notifRes, subRes, dayRes, reqRes, reminderRes, masterRes] = await Promise.all([
         supabase
           .from('notifications')
           .select('id,title,message,type,is_read,action_url,created_at')
@@ -120,6 +121,11 @@ export function NotificationsBell() {
           .eq('user_id', user.id)
           .order('fire_at', { ascending: false })
           .limit(8),
+        supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', SUBSCRIPTIONS_MASTER_KEY)
+          .maybeSingle(),
       ])
 
       // 1. Stored notifications written for this user.
@@ -137,8 +143,10 @@ export function NotificationsBell() {
       }
 
       // 2. Subscription ending within a week (or already ended but still marked active).
+      //    Nothing to warn about while the admin has the subscription system off.
+      const subscriptionsEnabled = mergeSubscriptionsMaster(masterRes.data?.value).enabled
       const sub = (subRes.data ?? [])[0]
-      if (sub) {
+      if (sub && subscriptionsEnabled) {
         const end = new Date(sub.end_date)
         const daysLeft = Math.ceil((end.getTime() - Date.now()) / 86400000)
         if (daysLeft <= 7) {

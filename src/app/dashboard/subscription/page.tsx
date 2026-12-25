@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { ActivationEntry } from '@/components/subscriptions/ActivationEntry'
+import { FreeModeNotice } from '@/components/subscriptions/FreeModeNotice'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/contexts/CurrencyContext'
@@ -37,6 +38,7 @@ import type {
 } from '@/types/database'
 import { useLanguage, useTr } from '@/contexts/LanguageContext'
 import { usePlanFeatures } from '@/hooks/usePlanFeatures'
+import { useSubscriptionsMaster } from '@/lib/subscriptionsPolicy'
 
 export default function SubscriptionPage() {
   const tr = useTr()
@@ -46,6 +48,7 @@ export default function SubscriptionPage() {
   const { user } = useAuth()
   const { currentCountry, formatPrice, convertFromBaseUSD } = useCurrency()
   const { isTrial, trialDaysLeft, trialEndsAt, hasPlan } = usePlanFeatures()
+  const { enabled: subscriptionsEnabled } = useSubscriptionsMaster()
   const supabase = createClient()
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([])
@@ -334,7 +337,9 @@ export default function SubscriptionPage() {
         </div>
       </div>
 
-      <ActivationEntry endDate={activeSubscription?.end_date ?? null} />
+      {!subscriptionsEnabled && <FreeModeNotice />}
+
+      {subscriptionsEnabled && <ActivationEntry endDate={activeSubscription?.end_date ?? null} />}
 
       {/* Country Notice Strip */}
       <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-3 text-xs text-emerald-900 dark:text-emerald-200">
@@ -477,10 +482,16 @@ export default function SubscriptionPage() {
                 <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">{tier.desc}</p>
 
                 <div className="flex items-baseline gap-1 mb-2">
-                  <span className="text-4xl font-black text-gray-900 dark:text-white">{formatPrice(price)}</span>
-                  <span className="text-sm text-gray-500">{isYearly ? tr('/ سنوياً') : tr('/ شهرياً')}</span>
-                  {fullPrice != null && (
-                    <span className="text-xs text-gray-400 line-through ms-2">{formatPrice(fullPrice)}</span>
+                  {subscriptionsEnabled ? (
+                    <>
+                      <span className="text-4xl font-black text-gray-900 dark:text-white">{formatPrice(price)}</span>
+                      <span className="text-sm text-gray-500">{isYearly ? tr('/ سنوياً') : tr('/ شهرياً')}</span>
+                      {fullPrice != null && (
+                        <span className="text-xs text-gray-400 line-through ms-2">{formatPrice(fullPrice)}</span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-4xl font-black text-emerald-600 dark:text-emerald-400">{tr('مجاني')}</span>
                   )}
                 </div>
                 {isYearly && (
@@ -502,13 +513,14 @@ export default function SubscriptionPage() {
               <Button
                 variant={isPro ? 'primary' : 'outline'}
                 fullWidth
+                disabled={!subscriptionsEnabled}
                 onClick={() => {
                   setSelectedTier(tier.key)
                   setSubmissionSuccess(false)
                   setIsCheckoutOpen(true)
                 }}
               >
-                {tr('اختيار')} {tier.name}
+                {subscriptionsEnabled ? `${tr('اختيار')} ${tier.name}` : tr('مفتوحة للجميع مجانًا')}
               </Button>
             </Card>
           )

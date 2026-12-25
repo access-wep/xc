@@ -174,6 +174,8 @@ const ar: Locale = {
     'landing.plan.pro.name': 'باقة برو',
     'landing.pricing.perYear': '/ سنوياً',
     'landing.pricing.perMonth': '/ شهرياً',
+    'landing.pricing.free': 'مجاني',
+    'landing.pricing.freeCta': 'ابدأ الآن مجانًا',
     'landing.plan.pro.desc': 'كل حاجة في الأساسية مع الروحانيات كاملة.',
     'landing.plan.pro.f1': 'جميع المميزات الأساسية',
     'landing.plan.pro.f2': 'تحليلات متقدمة وساعات الذروة',

@@ -8,6 +8,8 @@ import { useCurrency } from '@/contexts/CurrencyContext'
 import { Card, Button, Input, Badge } from '@/components/ui'
 import { Wallet, CheckCircle2, Clock, XCircle, ArrowRight } from 'lucide-react'
 import { useTr } from '@/contexts/LanguageContext'
+import { FreeModeNotice } from '@/components/subscriptions/FreeModeNotice'
+import { useSubscriptionsMaster } from '@/lib/subscriptionsPolicy'
 
 interface ActivationRequest {
   id: string
@@ -33,6 +35,7 @@ export default function ActivateSubscriptionPage() {
   const [plan, setPlan] = useState<{ id: string; price_monthly: number; price_yearly: number } | null>(null)
   const [isYearly, setIsYearly] = useState(false)
   const [payTo, setPayTo] = useState<{ label: string; number: string; instructions: string | null } | null>(null)
+  const { enabled: subscriptionsEnabled } = useSubscriptionsMaster()
 
   const loadRequests = async () => {
     if (!user) return
@@ -120,6 +123,24 @@ export default function ActivateSubscriptionPage() {
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
+      {!subscriptionsEnabled ? (
+        <>
+          <FreeModeNotice />
+          <Card className="p-6 text-center">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              {tr('صفحة التفعيل متوقفة دلوقتي لأن الاشتراكات مقفولة. كل المميزات مفتوحة لك مجانًا، ومش محتاج تحوّل أي فلوس.')}
+            </p>
+            <Link
+              href="/dashboard/subscription"
+              className="inline-flex items-center gap-1 mt-4 text-sm font-bold text-[var(--brand-400)]"
+            >
+              {tr('رجوع للاشتراكات')}
+              <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+            </Link>
+          </Card>
+        </>
+      ) : (
+      <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug flex items-center gap-2">
@@ -245,6 +266,8 @@ export default function ActivateSubscriptionPage() {
           </div>
         )}
       </Card>
+      </div>
+      )}
     </div>
   )
 }

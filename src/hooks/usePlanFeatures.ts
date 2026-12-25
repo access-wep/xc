@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
+import { SUBSCRIPTIONS_MASTER_KEY, mergeSubscriptionsMaster } from '@/lib/subscriptionsPolicy'
 
 export interface PlanFeatureLimits {
   max_schedules: number
@@ -69,6 +70,9 @@ export function usePlanFeatures() {
     pro: DEFAULT_PRO_LIMITS,
   })
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  // The platform-wide switch: while subscriptions are switched off everybody
+  // gets Pro, so no screen may ask anybody to pay.
+  const [subscriptionsEnabled, setSubscriptionsEnabled] = useState<boolean>(true)
 
   useEffect(() => {
     let isMounted = true
@@ -81,7 +85,6 @@ export function usePlanFeatures() {
           .select('value')
           .eq('key', 'plan_features')
           .maybeSingle()
-
         if (configData?.value && isMounted) {
           const val = configData.value as any
           setFeatureConfig({
@@ -89,6 +92,17 @@ export function usePlanFeatures() {
             free: { ...DEFAULT_FREE_LIMITS, ...(val.free || {}) },
             pro: { ...DEFAULT_PRO_LIMITS, ...(val.pro || {}) },
           })
+        }
+
+        // 1b. The admin's master switch. Off = the whole site is free for
+        //     everyone, so every account is treated as Pro.
+        const { data: masterData } = await supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', SUBSCRIPTIONS_MASTER_KEY)
+          .maybeSingle()
+        if (isMounted) {
+          setSubscriptionsEnabled(mergeSubscriptionsMaster(masterData?.value).enabled)
         }
 
         // 2. The free 7-day Pro trial, granted once at signup.
@@ -146,9 +160,15 @@ export function usePlanFeatures() {
   }, [user])
 
   // Admins keep everything; otherwise the plan's tier decides, not the mere
-  // existence of a subscription.
+  // existence of a subscription. While the master switch is off, everybody is Pro.
   const trialActive = !!trialEndsAt
-  const effectiveTier: PlanTier = tier !== 'none' ? tier : trialActive ? 'pro' : 'none'
+  const effectiveTier: PlanTier = subscriptionsEnabled
+    ? tier !== 'none'
+      ? tier
+      : trialActive
+        ? 'pro'
+        : 'none'
+    : 'pro'
   const trialDaysLeft = trialActive
     ? Math.max(1, Math.ceil((new Date(trialEndsAt as string).getTime() - Date.now()) / 86400000))
     : 0
@@ -166,6 +186,7 @@ export function usePlanFeatures() {
     hasPlan,
     hasActiveSub,
     tier: effectiveTier,
+    subscriptionsEnabled,
     isTrial: trialActive && tier === 'none',
     trialEndsAt,
     trialDaysLeft,

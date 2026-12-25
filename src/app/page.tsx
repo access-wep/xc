@@ -8,6 +8,7 @@ import { WhatsAppSupportLink } from '@/components/WhatsAppSupportButton'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCurrency } from '@/contexts/CurrencyContext'
+import { useSubscriptionsMaster } from '@/lib/subscriptionsPolicy'
 import { CurrencySelector } from '@/components/CurrencySelector'
 import { Fekrto3DHypercube, Badge } from '@/components/ui'
 import {
@@ -58,6 +59,9 @@ export default function FekrtoMasterLanding() {
   const localize = (value: string) => brandText(value, brand)
   const { user } = useAuth()
   const { currentCountry, formatPrice } = useCurrency()
+  // While the admin has the subscription system off, the pricing section says
+  // "free" instead of showing prices nobody has to pay.
+  const { enabled: subscriptionsEnabled } = useSubscriptionsMaster()
 
   // Real Database Statistics State
   const [stats, setStats] = useState({
@@ -890,12 +894,18 @@ export default function FekrtoMasterLanding() {
                 <div>
                   <span className={`text-sm font-black block ${isPro ? 'text-emerald-300' : 'text-gray-300'}`}>{plan.name}</span>
                   <div className="mt-2 flex items-baseline gap-1.5 flex-wrap">
-                    <span className="text-3xl font-black text-white">{formatPrice(price)}</span>
-                    <span className="text-xs text-gray-400">
-                      {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
-                    </span>
-                    {fullPrice != null && (
-                      <span className="text-xs text-gray-500 line-through">{formatPrice(fullPrice)}</span>
+                    {subscriptionsEnabled ? (
+                      <>
+                        <span className="text-3xl font-black text-white">{formatPrice(price)}</span>
+                        <span className="text-xs text-gray-400">
+                          {isYearlyBilling ? t('landing.pricing.perYear') : t('landing.pricing.perMonth')}
+                        </span>
+                        {fullPrice != null && (
+                          <span className="text-xs text-gray-500 line-through">{formatPrice(fullPrice)}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-3xl font-black text-emerald-300">{t('landing.pricing.free')}</span>
                     )}
                   </div>
                   {isYearlyBilling && (
@@ -915,7 +925,7 @@ export default function FekrtoMasterLanding() {
                       : 'bg-slate-950 border border-white/15 text-white hover:bg-slate-800'
                   }`}
                 >
-                  {plan.cta}
+                  {subscriptionsEnabled ? plan.cta : t('landing.pricing.freeCta')}
                 </Link>
               </div>
             )

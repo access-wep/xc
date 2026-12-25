@@ -18,6 +18,7 @@ import {
 import type { PaymentRequest, Profile } from '@/types/database'
 import { useSiteBrand } from '@/contexts/SiteBrandContext'
 import { UserAvatar } from '@/components/ui/UserAvatar'
+import { SubscriptionsMasterSwitch } from '@/components/admin/SubscriptionsMasterSwitch'
 
 export default function AdminOverviewPage() {
   const { fmtDate } = useDateFormat()
@@ -112,6 +113,9 @@ export default function AdminOverviewPage() {
           تحديث البيانات
         </Button>
       </div>
+
+      {/* The one switch that turns the subscription system on or off */}
+      <SubscriptionsMasterSwitch />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

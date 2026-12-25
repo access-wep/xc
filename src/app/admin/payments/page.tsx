@@ -4,6 +4,8 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { useDateFormat } from '@/contexts/DateFormatContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { createClient } from '@/lib/supabase/client'
+import { useSubscriptionsMaster } from '@/lib/subscriptionsPolicy'
+import { SubscriptionsOffBanner } from '@/components/admin/SubscriptionsOffBanner'
 import { Card, Button, Badge, Modal, Textarea, Input, Select } from '@/components/ui'
 import {
   FileCheck2,
@@ -36,6 +38,9 @@ export default function AdminPaymentsPage() {
   const brand = useSiteBrand()
   const { user } = useAuth()
   const supabase = createClient()
+  // Approving a payment while the subscription system is switched off would
+  // create an active subscription nobody is being charged for.
+  const { enabled: subscriptionsEnabled } = useSubscriptionsMaster()
 
   const [requests, setRequests] = useState<any[]>([])
   const [filterStatus, setFilterStatus] = useState<string>('all')
@@ -498,6 +503,7 @@ export default function AdminPaymentsPage() {
 
   return (
     <div className="space-y-6">
+      <SubscriptionsOffBanner what="قبول الطلبات وتفعيل الاشتراكات متوقف." />
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -509,7 +515,6 @@ export default function AdminPaymentsPage() {
             متابعة دقيقة لكافة التحويلات، اعتماد الحوالات، تسجيل الدفعات المباشرة، وتصدير التقارير المالية
           </p>
         </div>
-
         <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="primary"
@@ -956,6 +961,7 @@ export default function AdminPaymentsPage() {
                       type="button"
                       variant="primary"
                       isLoading={isProcessing}
+                      disabled={!subscriptionsEnabled}
                       onClick={handleApprove}
                       className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
                     >
