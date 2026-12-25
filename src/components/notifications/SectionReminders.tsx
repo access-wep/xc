@@ -139,7 +139,7 @@ export function SectionReminders({ sectionKey }: { sectionKey: SectionKey }) {
                       <span className="mt-2 flex flex-wrap gap-2">
                         <span className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] text-slate-300">
                           <Clock3 className="h-3 w-3 text-slate-500" />
-                          {leadText(reminder.lead_minutes, locale)}
+                          {leadText(reminder.lead_minutes, locale, Boolean(reminder.prayer_key))}
                         </span>
                         <span className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] text-slate-300">
                           <Repeat className="h-3 w-3 text-slate-500" />

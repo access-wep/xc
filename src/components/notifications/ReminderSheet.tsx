@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import type { ReminderTarget } from '@/lib/reminderTargets'
 import { clockValue, shiftClock, type NewReminder, type Reminder, type Recurrence } from '@/lib/remindersApi'
 import { clockText, num, summaryText, WEEKDAY_LETTER, WEEKDAY_SHORT } from '@/lib/reminderFormat'
+import { usePrayerPlace } from '@/lib/prayerLocation'
 import type { SectionDef } from '@/lib/reminderSections'
 
 interface ReminderSheetProps {
@@ -25,7 +26,11 @@ interface ReminderSheetProps {
 }
 
 const LEADS = [10, 30, 60, 120]
+/** A prayer reminder is read against the adhan: ١٥ دقيقة is the one everybody picks. */
+const PRAYER_LEADS = [10, 15, 30, 60]
 const HOURS = [3, 6, 12]
+
+type PrayerMode = 'before' | 'at' | 'custom'
 
 function todayInput(): string {
   const now = new Date()
@@ -74,10 +79,13 @@ export function ReminderSheet({
 }: ReminderSheetProps) {
   const { t, locale } = useLanguage()
   const { fmtDate, fmtClock } = useDateFormat()
+  const { place } = usePrayerPlace({ ask: false })
   const lang = locale === 'en' ? 'en' : 'ar'
+  const isPrayer = section.key === 'prayers'
 
   const [targetId, setTargetId] = useState<string | null>(null)
   const [timing, setTiming] = useState<'before' | 'at'>('at')
+  const [prayerMode, setPrayerMode] = useState<PrayerMode>('before')
   const [lead, setLead] = useState(defaultLead ?? 60)
   const [atTime, setAtTime] = useState('08:00')
   const [atDate, setAtDate] = useState(todayInput())
@@ -103,23 +111,44 @@ export function ReminderSheet({
       setRecurrence(initial.recurrence)
       setWeekdays(initial.weekdays && initial.weekdays.length > 0 ? initial.weekdays : [0, 1, 2, 3, 4])
       setEveryHours(initial.every_hours ?? 6)
+      setPrayerMode(
+        initial.timing_kind === 'at'
+          ? 'custom'
+          : (initial.lead_minutes ?? 0) > 0
+            ? 'before'
+            : 'at'
+      )
       return
     }
     setTargetId(targets[0]?.id ?? null)
     const first = targets[0]
     setTiming(first?.time ? 'before' : 'at')
-    setLead(60)
+    setLead(isPrayer ? 15 : 60)
     setAtTime(first?.time ?? '08:00')
     setAtDate(todayInput())
     setRecurrence('daily')
     setWeekdays([0, 1, 2, 3, 4])
     setEveryHours(6)
-  }, [open, initial, targets])
+    setPrayerMode('before')
+  }, [open, initial, targets, isPrayer])
 
   const targetHasTime = Boolean(target?.time)
   const needsWarning = timing === 'at' && !targetHasTime && section.targetKind !== 'prayer'
 
-  const fireTime = timing === 'before' && target?.time ? shiftClock(target.time, lead) : atTime
+  /** A prayer reminder is counted back from the adhan itself. */
+  const prayerLead = prayerMode === 'before' ? lead : 0
+  const fireTime = isPrayer
+    ? prayerMode === 'custom'
+      ? atTime
+      : target?.time
+        ? shiftClock(target.time, prayerLead)
+        : atTime
+    : timing === 'before' && target?.time
+      ? shiftClock(target.time, lead)
+      : atTime
+
+  const draftTiming: 'before' | 'at' = isPrayer ? (prayerMode === 'custom' ? 'at' : 'before') : timing
+  const draftLead = isPrayer ? (prayerMode === 'custom' ? null : prayerLead) : timing === 'before' ? lead : null
 
   const draft: Reminder = {
     id: initial?.id ?? 'draft',
@@ -127,11 +156,12 @@ export function ReminderSheet({
     target_kind: target?.kind ?? section.targetKind,
     target_id: target?.id ?? null,
     target_label: target?.label ?? section.ar,
-    timing_kind: timing,
-    lead_minutes: timing === 'before' ? lead : null,
+    timing_kind: draftTiming,
+    lead_minutes: draftLead,
     at_time: fireTime,
     anchor_time: target?.time ?? null,
-    anchor_date: timing === 'at' ? atDate : todayInput(),
+    anchor_date: isPrayer ? (prayerMode === 'custom' ? atDate : todayInput()) : timing === 'at' ? atDate : todayInput(),
+    prayer_key: isPrayer && prayerMode !== 'custom' ? target?.prayerKey ?? null : null,
     recurrence,
     weekdays: recurrence === 'weekdays' ? weekdays : null,
     every_hours: recurrence === 'hours' ? everyHours : null,
@@ -146,16 +176,18 @@ export function ReminderSheet({
     if (!target) return
     setBusy(true)
     try {
+      const followsAdhan = isPrayer && prayerMode !== 'custom'
       const input: NewReminder = {
         section: section.key,
         target_kind: target.kind,
         target_id: target.id,
         target_label: target.label,
-        timing_kind: timing,
-        lead_minutes: timing === 'before' ? lead : null,
+        timing_kind: draftTiming,
+        lead_minutes: draftLead,
         at_time: fireTime,
         anchor_time: target.time,
-        anchor_date: timing === 'at' ? atDate : todayInput(),
+        anchor_date: isPrayer ? (prayerMode === 'custom' ? atDate : todayInput()) : timing === 'at' ? atDate : todayInput(),
+        prayer_key: followsAdhan ? target.prayerKey ?? null : null,
         recurrence,
         weekdays: recurrence === 'weekdays' ? weekdays : null,
         every_hours: recurrence === 'hours' ? everyHours : null,
@@ -167,6 +199,9 @@ export function ReminderSheet({
     }
   }
 
+  const prayerLeadChip = (minutes: number) =>
+    minutes === 60 ? t('adhan.oneHour') : t('notif.minutesShort', { count: num(minutes, locale) })
+
   return (
     <Sheet open={open} onClose={onClose} title={t('notif.newTitle')} subtitle={section.ar}>
       <div className="space-y-6 pb-2">
@@ -174,7 +209,7 @@ export function ReminderSheet({
         <section>
           <p className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-200">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-[10px] text-cyan-200">١</span>
-            {t('notif.stepTarget')}
+            {isPrayer ? t('adhan.stepPrayer') : t('notif.stepTarget')}
           </p>
           {loadingTargets ? (
             <p className="text-xs text-slate-500">{t('common.loading')}</p>
@@ -205,91 +240,165 @@ export function ReminderSheet({
         <section>
           <p className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-200">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-[10px] text-cyan-200">٢</span>
-            {t('notif.stepWhen')}
+            {isPrayer ? t('adhan.stepWhen') : t('notif.stepWhen')}
           </p>
-          <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-            <button
-              type="button"
-              onClick={() => setTiming('before')}
-              className={cn(
-                'rounded-xl px-3 py-2.5 text-xs font-bold transition-colors',
-                timing === 'before'
-                  ? 'bg-gradient-to-l from-cyan-500 to-indigo-600 text-white shadow-lg shadow-cyan-500/20'
-                  : 'text-slate-300'
-              )}
-            >
-              {t('notif.before')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTiming('at')}
-              className={cn(
-                'rounded-xl px-3 py-2.5 text-xs font-bold transition-colors',
-                timing === 'at'
-                  ? 'bg-gradient-to-l from-cyan-500 to-indigo-600 text-white shadow-lg shadow-cyan-500/20'
-                  : 'text-slate-300'
-              )}
-            >
-              {t('notif.at')}
-            </button>
-          </div>
 
-          {timing === 'before' ? (
-            <div className="mt-3 space-y-3">
+          {isPrayer ? (
+            <div className="space-y-3">
               <div className="flex flex-wrap justify-end gap-2">
-                {LEADS.map(minutes => (
-                  <Chip key={minutes} active={lead === minutes} onClick={() => setLead(minutes)}>
-                    {minutes === 60
-                      ? t('notif.oneHour')
-                      : minutes === 120
-                        ? t('notif.twoHours')
-                        : t('notif.minutesShort', { count: num(minutes, locale) })}
-                  </Chip>
-                ))}
+                <Chip active={prayerMode === 'before'} onClick={() => setPrayerMode('before')}>
+                  {t('adhan.whenBefore')}
+                </Chip>
+                <Chip active={prayerMode === 'at'} onClick={() => setPrayerMode('at')}>
+                  {t('adhan.whenAt')}
+                </Chip>
+                <Chip active={prayerMode === 'custom'} onClick={() => setPrayerMode('custom')}>
+                  {t('adhan.whenCustom')}
+                </Chip>
               </div>
-              {target?.time && (
-                <p className="text-[11px] leading-6 text-slate-400">
-                  {t('notif.beforeLine', {
-                    target: target.label,
-                    start: fmtClock(target.time),
-                    fire: clockText(fireTime, locale),
-                  })}
-                </p>
+
+              {prayerMode === 'before' && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  {PRAYER_LEADS.map(minutes => (
+                    <Chip key={minutes} active={lead === minutes} onClick={() => setLead(minutes)}>
+                      {prayerLeadChip(minutes)}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+
+              {prayerMode === 'custom' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="relative flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                    <CalendarDays className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <span className="w-full truncate text-xs text-slate-100">{fmtDate(`${atDate}T00:00:00`)}</span>
+                    <input
+                      type="date"
+                      value={atDate}
+                      onChange={event => setAtDate(event.target.value)}
+                      aria-label={locale === 'en' ? 'Date' : 'التاريخ'}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </label>
+                  <label className="relative flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                    <Clock3 className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <span className="w-full truncate text-xs text-slate-100">{clockText(atTime, locale)}</span>
+                    <input
+                      type="time"
+                      value={atTime}
+                      onChange={event => setAtTime(event.target.value)}
+                      aria-label={locale === 'en' ? 'Time' : 'الوقت'}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {prayerMode !== 'custom' && target?.time && (
+                <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-3">
+                  <div className="flex items-center justify-between gap-3 text-[11px]">
+                    <span className="text-slate-300">
+                      {t('adhan.todayPrayer', { prayer: target.label, place: place.label })}
+                    </span>
+                    <span className="font-bold text-slate-100">{clockText(target.time, locale)}</span>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px]">
+                    <span className="text-cyan-200">{t('adhan.notificationAt')}</span>
+                    <span className="text-base font-black text-cyan-100">
+                      {clockText(shiftClock(target.time, prayerLead), locale)}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[10px] leading-5 text-slate-400">{t('adhan.followsAdhan')}</p>
+                </div>
               )}
             </div>
           ) : (
-            <div className="mt-3 space-y-3">
-              {needsWarning && (
-                <p className="flex items-start gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-[11px] leading-6 text-amber-200">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                  {t('notif.noTimeWarning')}
-                </p>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <label className="relative flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                  <CalendarDays className="h-4 w-4 flex-shrink-0 text-slate-400" />
-                  <span className="w-full truncate text-xs text-slate-100">{fmtDate(`${atDate}T00:00:00`)}</span>
-                  <input
-                    type="date"
-                    value={atDate}
-                    onChange={event => setAtDate(event.target.value)}
-                    aria-label={locale === 'en' ? 'Date' : 'التاريخ'}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                </label>
-                <label className="relative flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                  <Clock3 className="h-4 w-4 flex-shrink-0 text-slate-400" />
-                  <span className="w-full truncate text-xs text-slate-100">{clockText(atTime, locale)}</span>
-                  <input
-                    type="time"
-                    value={atTime}
-                    onChange={event => setAtTime(event.target.value)}
-                    aria-label={locale === 'en' ? 'Time' : 'الوقت'}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                </label>
+            <>
+              <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+                <button
+                  type="button"
+                  onClick={() => setTiming('before')}
+                  className={cn(
+                    'rounded-xl px-3 py-2.5 text-xs font-bold transition-colors',
+                    timing === 'before'
+                      ? 'bg-gradient-to-l from-cyan-500 to-indigo-600 text-white shadow-lg shadow-cyan-500/20'
+                      : 'text-slate-300'
+                  )}
+                >
+                  {t('notif.before')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTiming('at')}
+                  className={cn(
+                    'rounded-xl px-3 py-2.5 text-xs font-bold transition-colors',
+                    timing === 'at'
+                      ? 'bg-gradient-to-l from-cyan-500 to-indigo-600 text-white shadow-lg shadow-cyan-500/20'
+                      : 'text-slate-300'
+                  )}
+                >
+                  {t('notif.at')}
+                </button>
               </div>
-            </div>
+
+              {timing === 'before' ? (
+                <div className="mt-3 space-y-3">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {LEADS.map(minutes => (
+                      <Chip key={minutes} active={lead === minutes} onClick={() => setLead(minutes)}>
+                        {minutes === 60
+                          ? t('notif.oneHour')
+                          : minutes === 120
+                            ? t('notif.twoHours')
+                            : t('notif.minutesShort', { count: num(minutes, locale) })}
+                      </Chip>
+                    ))}
+                  </div>
+                  {target?.time && (
+                    <p className="text-[11px] leading-6 text-slate-400">
+                      {t('notif.beforeLine', {
+                        target: target.label,
+                        start: fmtClock(target.time),
+                        fire: clockText(fireTime, locale),
+                      })}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {needsWarning && (
+                    <p className="flex items-start gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3 text-[11px] leading-6 text-amber-200">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                      {t('notif.noTimeWarning')}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="relative flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                      <CalendarDays className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                      <span className="w-full truncate text-xs text-slate-100">{fmtDate(`${atDate}T00:00:00`)}</span>
+                      <input
+                        type="date"
+                        value={atDate}
+                        onChange={event => setAtDate(event.target.value)}
+                        aria-label={locale === 'en' ? 'Date' : 'التاريخ'}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                    <label className="relative flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                      <Clock3 className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                      <span className="w-full truncate text-xs text-slate-100">{clockText(atTime, locale)}</span>
+                      <input
+                        type="time"
+                        value={atTime}
+                        onChange={event => setAtTime(event.target.value)}
+                        aria-label={locale === 'en' ? 'Time' : 'الوقت'}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </section>
 
@@ -306,15 +415,19 @@ export function ReminderSheet({
             <Chip active={recurrence === 'weekdays'} onClick={() => setRecurrence('weekdays')}>
               {t('notif.certainDays')}
             </Chip>
-            <Chip active={recurrence === 'weekly'} onClick={() => setRecurrence('weekly')}>
-              {t('notif.weekly')}
-            </Chip>
-            <Chip active={recurrence === 'monthly'} onClick={() => setRecurrence('monthly')}>
-              {t('notif.monthly')}
-            </Chip>
-            <Chip active={recurrence === 'hours'} onClick={() => setRecurrence('hours')}>
-              {t('notif.everyHours')}
-            </Chip>
+            {!isPrayer && (
+              <>
+                <Chip active={recurrence === 'weekly'} onClick={() => setRecurrence('weekly')}>
+                  {t('notif.weekly')}
+                </Chip>
+                <Chip active={recurrence === 'monthly'} onClick={() => setRecurrence('monthly')}>
+                  {t('notif.monthly')}
+                </Chip>
+                <Chip active={recurrence === 'hours'} onClick={() => setRecurrence('hours')}>
+                  {t('notif.everyHours')}
+                </Chip>
+              </>
+            )}
           </div>
 
           {recurrence === 'weekdays' && (
@@ -345,7 +458,7 @@ export function ReminderSheet({
             </div>
           )}
 
-          {recurrence === 'hours' && (
+          {recurrence === 'hours' && !isPrayer && (
             <div className="mt-3 flex flex-wrap justify-end gap-2">
               {HOURS.map(hours => (
                 <Chip key={hours} active={everyHours === hours} onClick={() => setEveryHours(hours)}>
@@ -355,7 +468,7 @@ export function ReminderSheet({
             </div>
           )}
 
-          {recurrence === 'weekly' && (
+          {recurrence === 'weekly' && !isPrayer && (
             <p className="mt-2 text-[11px] text-slate-500">
               {t('notif.weeklyHint', { day: WEEKDAY_SHORT[lang][new Date(`${atDate}T00:00:00`).getDay()] ?? '' })}
             </p>
