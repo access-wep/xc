@@ -1,10 +1,16 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
-import { Check, ChevronDown, LocateFixed, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
+import React, { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Bell, Check, ChevronDown, LocateFixed, Moon, MapPin, Sun, Sunrise, Sunset, X } from 'lucide-react'
 import { addDays, dateKey, useStoredState, WEEKDAYS_SHORT } from '@/lib/spiritualityStore'
 import { EGYPT_GOVERNORATES, usePrayerPlace, usePrayerTimings, type Timings } from '@/lib/prayerLocation'
-import { useTr } from '@/contexts/LanguageContext'
+import { useLanguage, useTr } from '@/contexts/LanguageContext'
+import { useAuth } from '@/contexts/AuthContext'
+import { createClient } from '@/lib/supabase/client'
+import { loadReminders, shiftClock, type Reminder } from '@/lib/remindersApi'
+import { clockText } from '@/lib/reminderFormat'
+import { AdhanBar } from '@/components/spirituality/AdhanBar'
 
 type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'
 type PrayerStatus = 'jamaa' | 'ontime' | 'missed'
@@ -56,8 +62,27 @@ export default function PrayersPage() {
   const [picker, setPicker] = useState(false)
   const { place, status: geoStatus, requestAuto, setManual } = usePrayerPlace()
   const { times, loading: timesLoading } = usePrayerTimings(place)
+  const { user } = useAuth()
+  const { locale, t } = useLanguage()
+  const supabase = useMemo(() => createClient(), [])
+  const [reminders, setReminders] = useState<Reminder[]>([])
   const today = dateKey()
   const todayLog = days[today] ?? {}
+
+  // التذكيرات اللي على الصلوات، عشان كل صلاة تبان جنبها ساعة التنبيه
+  useEffect(() => {
+    if (!user) {
+      setReminders([])
+      return
+    }
+    let active = true
+    void loadReminders(supabase, user.id, 'prayers').then(rows => {
+      if (active) setReminders(rows)
+    })
+    return () => {
+      active = false
+    }
+  }, [supabase, user])
 
   const geoHint =
     geoStatus === 'denied'
@@ -153,6 +178,8 @@ export default function PrayersPage() {
         </div>
       ) : null}
 
+      <AdhanBar />
+
       <div className="mt-5 flex items-center justify-between gap-3">
         <p className="text-[12px] text-slate-300">
           <b className={`font-black ${doneToday === 5 ? 'text-emerald-300' : 'text-cyan-300'}`}>{number(doneToday)}</b> {tr('من ٥')}
@@ -180,6 +207,9 @@ export default function PrayersPage() {
           const tag = TAG[status ?? 'none']
           const isOpen = open === prayer.id
           const { Icon } = prayer
+          const reminderRow = reminders.find(row => row.enabled && row.prayer_key === prayer.id && row.lead_minutes)
+          const prayerReminder = reminderRow ? Number(reminderRow.lead_minutes) : null
+          const prayerClock = times?.[prayer.timeKey] ?? null
           return (
             <li key={prayer.id} className="grid grid-cols-[62px_34px_minmax(0,1fr)] items-stretch gap-3">
               <time
@@ -197,19 +227,37 @@ export default function PrayersPage() {
                 ) : null}
               </div>
               <div className="min-w-0 border-b border-white/[0.07] pb-2.5 pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => setOpen(isOpen ? null : prayer.id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-2 text-start"
-                >
-                  <span className="text-[15px] font-bold text-white">{prayer.label}</span>
-                  <span className={`inline-flex min-w-[72px] items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold ${tag.className}`}>
-                    {status === 'jamaa' || status === 'ontime' ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
-                    {status === 'missed' ? <X className="h-3 w-3" aria-hidden="true" /> : null}
-                    {tr(tag.text)}
-                  </span>
-                </button>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(isOpen ? null : prayer.id)}
+                    aria-expanded={isOpen}
+                    className="min-w-0 flex-1 text-start"
+                  >
+                    <span className="text-[15px] font-bold text-white">{prayer.label}</span>
+                  </button>
+                  <div className="flex flex-none items-center gap-1.5">
+                    {prayerReminder !== null && prayerClock ? (
+                      <Link
+                        href="/dashboard/profile/notifications/prayers"
+                        className="inline-flex items-center gap-1 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-1 text-[10px] font-bold text-cyan-200"
+                      >
+                        <Bell className="h-2.5 w-2.5" aria-hidden="true" />
+                        {t('adhan.reminderChip')} {clockText(shiftClock(prayerClock, prayerReminder), locale)}
+                      </Link>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setOpen(isOpen ? null : prayer.id)}
+                      aria-expanded={isOpen}
+                      className={`inline-flex min-w-[72px] items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold ${tag.className}`}
+                    >
+                      {status === 'jamaa' || status === 'ontime' ? <Check className="h-3 w-3" aria-hidden="true" /> : null}
+                      {status === 'missed' ? <X className="h-3 w-3" aria-hidden="true" /> : null}
+                      {tr(tag.text)}
+                    </button>
+                  </div>
+                </div>
                 {isOpen ? (
                   <div className="mt-2 grid grid-cols-3 gap-1.5 sm:max-w-[320px]">
                     {STATUS_OPTIONS.map((option) => {
