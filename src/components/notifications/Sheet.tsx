@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -17,6 +18,10 @@ interface SheetProps {
  * Bottom sheet on a phone, centred dialog on a laptop — the shape both mocks use.
  */
 export function Sheet({ open, onClose, title, subtitle, children, className }: SheetProps) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => setMounted(true), [])
+
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
@@ -31,9 +36,9 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!open || !mounted) return null
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div
@@ -63,5 +68,7 @@ export function Sheet({ open, onClose, title, subtitle, children, className }: S
         {children}
       </div>
     </div>
+  ),
+    document.body
   )
 }
