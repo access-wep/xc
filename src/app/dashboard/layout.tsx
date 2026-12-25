@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { Sidebar } from '@/components/dashboard/Sidebar'
 import { Header } from '@/components/dashboard/Header'
 import { ReminderRunner } from '@/components/notifications/ReminderRunner'
+import { AdhanRunner } from '@/components/notifications/AdhanRunner'
 
 export default function DashboardLayout({
   children,
@@ -31,6 +32,7 @@ export default function DashboardLayout({
       {/* Floating HUD Top Header */}
       <Header onMenuClick={() => setSidebarOpen(true)} />
       <ReminderRunner />
+      <AdhanRunner />
 
       {/* Main Full-Width Panoramic Content Area - NO SIDEBAR PUSHING OR SQUEEZING */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 relative z-10">
