@@ -1,5 +1,6 @@
 import ar from './ar'
 import en from './en'
+import { withAdhanMessages } from './adhan'
 import type { Direction, Locale } from './types'
 
 export type { Direction, Locale }
@@ -12,8 +13,8 @@ export type { Direction, Locale }
  * the language picker, the page direction, the saved preference and the fallback.
  */
 export const locales: Record<string, Locale> = {
-  ar,
-  en,
+  ar: withAdhanMessages(ar),
+  en: withAdhanMessages(en),
 }
 
 export const DEFAULT_LOCALE = 'ar'
