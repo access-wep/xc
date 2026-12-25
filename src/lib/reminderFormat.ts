@@ -35,18 +35,18 @@ export function clockText(value: string | null | undefined, locale: string, hour
   return `${num(display, locale)}:${num(minutes, locale)} ${suffix}`
 }
 
-export function leadText(minutes: number | null, locale: string): string {
-  if (!minutes) return locale === 'en' ? 'At a set time' : 'وقت محدد'
+export function leadText(minutes: number | null, locale: string, prayer = false): string {
+  if (!minutes) return locale === 'en' ? (prayer ? 'At the adhan' : 'At a set time') : prayer ? 'وقت الأذان' : 'وقت محدد'
   if (locale === 'en') {
-    if (minutes === 60) return 'an hour before'
+    if (minutes === 60) return prayer ? 'an hour before the adhan' : 'an hour before'
     if (minutes === 120) return 'two hours before'
-    return `${minutes} min before`
+    return prayer ? `${minutes} min before the adhan` : `${minutes} min before`
   }
-  if (minutes === 60) return 'قبلها بساعة'
+  if (minutes === 60) return prayer ? 'قبل الأذان بساعة' : 'قبلها بساعة'
   if (minutes === 120) return 'قبلها بساعتين'
-  if (minutes === 30) return 'قبلها بـ٣٠ دقيقة'
-  if (minutes === 10) return 'قبلها بـ١٠ دقايق'
-  return `قبلها بـ${num(minutes, locale)} دقيقة`
+  if (minutes === 30) return prayer ? 'قبل الأذان بـ٣٠ دقيقة' : 'قبلها بـ٣٠ دقيقة'
+  if (minutes === 10) return prayer ? 'قبل الأذان بـ١٠ دقايق' : 'قبلها بـ١٠ دقايق'
+  return prayer ? `قبل الأذان بـ${num(minutes, locale)} دقيقة` : `قبلها بـ${num(minutes, locale)} دقيقة`
 }
 
 export function leadSuffix(minutes: number | null, locale: string): string {
@@ -97,6 +97,20 @@ export function repeatText(reminder: Reminder, locale: string): string {
 export function summaryText(reminder: Reminder, locale: string): string {
   const time = clockText(reminder.at_time, locale)
   const repeat = repeatText(reminder, locale)
+
+  // A prayer reminder is read against the adhan, and its time moves every day.
+  if (reminder.prayer_key) {
+    const lead = reminder.lead_minutes ?? 0
+    if (locale === 'en') {
+      return lead > 0
+        ? `A reminder ${repeat.toLowerCase()} at ${time}, ${lead} minutes before the adhan of ${reminder.target_label}. Its time follows the adhan every day.`
+        : `A reminder ${repeat.toLowerCase()} with the adhan of ${reminder.target_label}. Its time follows the adhan every day.`
+    }
+    return lead > 0
+      ? `هيوصلك إشعار ${repeat} الساعة ${time}، قبل أذان ${reminder.target_label} بـ${num(lead, locale)} دقيقة. والميعاد بيتحدّث لوحده كل يوم على ميعاد الأذان.`
+      : `هيوصلك إشعار ${repeat} مع أذان ${reminder.target_label}. والميعاد بيتحدّث لوحده كل يوم على ميعاد الأذان.`
+  }
+
   if (reminder.timing_kind === 'before') {
     return locale === 'en'
       ? `You will get a reminder ${repeat.toLowerCase()} at ${time}, ${leadSuffix(reminder.lead_minutes, locale)} (${reminder.target_label}).`

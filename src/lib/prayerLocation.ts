@@ -152,7 +152,8 @@ async function reverseLabel(lat: number, lon: number) {
 
 export type GeoStatus = 'idle' | 'asking' | 'denied' | 'error' | 'ready'
 
-export function usePrayerPlace() {
+export function usePrayerPlace(options: { ask?: boolean } = {}) {
+  const ask = options.ask !== false
   const [stored, setStored] = useState<StoredPlace>(FALLBACK)
   const [ready, setReady] = useState(false)
   const [synced, setSynced] = useState(false)
@@ -270,11 +271,12 @@ export function usePrayerPlace() {
 
   // 3) في الوضع التلقائي بنسأل الموقع مرة واحدة لما الصفحة تفتح
   useEffect(() => {
+    if (!ask) return
     if (!ready || asked.current) return
     if (latest.current.mode !== 'auto') return
     asked.current = true
     requestAuto()
-  }, [ready, requestAuto])
+  }, [ask, ready, requestAuto])
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
@@ -296,6 +298,34 @@ function apiDate(key?: string) {
   const day = String(now.getDate()).padStart(2, '0')
   const month = String(now.getMonth() + 1).padStart(2, '0')
   return `${day}-${month}-${now.getFullYear()}`
+}
+
+/** The day key the store uses, moved by `offset` days. */
+export function dayKeyOffset(offset = 0): string {
+  const date = new Date()
+  date.setDate(date.getDate() + offset)
+  return dateKey(date)
+}
+
+/** One day's timings for one place, straight from Aladhan. */
+export async function fetchPrayerTimings(
+  place: { lat: number; lon: number; method: number },
+  day: string
+): Promise<Timings | null> {
+  try {
+    const response = await fetch(
+      `https://api.aladhan.com/v1/timings?latitude=${place.lat}&longitude=${place.lon}` +
+        `&method=${place.method}&date=${apiDate(day)}`
+    )
+    const json = await response.json()
+    const timings = json?.data?.timings
+    if (!timings) return null
+    const next = {} as Timings
+    for (const key of PRAYER_KEYS) next[key] = String(timings[key] ?? '').split(' ')[0]
+    return next
+  } catch {
+    return null
+  }
 }
 
 export function usePrayerTimings(place: { lat: number; lon: number; method: number }, day?: string) {

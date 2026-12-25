@@ -15,6 +15,8 @@ export interface Reminder {
   at_time: string
   anchor_time: string | null
   anchor_date: string
+  /** For a prayer reminder: which prayer it follows, so its time comes from the adhan. */
+  prayer_key: string | null
   recurrence: Recurrence
   weekdays: number[] | null
   every_hours: number | null
@@ -34,6 +36,11 @@ export interface ReminderSettings {
   sound_enabled: boolean
   /** The lead a new reminder starts with, in minutes. */
   default_lead_minutes: number
+  /** The chosen muezzin, played inside the site when a prayer's time comes. */
+  adhan_enabled: boolean
+  adhan_reciter: string
+  /** 0-100 */
+  adhan_volume: number
 }
 
 export interface InboxItem {
@@ -57,6 +64,7 @@ export interface NewReminder {
   at_time: string
   anchor_time: string | null
   anchor_date: string
+  prayer_key: string | null
   recurrence: Recurrence
   weekdays: number[] | null
   every_hours: number | null
@@ -86,7 +94,9 @@ export function shiftClock(value: string, minutes: number): string {
 export async function loadSettings(supabase: SupabaseClient, userId: string): Promise<ReminderSettings> {
   const { data } = await supabase
     .from('reminder_settings')
-    .select('user_id, master_enabled, sections, timezone, sound_enabled, default_lead_minutes')
+    .select(
+      'user_id, master_enabled, sections, timezone, sound_enabled, default_lead_minutes, adhan_enabled, adhan_reciter, adhan_volume'
+    )
     .eq('user_id', userId)
     .maybeSingle()
 
@@ -98,6 +108,9 @@ export async function loadSettings(supabase: SupabaseClient, userId: string): Pr
       timezone: data.timezone || localTimeZone(),
       sound_enabled: data.sound_enabled !== false,
       default_lead_minutes: Number(data.default_lead_minutes ?? 60),
+      adhan_enabled: data.adhan_enabled !== false,
+      adhan_reciter: String(data.adhan_reciter ?? 'makkah'),
+      adhan_volume: Number(data.adhan_volume ?? 70),
     }
   }
 
@@ -108,6 +121,9 @@ export async function loadSettings(supabase: SupabaseClient, userId: string): Pr
     timezone: localTimeZone(),
     sound_enabled: true,
     default_lead_minutes: 60,
+    adhan_enabled: true,
+    adhan_reciter: 'makkah',
+    adhan_volume: 70,
   }
   await supabase.from('reminder_settings').insert({
     user_id: userId,
@@ -116,6 +132,9 @@ export async function loadSettings(supabase: SupabaseClient, userId: string): Pr
     timezone: fresh.timezone,
     sound_enabled: true,
     default_lead_minutes: 60,
+    adhan_enabled: true,
+    adhan_reciter: 'makkah',
+    adhan_volume: 70,
   })
   return fresh
 }
@@ -124,7 +143,17 @@ export async function saveSettings(
   supabase: SupabaseClient,
   userId: string,
   patch: Partial<
-    Pick<ReminderSettings, 'master_enabled' | 'sections' | 'timezone' | 'sound_enabled' | 'default_lead_minutes'>
+    Pick<
+      ReminderSettings,
+      | 'master_enabled'
+      | 'sections'
+      | 'timezone'
+      | 'sound_enabled'
+      | 'default_lead_minutes'
+      | 'adhan_enabled'
+      | 'adhan_reciter'
+      | 'adhan_volume'
+    >
   >
 ): Promise<void> {
   await supabase.from('reminder_settings').upsert(

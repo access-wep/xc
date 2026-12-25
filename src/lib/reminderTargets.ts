@@ -15,6 +15,8 @@ export interface ReminderTarget {
   /** The item's own start time as "HH:MM", when it has one. */
   time: string | null
   kind: TargetKind
+  /** For a prayer: which prayer it is, so the reminder follows the adhan. */
+  prayerKey?: string
 }
 
 const FIXED: Partial<Record<SectionKey, ReminderTarget[]>> = {
@@ -158,11 +160,11 @@ export function useSectionTargets(section: SectionKey) {
         if (section === 'prayers') {
           const list: ReminderTarget[] = prayerTimes
             ? [
-                { id: 'fajr', label: 'الفجر', time: prayerTimes.Fajr, kind: 'prayer' },
-                { id: 'dhuhr', label: 'الظهر', time: prayerTimes.Dhuhr, kind: 'prayer' },
-                { id: 'asr', label: 'العصر', time: prayerTimes.Asr, kind: 'prayer' },
-                { id: 'maghrib', label: 'المغرب', time: prayerTimes.Maghrib, kind: 'prayer' },
-                { id: 'isha', label: 'العشاء', time: prayerTimes.Isha, kind: 'prayer' },
+                { id: 'fajr', label: 'الفجر', time: prayerTimes.Fajr, kind: 'prayer', prayerKey: 'fajr' },
+                { id: 'dhuhr', label: 'الظهر', time: prayerTimes.Dhuhr, kind: 'prayer', prayerKey: 'dhuhr' },
+                { id: 'asr', label: 'العصر', time: prayerTimes.Asr, kind: 'prayer', prayerKey: 'asr' },
+                { id: 'maghrib', label: 'المغرب', time: prayerTimes.Maghrib, kind: 'prayer', prayerKey: 'maghrib' },
+                { id: 'isha', label: 'العشاء', time: prayerTimes.Isha, kind: 'prayer', prayerKey: 'isha' },
               ]
             : []
           if (active) setRows(list)
